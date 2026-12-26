@@ -32,10 +32,10 @@ void Port_Enh_SetOrderQueueEnabled(int on);
 // gEnhancements.AnalogToDigital; PORT_ANALOG_TO_DIGITAL=0/1 overrides it.
 int Port_Enh_AnalogToDigitalEnabled(void);
 void Port_Enh_SetAnalogToDigitalEnabled(int on);
-// Combo button (COMBO_BUTTON, combo_button.c): gEnhancements.ComboMode (hu_combo_mode: 0 off, 1 Map, 2 Guard; Map by
-// default) and the buttons the battle menus show while Map's combo is held, gEnhancements.ComboGlyphs (hu_glyph_style:
-// 0 C-button, 1 Nintendo, 2 Xbox, 3 PlayStation; Xbox by default). PORT_COMBO_MODE and PORT_COMBO_GLYPHS=<number>
-// override them.
+// Combo button (COMBO_BUTTON, combo_button.c): gEnhancements.ComboMode (hu_combo_mode: 0 off, 1 Map, 2 Guard; off by
+// default, unlike the rest) and the buttons the battle menus show while Map's combo is held, gEnhancements.ComboGlyphs
+// (hu_glyph_style: 0 C-button, 1 Nintendo, 2 Xbox, 3 PlayStation; Xbox by default). PORT_COMBO_MODE and
+// PORT_COMBO_GLYPHS=<number> override them.
 int Port_Enh_ComboMode(void);
 void Port_Enh_SetComboMode(int mode);
 int Port_Enh_ComboGlyphs(void);

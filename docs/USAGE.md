@@ -124,15 +124,16 @@ the rentals or a Game Boy and in the battle menus where the combo button uses it
 digital** enhancement on (the default), the analog stick also works as the D-pad everywhere except the Gallery, Ekans'
 Hoop Hurl and the hue picker on a Pokémon's card.
 
-The **Combo button** enhancement is for controllers with four face buttons, where the C buttons sit on the right stick:
+The **Combo button** enhancement (**Enhancements** > **Quality of Life**) is for controllers with four face buttons,
+where the C buttons sit on the right stick:
 
-- **Map** (the default): in a battle's move and Pokémon menus, hold LZ and the face buttons are the C buttons: top C Up,
-  right C Right, bottom C Down, left C Left. Start is then L (back) and Z is R (show the list), except that Z still
-  cancels an order you are queueing. In a Pokémon menu for more than three, where A and B pick Pokémon, L is B and R
-  is A. The menus show your controller's buttons meanwhile: choose them under **Enhancements** > **Aesthetics** >
-  **Combo glyphs** (C buttons, Nintendo, Xbox or PlayStation).
+- **Map**: in a battle's move and Pokémon menus, hold LZ and the face buttons are the C buttons: top C Up, right C
+  Right, bottom C Down, left C Left. Start is then L (back) and Z is R (show the list), except that Z still cancels an
+  order you are queueing. In a Pokémon menu for more than three, where A and B pick Pokémon, L is B and R is A. The
+  menus show your controller's buttons meanwhile: choose them under **Enhancements** > **Aesthetics** > **Combo
+  glyphs** (C buttons, Nintendo, Xbox or PlayStation).
 - **Guard**: in battles the C buttons only work while LZ is held, so the stick cannot pick a move by accident.
-- **Off**: LZ is Z in battles.
+- **Off** (the default): LZ is Z in battles.
 
 With the **Better rental navigation** enhancement on (the default), these buttons work while you pick your Pokémon from
 the rentals or a Game Boy's boxes. The party slot with the gold corners is the one the next pick goes into:

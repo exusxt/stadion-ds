@@ -98,8 +98,8 @@ extern "C" void Port_Enh_SetAnalogToDigitalEnabled(int on) {
 
 extern "C" int Port_Enh_ComboMode(void) {
     const char* v = getenv("PORT_COMBO_MODE");
-    const int mode = v != nullptr && *v != '\0' ? atoi(v) : CVarGetInteger("gEnhancements.ComboMode", HU_COMBO_MAP);
-    return (mode == HU_COMBO_OFF || mode == HU_COMBO_GUARD) ? mode : HU_COMBO_MAP;
+    const int mode = v != nullptr && *v != '\0' ? atoi(v) : CVarGetInteger("gEnhancements.ComboMode", HU_COMBO_OFF);
+    return (mode == HU_COMBO_MAP || mode == HU_COMBO_GUARD) ? mode : HU_COMBO_OFF;
 }
 
 extern "C" void Port_Enh_SetComboMode(int mode) {
