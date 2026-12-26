@@ -20,6 +20,9 @@ rules.json holds every rule the games disagree on, with the answer ("option") of
                 the nearest option above it that is there answers (or else below), until it is there again.
 A rule set to which a rule means nothing has none of its options. The rule then has a "depends_on", or a "note" with the
 reason.
+A "shortcut" is one row of the page that answers several rules at once ("rules"), each as one rule set does ("rule_set" of
+its options). It stands below the rule "after", while any of its rules matters. The page shows the rules themselves only
+for its "Custom" option.
 To add an option, write it there, run this tool and write the function. Its id is in players' settings from then on:
 don't change it any more."""
 import csv, io, json, pathlib, re, sys
@@ -79,6 +82,13 @@ def load():
     for name, key in data["replay_viewer"].items():
         if key not in [o["id"] for o in rules.get(name, {"options": []})["options"]]:
             errors.append(f"replay_viewer: {name} has no option {key}")
+    for shortcut in data["shortcuts"]:
+        errors += [f"shortcut {shortcut['id']}: no rule {name}" for name in (shortcut["after"], *shortcut["rules"]) if name not in rules]
+        errors += [f"shortcut {shortcut['id']}: no rule set {o['rule_set']}" for o in shortcut["options"] if o["rule_set"] not in sets]
+        for s in data["rule_sets"]:  # a preset's summary shows the shortcut in place of its rules
+            if s["preset"] and any(answer(rules, name, s["id"]) for name in shortcut["rules"]) \
+                    and not any(s["id"] in agreeing(data, shortcut, o["rule_set"]) for o in shortcut["options"]):
+                errors.append(f"shortcut {shortcut['id']}: {s['id']} is like none of its options")
     needs = {name: set() for name in rules}
     for name, rule in rules.items():
         for entry in (rule, *rule["options"]):
@@ -108,6 +118,18 @@ def load():
     if errors:
         sys.exit("rules.json:\n" + "\n".join(errors))
     return data
+
+
+def agreeing(data, shortcut, rule_set):
+    """the rule sets that answer all of a shortcut's rules as this one does, apart from what means nothing to one of them"""
+    rules = {r["id"]: r for r in data["rules"]}
+    wanted = [answer(rules, name, rule_set) for name in shortcut["rules"]]
+    found = []
+    for s in data["rule_sets"]:
+        pairs = [(a, w) for a, w in zip((answer(rules, name, s["id"]) for name in shortcut["rules"]), wanted) if a and w]
+        if pairs and all(a == w for a, w in pairs):
+            found.append(s["id"])
+    return found
 
 
 def ids(data):
@@ -156,6 +178,17 @@ def table(data):
         out.append(f"    {{ {string(rule['id'])}, {string(rule['title'])}, {string(rule['question'])}, "
                    f"RuleLevel::{rule['level'].capitalize()}, {chapters.index(rule['category'])}, {at}, {len(rule['options'])}, "
                    f"{needs} }},")
+    members, options, shortcuts = [], [], []
+    for shortcut in data["shortcuts"]:
+        shortcuts.append(f"    {{ {string(shortcut['title'])}, {string(shortcut['question'])}, {index[shortcut['after']]}, "
+                         f"{len(members)}, {len(shortcut['rules'])}, {len(options)}, {len(shortcut['options'])} }},")
+        members += [f"    {index[name]}, // {name}" for name in shortcut["rules"]]
+        for o in shortcut["options"]:
+            bits = sum(1 << sets.index(s) for s in agreeing(data, shortcut, o["rule_set"]))
+            options.append(f"    {{ {sets.index(o['rule_set'])}, 0x{bits:03X}, {string(o['label'])}, {string(o['detail'])} }},")
+    out += ["};", "const int kShortcutRules[] = {", *members]
+    out += ["};", "const RuleShortcutOption kShortcutOptions[] = { // rule set, all that agree (bits), label, detail", *options]
+    out += ["};", "const RuleShortcut kShortcuts[] = { // title, question, after, rules (first, count), options (first, count)", *shortcuts]
     out += ["};", "const RuleAnswer kReplayAnswers[] = {"]
     for name, key in data["replay_viewer"].items():
         keys = [o["id"] for o in data["rules"][index[name]]["options"]]
@@ -181,6 +214,12 @@ def texts(data):
             where.setdefault(option["label"], f"Option of {rule['id']} (a button)")
             if option["detail"]:
                 where.setdefault(option["detail"], "What that option means")
+    for shortcut in data["shortcuts"]:
+        where.setdefault(shortcut["title"], "Title of a row that answers several rules at once")
+        where.setdefault(shortcut["question"], "Its question")
+        for option in shortcut["options"]:
+            where.setdefault(option["label"], "Option of that row (a button)")
+            where.setdefault(option["detail"], "What that option means")
     known = {}
     if TEXTS.exists():
         with open(TEXTS, encoding="utf-8", newline="") as f:

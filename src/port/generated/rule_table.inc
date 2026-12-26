@@ -1727,6 +1727,39 @@ const Rule kRules[] = { // id, title, question, level, chapter, options (first, 
     { "msg.zero_damage_stale_flag", "Wrong \"scratch\" text on a later miss", "Can a later miss wrongly say that the attack did not leave a scratch?", RuleLevel::Edgecase, 33, 1098, 2, 92, 1 },
     { "rng.chances_confusion", "Confusion's and Psybeam's 10%", "Is the 10% chance to confuse rounded down although the others are rounded up?", RuleLevel::Edgecase, 9, 1100, 2, 93, 1 },
 };
+const int kShortcutRules[] = {
+    56, // type.steel_broad_resistances/bug
+    57, // type.dark_vs_dark
+    58, // type.dark_chart/dark_to_fighting
+    59, // type.normal_vs_dark/dark_to_normal
+    60, // type.steel_resists_ghost_dark/dark
+    61, // type.water_electric_vs_steel/electric
+    62, // type.fighting_vs_dark
+    63, // type.fighting_vs_steel
+    64, // type.fairy_vs_fire_ice/fire_to_fairy
+    65, // type.fire_ground_vs_steel/fire
+    66, // type.steel_broad_resistances/flying
+    67, // type.steel_resists_ghost_dark/ghost
+    68, // type.steel_broad_resistances/grass
+    69, // type.fire_ground_vs_steel/ground
+    70, // type.fairy_vs_fire_ice/ice_to_fairy
+    71, // type.steel_broad_resistances/ice
+    72, // type.normal_vs_dark/normal_to_dark
+    73, // type.steel_broad_resistances/normal
+    76, // type.poison_vs_fairy/poison_to_fairy
+    77, // type.poison_vs_steel
+    78, // type.psychic_vs_dark
+    79, // type.steel_broad_resistances/psychic
+    81, // type.water_electric_vs_steel/water
+};
+const RuleShortcutOption kShortcutOptions[] = { // rule set, all that agree (bits), label, detail
+    { 3, 0x018, "Kanto Expansion Pak", "Steel is weak to Water and Electric and resists little. Dark is weak to Normal and takes half damage from Psychic. Fairy is weak to Fire and Ice." },
+    { 7, 0x180, "Stadium 2 and FireRed", "Steel is weak to Fire, Fighting and Ground and resists most other types. Dark is immune to Psychic and weak to Fighting. These games have no Fairy type, so it follows Modern." },
+    { 9, 0x200, "Modern", "As in Stadium 2, but Steel no longer resists Dark and Ghost. Fairy is weak to Poison." },
+};
+const RuleShortcut kShortcuts[] = { // title, question, after, rules (first, count), options (first, count)
+    { "Dark, Steel and Fairy matchups", "Whose type chart do these three types follow?", 2, 0, 23, 0, 3 },
+};
 const RuleAnswer kReplayAnswers[] = {
     { 6, 0 }, // hb.recharge_on_ko: no
     { 7, 0 }, // hb.recharge_on_miss: no

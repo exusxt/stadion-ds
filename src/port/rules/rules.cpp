@@ -199,6 +199,47 @@ void ChooseRuleOption(int rule, int option) {
     Save();
 }
 
+std::span<const RuleShortcut> RuleShortcuts() {
+    return kShortcuts;
+}
+
+std::span<const RuleShortcutOption> ShortcutOptions(int shortcut) {
+    return std::span(kShortcutOptions).subspan(kShortcuts[shortcut].firstOption, kShortcuts[shortcut].optionCount);
+}
+
+std::span<const int> ShortcutRules(int shortcut) {
+    return std::span(kShortcutRules).subspan(kShortcuts[shortcut].firstRule, kShortcuts[shortcut].ruleCount);
+}
+
+bool InShortcut(int rule) {
+    return std::ranges::find(kShortcutRules, rule) != std::end(kShortcutRules);
+}
+
+bool ShortcutActive(int shortcut) {
+    return std::ranges::any_of(ShortcutRules(shortcut), RuleActive);
+}
+
+// Two options can differ only in rules that do not matter now. Then the one that was chosen matches those too.
+int ShortcutChoice(int shortcut) {
+    const auto rules = ShortcutRules(shortcut);
+    const auto options = ShortcutOptions(shortcut);
+    for (const bool all : { true, false }) {
+        for (int o = 0; o < (int)options.size(); o++) {
+            const auto matches = [&](int rule) {
+                return (!all && !RuleActive(rule)) || Current().answers[rule] == OptionOf(rule, options[o].ruleSet);
+            };
+            if (std::ranges::all_of(rules, matches)) return o;
+        }
+    }
+    return -1;
+}
+
+void ChooseShortcut(int shortcut, int option) {
+    const int ruleSet = ShortcutOptions(shortcut)[option].ruleSet;
+    for (const int rule : ShortcutRules(shortcut)) Current().answers[rule] = (uint8_t)OptionOf(rule, ruleSet);
+    Save();
+}
+
 void ChooseRuleSet(int ruleSet) {
     Current() = { ruleSet, AnswersOf(ruleSet) };
     Save();
