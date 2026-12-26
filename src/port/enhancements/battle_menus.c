@@ -590,6 +590,7 @@ static void QueueInput(ActivePokemon* a, ActivePokemon* foe, s32 s) {
         // the party menu's own buttons: with more than three brought B and A pick party members too
         s32 brought = a->sessionTeams->tagTeamMember[0]->numberOfPokemonBrought;
         s32 three = brought < 4;
+        PortEnh_ComboQueueMenu(a, !three);
         for (i = 0; i < (three ? 3 : 6); i++) {
             u16 b = three ? kSwitch3[i] : kSwitch6[i];
             if ((p & b) && SwitchLegal(a, i)) {
@@ -601,6 +602,7 @@ static void QueueInput(ActivePokemon* a, ActivePokemon* foe, s32 s) {
             back = changed = hu_oq_l(q);
         }
     } else if (q->state == HU_OQ_MOVE_SELECT) {
+        PortEnh_ComboQueueMenu(a, 0);
         for (i = 0; i < 4; i++) {
             if ((p & kMoveButton[i]) && MoveLegal(a, i)) {
                 changed = hu_oq_pick(q, i);
@@ -827,6 +829,7 @@ static void OrderQueueFrame(void) {
 
 void PortEnh_BattleMenusFrame(void) {
     sFrame++;
+    PortEnh_ComboBattleFrame();
     if (Port_Enh_MoveDescriptionsEnabled()) {
         MoveDescriptionFrame();
     }

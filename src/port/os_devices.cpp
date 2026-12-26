@@ -35,6 +35,7 @@
 #include <unistd.h>
 #include "StadionPort.h"
 #include "game_select.h"
+extern "C" int Port_Enh_ComboMode(void); // enhancements/enhancements.h
 
 extern "C" uint32_t* port_ThreadCsrSlot(uint32_t* fallback); // os_thread.cpp
 extern "C" void port_PostEvent(OSEvent event);
@@ -710,22 +711,31 @@ extern "C" int Port_ControllerBits(void) {
 // The window thread publishes the live pad state (PublishPads). In lockstep mode the clock latches one state per
 // frame (what the game reads during that frame), records it to PORT_RECORD (default last_input.rec) and, with
 // PORT_REPLAY=<file>, takes it from a recording instead until the recording runs out; live input applies after that.
-// A recording line is "<frame> <button stick_x stick_y> x4" and is written only when the state changes.
+// A recording line is "<frame> <button stick_x stick_y> x4" and is written only when the state changes; the face
+// buttons held, by position (for the combo button: HU_FACE_*, which the N64 pad has no bits for), are four more numbers,
+// there only when one is held.
 namespace {
 std::mutex gPadLock;
 OSContPad gPadSnapshot[MAXCONTROLLERS];
 OSContPad gPadLatched[MAXCONTROLLERS];
+uint8_t gFaceSnapshot[MAXCONTROLLERS];
+uint8_t gFaceLatched[MAXCONTROLLERS];
+uint8_t gFaceRead[MAXCONTROLLERS]; // at the game's last read
 
 struct PadFrame {
     uint64_t tick;
     OSContPad pads[MAXCONTROLLERS];
+    uint8_t face[MAXCONTROLLERS];
 };
 std::vector<PadFrame> gReplay;
 size_t gReplayIdx = 0;
 uint64_t gReplayEnd = 0;
 OSContPad gReplayCur[MAXCONTROLLERS];
+uint8_t gReplayFaceCur[MAXCONTROLLERS];
+int gReplayComboMode = 0; // its "# combo mode <n>" line (none: made without the combo button)
 FILE* gRecord = nullptr;
 OSContPad gRecordLast[MAXCONTROLLERS];
+uint8_t gRecordFaceLast[MAXCONTROLLERS];
 bool gRecordAny = false;
 
 void InputInit() {
@@ -737,13 +747,16 @@ void InputInit() {
                 if (line[0] == '#') {
                     unsigned long long end;
                     if (sscanf(line, "# end %llu", &end) == 1) gReplayEnd = end;
+                    sscanf(line, "# combo mode %d", &gReplayComboMode);
                     continue;
                 }
                 PadFrame pf = {};
                 unsigned long long t;
-                int b[4], x[4], y[4];
-                if (sscanf(line, "%llu %d %d %d %d %d %d %d %d %d %d %d %d", &t, &b[0], &x[0], &y[0], &b[1], &x[1],
-                           &y[1], &b[2], &x[2], &y[2], &b[3], &x[3], &y[3]) != 13) {
+                int b[4], x[4], y[4], face[4] = {};
+                const int n = sscanf(line, "%llu %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &t, &b[0], &x[0],
+                                     &y[0], &b[1], &x[1], &y[1], &b[2], &x[2], &y[2], &b[3], &x[3], &y[3], &face[0],
+                                     &face[1], &face[2], &face[3]);
+                if (n != 13 && n != 17) {
                     continue;
                 }
                 pf.tick = t;
@@ -751,6 +764,7 @@ void InputInit() {
                     pf.pads[i].button = (u16)b[i];
                     pf.pads[i].stick_x = (s8)x[i];
                     pf.pads[i].stick_y = (s8)y[i];
+                    pf.face[i] = (uint8_t)face[i];
                 }
                 gReplay.push_back(pf);
             }
@@ -780,6 +794,9 @@ void InputInit() {
         if (Port_PacedLogoHold()) {
             fprintf(gRecord, "# paced logo hold\n");
         }
+        if (Port_ComboMode() != 0) {
+            fprintf(gRecord, "# combo mode %d\n", Port_ComboMode());
+        }
         if (Port_ControllerBits() != 1) { // the controllers plugged in (see Port_ControllerBits)
             fprintf(gRecord, "# controllers");
             for (int i = 0; i < 4; i++) {
@@ -804,9 +821,11 @@ extern "C" void Port_InputFinish() {
 namespace {
 void LatchPads(uint64_t tick) {
     OSContPad p[MAXCONTROLLERS];
+    uint8_t face[MAXCONTROLLERS];
     {
         std::lock_guard<std::mutex> g(gPadLock);
         memcpy(p, gPadSnapshot, sizeof p);
+        memcpy(face, gFaceSnapshot, sizeof face);
     }
     // Debug aid: PORT_AUTOSTART=<period in ms> taps Start (A as well with PORT_AUTOA) every period after 8 s.
     static const char* autoStart = getenv("PORT_AUTOSTART");
@@ -819,40 +838,58 @@ void LatchPads(uint64_t tick) {
     if (tick <= gReplayEnd && (!gReplay.empty() || gReplayEnd != 0)) {
         while (gReplayIdx < gReplay.size() && gReplay[gReplayIdx].tick <= tick) {
             memcpy(gReplayCur, gReplay[gReplayIdx].pads, sizeof gReplayCur);
+            memcpy(gReplayFaceCur, gReplay[gReplayIdx].face, sizeof gReplayFaceCur);
             gReplayIdx++;
         }
         memcpy(p, gReplayCur, sizeof p);
+        memcpy(face, gReplayFaceCur, sizeof face);
         if (tick == gReplayEnd) fprintf(stderr, "[input] replay finished at frame %llu, live input from here\n", (unsigned long long)tick);
     }
     if (gRecord != nullptr) {
-        bool changed = !gRecordAny;
+        bool changed = !gRecordAny, anyFace = false;
         for (int i = 0; i < MAXCONTROLLERS; i++) {
             changed |= p[i].button != gRecordLast[i].button || p[i].stick_x != gRecordLast[i].stick_x ||
-                       p[i].stick_y != gRecordLast[i].stick_y;
+                       p[i].stick_y != gRecordLast[i].stick_y || face[i] != gRecordFaceLast[i];
+            anyFace |= face[i] != 0;
         }
         if (changed) {
             fprintf(gRecord, "%llu", (unsigned long long)tick);
             for (int i = 0; i < 4; i++) fprintf(gRecord, " %d %d %d", p[i].button, p[i].stick_x, p[i].stick_y);
+            for (int i = 0; i < 4 && anyFace; i++) fprintf(gRecord, " %d", face[i]);
             fputc('\n', gRecord);
             fflush(gRecord);
             memcpy(gRecordLast, p, sizeof p);
+            memcpy(gRecordFaceLast, face, sizeof face);
             gRecordAny = true;
         }
         if (tick % 600 == 0) Port_InputFinish();
     }
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(gPadLatched, p, sizeof p);
+    memcpy(gFaceLatched, face, sizeof face);
 }
 } // namespace
 
-void Port::PublishPads(const void* pads) {
+void Port::PublishPads(const void* pads, const uint8_t* face) {
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(gPadSnapshot, pads, sizeof(gPadSnapshot));
+    memcpy(gFaceSnapshot, face, sizeof(gFaceSnapshot));
 }
 
 extern "C" void port_osContGetReadData(OSContPad* pad) {
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(pad, Port_Lockstep() ? gPadLatched : gPadSnapshot, sizeof(gPadSnapshot));
+    memcpy(gFaceRead, Port_Lockstep() ? gFaceLatched : gFaceSnapshot, sizeof(gFaceRead));
+}
+
+extern "C" unsigned Port_FaceButtons(int index) {
+    std::lock_guard<std::mutex> g(gPadLock);
+    return index >= 0 && index < MAXCONTROLLERS ? gFaceRead[index] : 0;
+}
+
+extern "C" int Port_ComboMode(void) {
+    static const bool replayed = getenv("PORT_REPLAY") != nullptr && getenv("PORT_COMBO_MODE") == nullptr;
+    return replayed ? gReplayComboMode : Port_Enh_ComboMode();
 }
 
 // ---- VI retrace -----------------------------------------------------------------------------------

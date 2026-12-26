@@ -7,13 +7,14 @@
 //   the stick's directions, PortEnh_StickDpad);
 // - Ekans' Hoop Hurl, which aims with the D-pad and throws with the stick;
 // - the Gallery, whose camera is on the stick.
-// Also LZ (LZ_BUTTON.md), a port button: Z for the game, or a screen's own (PortEnh_LZClaim). Compiled with the game
-// code.
+// Also LZ (LZ_BUTTON.md), a port button: Z for the game, a screen's own (PortEnh_LZClaim) or the combo button's
+// (combo_button.c). Compiled with the game code.
 #include "global.h"
 #include "variables.h"
 #include "src/controller.h"
 #include "StadionPort.h"
 #include "enhancements.h"
+#include "battle_enhancements.h"
 
 #include <hippodrome/analog_dpad.h>
 
@@ -97,9 +98,7 @@ uint16_t PortEnh_ControllerButtons(int index, uint16_t buttons, int16_t stick_x,
     if (sLZPressed[index]) {
         sLZOwn[index] = claimed;
     }
-    if (sLZDown[index] && !sLZOwn[index]) {
-        buttons |= BTN_Z;
-    }
+    buttons = PortEnh_ComboButtons(index, buttons, sLZDown[index], !sLZOwn[index]); // LZ as Z, the combo button
 
     if (Active()) {
         dir = StickDirection(sStickDpad[index], stick_x, stick_y);

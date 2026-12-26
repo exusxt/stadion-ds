@@ -3127,6 +3127,11 @@ class LauncherWindow : public Ship::GuiWindow {
         return ry;
     }
 
+    // the combo button's choices, Map / Guard / Off, and its modes (hu_combo_mode: Off, Map, Guard), each way
+    static int ComboChoice(int i) {
+        return i == 0 ? 2 : i == 1 ? 0 : 1;
+    }
+
     // Enhancements > Quality of Life: on / off rows; returns the design y under the last row
     float QualityOfLifeRows(float x, float y, float w) {
         const float lx = x + 14, cx = x + 190, tx = x + 370;
@@ -3167,6 +3172,12 @@ class LauncherWindow : public Ship::GuiWindow {
                 Port_Enh_AnalogToDigitalEnabled() != 0);
         if (c >= 0) {
             Port_Enh_SetAnalogToDigitalEnabled(c == 0);
+        }
+        {
+            Text(lx, ry + 5, Tr("ENH_COMBO"), gFonts.body, Theme::text, cx - lx - 8);
+            c = Choice("combo", { Tr("ENH_COMBO_MAP"), Tr("ENH_COMBO_GUARD"), Tr("MODE_OFF") }, ComboChoice(Port_Enh_ComboMode()), cx, ry, 96, 480);
+            if (c >= 0) Port_Enh_SetComboMode(ComboChoice(c));
+            ry += std::max(64.0f, 33 + Hint(lx, ry + 33, w - 40, Tr("ENH_COMBO_HINT")) + 15);
         }
         c = row(Tr("ENH_RENTALNAV"), "rentalnav",
                 Tr("ENH_RENTALNAV_HINT"),
@@ -3242,6 +3253,13 @@ class LauncherWindow : public Ship::GuiWindow {
                        Port_Enh_ReplayHuesMode(), cx, ry, 96, 480); // the choices in the order of their values
             ry += std::max(64.0f, 33 + Hint(lx, ry + 33, w - 40, Tr("ENH_REPLAY_HUES_HINT")) + 15);
             if (c >= 0) Port_Enh_SetReplayHuesMode(c);
+        }
+        {
+            Text(lx, ry + 5, Tr("ENH_COMBO_GLYPHS"), gFonts.body, Theme::text, cx - lx - 8);
+            c = Choice("combo-glyphs", { Tr("ENH_COMBO_GLYPHS_C"), "Nintendo", "Xbox", "PlayStation" },
+                       Port_Enh_ComboGlyphs(), cx, ry, 96, 480); // the choices in the order of their values
+            ry += std::max(64.0f, 33 + Hint(lx, ry + 33, w - 40, Tr("ENH_COMBO_GLYPHS_HINT")) + 15);
+            if (c >= 0) Port_Enh_SetComboGlyphs(c);
         }
         return ry;
     }

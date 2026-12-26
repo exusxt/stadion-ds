@@ -540,6 +540,17 @@ void PortEnh_A2DSuspend(int on);
 #define BTN_LZ 0x0040
 int Port_ContLZ(int index, int pressed);
 void PortEnh_LZClaim(int index);
+// Combo button (combo_button.c, hippodrome-utils docs/specs/COMBO_BUTTON.md). PortEnh_ComboPickMenu: the battle's move
+// menu (`switching` 0) or Pokémon menu (1) takes input, every frame it does. PortEnh_ComboIcon: while controller
+// `port` holds the combo, draws the button that now presses N64 button `button` over the menu icon at (x, y), `h` high
+// (`wide`: in a Pokémon menu for more than three), and returns 1; 0: draw the game's own icon. Call it between
+// gUiMaskedTextureDL and gUiRestoreTextureDL, as the icons are.
+// Port_ComboMode: the setting (hu_combo_mode), or what a replayed recording was made with. Port_FaceButtons: the face
+// buttons controller `index` held at the last osContGetReadData, by position (HU_FACE_*).
+void PortEnh_ComboPickMenu(struct ActivePokemon* pokemon, int switching);
+int PortEnh_ComboIcon(int port, uint16_t button, int wide, int x, int y, int h);
+int Port_ComboMode(void);
+unsigned Port_FaceButtons(int index);
 // Trainer memory (stadion_trainer_memory.c, memory_screen.c). Team_LoadOpponentPreset has loaded the COM trainer (its
 // name and team go into the memory). The screen right before the player picks their Game Boy or rental Pokémon
 // (TeamSelection_RunModal, each frame after Controller_PollInputs): the choosing player's C button opens the memory
