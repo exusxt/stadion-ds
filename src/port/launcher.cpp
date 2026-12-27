@@ -110,7 +110,7 @@ struct State {
     std::string rom;
     std::string westernSave, japaneseSave; // the Stadium save of each game; see Save()
     std::array<GbSlot, 4> gb;
-    std::array<std::string, 3> extraRoms; // other Stadium releases beside the ROM (restored content)
+    std::array<std::string, 3> extraRoms; // other Stadium releases beside the ROM, in any order (restored content)
     bool autoPlay = false, debug = false;
     bool smooth = false; // frame interpolation (interp.cpp)
     int aspect = 0;      // the game picture: 0 = 4:3, 1 = 16:9 (Engine.cpp, AspectSetting)
@@ -3181,7 +3181,7 @@ class LauncherWindow : public Ship::GuiWindow {
     // (HARDER_VS_MEWTWO.md; its labels are the spec's) and the rival fix (RIVAL_BUG_FIX.md); Continues in GLC
     // (docs/specs/CONTINUES_IN_GLC.md; its labels and description are the spec's)
     float GameplayRows(float x, float y, float w) {
-        const float lx = x + 14, cx = x + 190, tx = x + 370;
+        const float lx = x + 14, cx = x + 190;
         float ry = y;
         {
             static const char* const kNow[PORT_MEWTWO_TIERS] = {
@@ -3202,10 +3202,9 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         {
             Text(lx, ry + 5, Tr("ENH_RIVAL"), gFonts.body, Theme::text, cx - lx - 8);
-            const float hintH = Hint(tx, ry + 1, x + w - 24 - tx, Tr("ENH_RIVAL_HINT"));
-            const int c = Choice("rival", OnOff(), Port_Enh_RivalFixEnabled() != 0 ? 0 : 1, cx, ry, 64, tx - cx - 14);
+            const int c = Choice("rival", OnOff(), Port_Enh_RivalFixEnabled() != 0 ? 0 : 1, cx, ry, 64, 300);
             if (c >= 0) Port_Enh_SetRivalFixEnabled(c == 0);
-            ry += std::max(58.0f, hintH + 14);
+            ry += 33 + Hint(lx, ry + 33, w - 40, Tr("ENH_RIVAL_HINT")) + 15;
         }
         {
             const int mode = Port_Enh_GlcContinues();
@@ -3246,8 +3245,37 @@ class LauncherWindow : public Ship::GuiWindow {
         return ry;
     }
 
-    // Enhancements > Restored content (RESTORED_CONTENT.md, restored_content.cpp): up to three other Stadium releases
-    // beside the ROM, and the choices they make possible (each shown only when both versions of it are there)
+    // the ROM in State::extraRoms used for kind (-1: none)
+    int ExtraRomIndex(Port::ExtraRomKind kind) {
+        std::vector<PortRomVersion> versions;
+        for (const std::string& path : mState->extraRoms) {
+            versions.push_back(path.empty() ? PORT_ROM_VERSION_COUNT : ExtraRomVersionOf(path));
+        }
+        return Port::ChooseExtraRom(kind, versions);
+    }
+
+    // Puts path in the place of every ROM of that kind ("" removes them). The ones only another loaded ROM takes stay,
+    // for when that ROM is loaded again, while there is room.
+    void SetExtraRom(Port::ExtraRomKind kind, const std::string& path) {
+        auto& roms = mState->extraRoms;
+        for (int i; (i = ExtraRomIndex(kind)) >= 0;) roms[i].clear();
+        mChanged = true;
+        if (path.empty()) return;
+        auto usable = [&](const std::string& rom) {
+            CheckRom(mState->rom);
+            for (Port::ExtraRomKind k : Port::ExtraRomKindsFor(sCheckedRomVersion)) {
+                if (Port::ExtraRomFits(k, ExtraRomVersionOf(rom))) return true;
+            }
+            return false;
+        };
+        auto place = std::find(roms.begin(), roms.end(), "");
+        if (place == roms.end()) place = std::find_if_not(roms.begin(), roms.end(), usable);
+        if (place != roms.end()) *place = path;
+    }
+
+    // Enhancements > Restored content (RESTORED_CONTENT.md, restored_content.cpp): the other Stadium releases that have
+    // what the ROM lacks (one, or two beside a French, German, Spanish or Italian ROM), and the choices they make
+    // possible (each shown only when both versions of it are there)
     float RestoredRows(float x, float y, float w) {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -3257,44 +3285,73 @@ class LauncherWindow : public Ship::GuiWindow {
         ry += 24;
         CheckRom(s.rom);
         const PortRomVersion loaded = sCheckedRomVersion;
-        std::vector<PortRomVersion> extras;
+        if (loaded == PORT_ROM_VERSION_COUNT) { // which ones are needed depends on it
+            return ry + Hint(lx, ry + 4, w - 40, Tr("RESTORED_ROM_FIRST")) + 14;
+        }
+
+        struct Row {
+            Port::ExtraRomKind kind;
+            std::string path;
+            PortRomVersion version = PORT_ROM_VERSION_COUNT;
+            bool fits = false;
+        };
+        std::vector<Row> rows;
+        std::vector<PortRomVersion> extras; // the ones in use
+        for (Port::ExtraRomKind kind : Port::ExtraRomKindsFor(loaded)) {
+            std::string& picked = mExtraPicks[(int)kind];
+            if (!picked.empty() && Port::ExtraRomFits(kind, ExtraRomVersionOf(picked))) {
+                SetExtraRom(kind, picked);
+                picked.clear();
+            }
+            Row row{ kind };
+            const int used = ExtraRomIndex(kind);
+            if (used >= 0) extras.push_back(ExtraRomVersionOf(s.extraRoms[used]));
+            // a file that does not fit is shown until another is picked, but not kept
+            if (!picked.empty()) row.path = picked;
+            else if (used >= 0) row.path = s.extraRoms[used];
+            if (!row.path.empty()) row.version = ExtraRomVersionOf(row.path);
+            row.fits = Port::ExtraRomFits(kind, row.version);
+            rows.push_back(row);
+        }
         // the statuses line up after the longest file name
         float sx = tx;
-        for (int i = 0; i < 3; i++) {
-            if (s.extraRoms[i].empty()) continue;
-            const std::string name = FileName(s.extraRoms[i]);
-            sx = std::max(sx, cx + 16 + gFonts.body->CalcTextSizeA(gFonts.body->FontSize * gFonts.body->Scale, FLT_MAX, 0,
-                                                                   name.c_str()).x);
+        for (const Row& row : rows) {
+            if (!row.path.empty()) sx = std::max(sx, cx + 16 + TextWidth(FileName(row.path), gFonts.body));
         }
-        for (int i = 0; i < 3; i++) {
-            std::string& path = s.extraRoms[i];
-            PortRomVersion v = PORT_ROM_VERSION_COUNT;
-            std::string status;
-            if (!path.empty()) {
-                v = ExtraRomVersionOf(path);
-                status = v == PORT_ROM_VERSION_COUNT ? Tr("RESTORED_NOT_ACCEPTED")
-                                                     : std::string("Pokémon Stadium (") + Port::RomVersionName(v) + ")";
+        for (const Row& row : rows) {
+            const char* label = row.kind == Port::ExtraRomKind::Japanese ? "RESTORED_ROM_JAPANESE"
+                                : row.kind == Port::ExtraRomKind::English ? "RESTORED_ROM_ENGLISH"
+                                : row.kind == Port::ExtraRomKind::Western ? "RESTORED_ROM_WESTERN"
+                                                                          : "RESTORED_ROM_ORIGINAL_OR_JAPANESE";
+            ImGui::PushID((int)row.kind);
+            Text(lx, ry + 5, Tr(label), gFonts.body, Theme::text, cx - lx - 8);
+            Text(cx, ry + 5, row.path.empty() ? Tr("RESTORED_NONE") : FileName(row.path), gFonts.body,
+                 row.path.empty() ? Theme::dim : Theme::text);
+            if (!row.path.empty()) {
+                const std::string name = std::string("Pokémon Stadium (") + Port::RomVersionName(row.version) + ")";
+                Text(sx, ry + 6,
+                     row.fits                                  ? name
+                     : row.version == PORT_ROM_VERSION_COUNT ? Tr("RESTORED_NOT_ACCEPTED")
+                                                               : Tr("RESTORED_NOT_USED", { name }),
+                     gFonts.small, row.fits ? Theme::green : Theme::red, x + w - 200 - sx);
             }
-            extras.push_back(v);
-            ImGui::PushID(i);
-            Text(lx, ry + 5, i == 0 ? Tr("RESTORED_RELEASES") : "", gFonts.body, Theme::text, cx - lx - 8);
-            Text(cx, ry + 5, path.empty() ? Tr("RESTORED_NONE") : FileName(path), gFonts.body,
-                 path.empty() ? Theme::dim : Theme::text);
-            if (!status.empty()) {
-                Text(sx, ry + 6, status, gFonts.small, v == PORT_ROM_VERSION_COUNT ? Theme::red : Theme::green,
-                     x + w - 200 - sx);
+            std::string& picked = mExtraPicks[(int)row.kind];
+            if (Button(row.path.empty() ? Tr("ADD") : Tr("CHANGE"), x + w - 190, ry, 84, 26)) {
+                Pick(&picked, false, FileKind::Rom, row.path.empty() ? s.rom : row.path);
             }
-            if (Button(path.empty() ? Tr("ADD") : Tr("CHANGE"), x + w - 190, ry, 84, 26)) {
-                Pick(&path, false, FileKind::Rom, s.rom);
-            }
-            if (!path.empty() && Button(Tr("REMOVE"), x + w - 100, ry, 84, 26)) {
-                path.clear();
+            if (!row.path.empty() && Button(Tr("REMOVE"), x + w - 100, ry, 84, 26)) {
+                if (!picked.empty()) picked.clear();
+                else SetExtraRom(row.kind, "");
                 mChanged = true;
             }
             ImGui::PopID();
             ry += 34;
         }
-        ry += std::max(44.0f, 2 + Hint(lx, ry + 2, w - 40, Tr("RESTORED_NEEDS")) + 14);
+        const char* needs = loaded == PORT_ROM_US ? "RESTORED_NEEDS_USA_1_0"
+                            : loaded == PORT_ROM_JP ? "RESTORED_NEEDS_JAPANESE"
+                            : rows.size() > 1       ? "RESTORED_NEEDS_TRANSLATED"
+                                                    : "RESTORED_NEEDS_ENGLISH";
+        ry += 2 + Hint(lx, ry + 2, w - 40, Tr(needs)) + 14;
         dl->AddRectFilled(P(x, ry), P(x + w, ry + 1), Hex(Theme::cardBorder));
         ry += 12;
         const Port::RestoredContentChoices c = Port::RestoredChoicesFor(loaded, extras);
@@ -4062,6 +4119,7 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mAdvancedRules = getenv("PORT_LAUNCHER_ADVANCED_RULES") != nullptr; // the rules page: Advanced options unfolded (test hook)
     bool mCustomRules = false; // ... "Custom" was clicked, though the choice still matches a rule set
     const char* mRulesNote = nullptr; // ... and what became of its last copy or paste
+    std::array<std::string, 4> mExtraPicks; // by Port::ExtraRomKind: a ROM just picked, until it is found to fit
     int mEnhancementsPage = 0;    // in the enhancements panel: its page (EnhancementsPanel's tabs)
     bool mEnhancementsPageTestSet = false;
     bool mSound = false;    // the sound panel instead of the player cards

@@ -31,14 +31,20 @@ patched ROMs, and byte-swapped `.n64` or `.v64` files are not accepted.
 
 #### Restored content (optional extra ROMs)
 
-Under **Enhancements → Restored content** the launcher accepts up to three more ROMs of other Stadium releases you
-own. They are only read for content the loaded ROM lacks:
+Under **Enhancements → Restored content** the launcher asks for the other Stadium release that has what your ROM lacks.
+It is only read for that content:
 
-- **Nintendo Cup**: Needs a Japanese ROM (SHA-1 `074582744c71d7f0569ce960964a7bbe947efd3c`, ポケモンスタジアム２)
-- **Gallery**: the French, German, Spanish and Italian releases have no Gallery. With an English (US or European) ROM
-  beside them, the Gallery opens with that ROM's graphics and your release's text.
-- **Jynx's colour**: *Original* (USA 1.0, Japan) or *Purple* (later releases), when ROMs with both are present.
-- **Nidoqueen's animation**: *International* or *Japanese*, when a Japanese ROM is present.
+| Your ROM | The ROM to add | What it adds |
+| --- | --- | --- |
+| USA 1.0 | Japan | Nintendo Cups, Nidoqueen's *Japanese* animation |
+| Any other English release | Japan | Nintendo Cups, Nidoqueen's *Japanese* animation, Jynx's *Original* colour |
+| | or USA 1.0 | Jynx's *Original* colour |
+| French, German, Spanish or Italian | any English release | Gallery (your release's text, that ROM's graphics); from USA 1.0 also Jynx's *Original* colour |
+| | and Japan | Nintendo Cups, Nidoqueen's *Japanese* animation, Jynx's *Original* colour |
+| Japan | any western release | Nidoqueen's *International* animation; from any but USA 1.0 also Jynx's *Purple* colour |
+
+The Japanese release has no Gallery, and no other ROM adds it. The SHA-1 of the Japanese ROM (ポケモンスタジアム２) is in
+the table above.
 
 ### 2. Download and launch
 
