@@ -255,9 +255,6 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
         const ImVec2 d = f->CalcTextSizeA(ts, FLT_MAX, 0, dex);
         dl->AddText(f, ts, ImVec2((m0.x + m1.x - d.x) / 2, (m0.y + m1.y - d.y) / 2), Rgba(0xFF, 0xFF, 0xFF, 0xB0), dex);
     }
-    if (c.flags & HU_CARD_F_SUBSTITUTE) {
-        dl->AddRect(m0, m1, Rgba(0xFF, 0xFF, 0xFF, 0xC0), m * 0.18f, 0, std::max(1.0f, m * 0.05f));
-    }
 
     // The text column: name, HP, one move per row, then Speed.
     const float x = right ? p0.x + pad : m1.x + pad, tw = (right ? m0.x : p1.x) - pad - x;
