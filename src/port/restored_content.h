@@ -21,13 +21,28 @@
 
 namespace Port {
 
-// Reads the extra ROMs (gLauncher.ExtraRom1..3, PORT_EXTRA_ROMS) and sets up what they restore. After the loaded ROM
+// Reads the extra ROMs (those of gLauncher.ExtraRom1..3 that ExtraRomKindsFor the loaded ROM names, and all of
+// PORT_EXTRA_ROMS) and sets up what they restore. After the loaded ROM
 // is selected (SelectRomVersion), before the game starts.
 void LoadRestoredContent();
 // The version of the extra ROM in slot (PORT_ROM_VERSION_COUNT: none)
 PortRomVersion ExtraRomVersion(int slot);
 // The slot of the Japanese extra ROM (0: none)
 int JapanRomSlot();
+// What the launcher asks for beside the loaded ROM: one other release has everything it lacks, except that USA 1.0
+// takes the Japanese ROM and a later western one, and a French, German, Spanish or Italian one an English ROM and the
+// Japanese one.
+enum class ExtraRomKind {
+    Japanese,           // beside USA 1.0, with LaterWestern, or a French, German, Spanish or Italian ROM, with English
+    LaterWestern,       // beside USA 1.0: any western release but that one, for Jynx's Purple colour
+    OriginalOrJapanese, // beside any other English release: the Japanese ROM, or USA 1.0 for Jynx's colour alone
+    Western,            // beside the Japanese ROM
+    English,            // beside a French, German, Spanish or Italian ROM
+};
+std::vector<ExtraRomKind> ExtraRomKindsFor(PortRomVersion loaded);
+bool ExtraRomFits(ExtraRomKind kind, PortRomVersion version);
+// The index of the ROM used for kind, the one that restores the most if several fit (-1: none fits)
+int ChooseExtraRom(ExtraRomKind kind, const std::vector<PortRomVersion>& versions);
 // Forgets what nintendo_cup.cpp read from the ROMs (LoadRestoredContent: the ROMs may have changed)
 void ResetNintendoCup();
 // Every character of the cups' trainer and Pokémon names in `lang`, as UTF-8 ("" without the cups), for the overlays' font

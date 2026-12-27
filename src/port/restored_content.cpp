@@ -15,7 +15,8 @@
 //   123 and menu icon archive file 123. With a ROM of the other kind provided, either one can be chosen.
 //
 // Settings: gEnhancements.JynxColor and gEnhancements.NidoqueenAnimation (0: the loaded ROM's own, the default), and
-// the extra ROMs in gLauncher.ExtraRom1..3. PORT_EXTRA_ROMS (paths separated by ';') adds extra ROMs too, and
+// the extra ROMs in gLauncher.ExtraRom1..3, in any order: of these, only the ones the launcher shows for the loaded ROM are
+// used (ExtraRomKindsFor). PORT_EXTRA_ROMS (paths separated by ';') adds any extra ROMs, and
 // PORT_JYNX_COLOR=original|purple / PORT_NIDOQUEEN=international|japanese override the settings (scripts, tests).
 #include "restored_content.h"
 #include "file_io.h"
@@ -90,14 +91,44 @@ std::vector<uint8_t> ReadRomFile(const std::string& path) {
     return data;
 }
 
-std::vector<std::string> ExtraRomPaths() {
-    std::vector<std::string> paths;
+struct ExtraRomFile {
+    std::vector<uint8_t> data;
+    PortRomVersion version = PORT_ROM_VERSION_COUNT;
+};
+
+// the ROM at path, or no data when it is not an accepted dump
+ExtraRomFile ReadExtraRom(const std::string& path) {
+    ExtraRomFile rom;
+    rom.data = ReadRomFile(path);
+    if (rom.data.empty()) {
+        fprintf(stderr, "[restored] %s: not a Stadium ROM (cannot read 32 MiB)\n", path.c_str());
+        return rom;
+    }
+    rom.version = Port::ExtraRomVersionOfSha1(Port::Sha1Hex(rom.data.data(), rom.data.size()));
+    if (rom.version == PORT_ROM_VERSION_COUNT) {
+        fprintf(stderr, "[restored] %s: not one of the accepted dumps\n", path.c_str());
+        rom.data.clear();
+    }
+    return rom;
+}
+
+// the ROMs set in the launcher, as far as the loaded one takes them, then those of PORT_EXTRA_ROMS
+std::vector<ExtraRomFile> ReadExtraRoms() {
+    std::vector<ExtraRomFile> set, roms;
+    std::vector<PortRomVersion> versions;
     const auto directory = std::filesystem::u8path(Ship::Context::GetAppDirectoryPath());
     for (int i = 1; i <= PORT_ROM_EXTRA_SLOTS; i++) {
         const std::string key = "gLauncher.ExtraRom" + std::to_string(i);
         const std::string path = Port::ResolveLauncherPath(CVarGetString(key.c_str(), ""), directory);
         if (!path.empty()) {
-            paths.push_back(path);
+            set.push_back(ReadExtraRom(path));
+            versions.push_back(set.back().version);
+        }
+    }
+    for (Port::ExtraRomKind kind : Port::ExtraRomKindsFor(Port::LoadedRomVersion())) {
+        const int i = Port::ChooseExtraRom(kind, versions);
+        if (i >= 0) {
+            roms.push_back(std::move(set[i]));
         }
     }
     if (const char* env = getenv("PORT_EXTRA_ROMS")) {
@@ -106,12 +137,12 @@ std::vector<std::string> ExtraRomPaths() {
         while (start <= list.size()) {
             const size_t end = std::min(list.find(';', start), list.size());
             if (end > start) {
-                paths.push_back(list.substr(start, end - start));
+                roms.push_back(ReadExtraRom(list.substr(start, end - start)));
             }
             start = end + 1;
         }
     }
-    return paths;
+    return roms;
 }
 
 int EnvChoice(const char* name, const char* first, const char* second) {
@@ -174,23 +205,14 @@ void LoadRestoredContent() {
     ClearExtraRoms();
     ResetNintendoCup();
     gEnglishSlot = gJapanSlot = gWesternSlot = 0;
-    for (const std::string& path : ExtraRomPaths()) {
-        std::vector<uint8_t> data = ReadRomFile(path);
-        if (data.empty()) {
-            fprintf(stderr, "[restored] %s: not a Stadium ROM (cannot read 32 MiB)\n", path.c_str());
-            continue;
+    for (ExtraRomFile& rom : ReadExtraRoms()) {
+        const PortRomVersion version = rom.version;
+        if (rom.data.empty() || version == LoadedRomVersion()) {
+            continue; // not accepted, or the loaded ROM itself
         }
-        const PortRomVersion version = ExtraRomVersionOfSha1(Sha1Hex(data.data(), data.size()));
-        if (version == PORT_ROM_VERSION_COUNT) {
-            fprintf(stderr, "[restored] %s: not one of the accepted dumps\n", path.c_str());
-            continue;
-        }
-        if (version == LoadedRomVersion()) {
-            continue; // the loaded ROM itself
-        }
-        const int slot = AddExtraRom(std::move(data), version);
+        const int slot = AddExtraRom(std::move(rom.data), version);
         if (slot == 0) {
-            fprintf(stderr, "[restored] %s: no room for more extra ROMs\n", path.c_str());
+            fprintf(stderr, "[restored] %s: no room for more extra ROMs\n", RomVersionName(version));
             continue;
         }
         if (version != PORT_ROM_JP) {
@@ -237,6 +259,36 @@ PortRomVersion ExtraRomVersion(int slot) {
         }
     }
     return PORT_ROM_VERSION_COUNT;
+}
+
+std::vector<ExtraRomKind> ExtraRomKindsFor(PortRomVersion loaded) {
+    if (loaded == PORT_ROM_US) return { ExtraRomKind::Japanese, ExtraRomKind::LaterWestern };
+    if (loaded == PORT_ROM_JP) return { ExtraRomKind::Western };
+    if (IsTranslated(loaded)) return { ExtraRomKind::English, ExtraRomKind::Japanese };
+    return { ExtraRomKind::OriginalOrJapanese };
+}
+
+bool ExtraRomFits(ExtraRomKind kind, PortRomVersion version) {
+    if (version == PORT_ROM_VERSION_COUNT) return false;
+    switch (kind) {
+        case ExtraRomKind::Japanese: return version == PORT_ROM_JP;
+        case ExtraRomKind::LaterWestern: return !HasOriginalJynx(version);
+        case ExtraRomKind::OriginalOrJapanese: return HasOriginalJynx(version);
+        case ExtraRomKind::Western: return version != PORT_ROM_JP;
+        case ExtraRomKind::English: return IsEnglish(version);
+    }
+    return false;
+}
+
+int ChooseExtraRom(ExtraRomKind kind, const std::vector<PortRomVersion>& versions) {
+    int chosen = -1;
+    for (int i = 0; i < (int)versions.size(); i++) {
+        if (!ExtraRomFits(kind, versions[i])) continue;
+        // USA 1.0 restores less than the Japanese ROM, and less beside it than a later release (Jynx)
+        const bool less = chosen >= 0 && versions[chosen] == PORT_ROM_US && kind != ExtraRomKind::English;
+        if (chosen < 0 || (less && versions[i] != PORT_ROM_US)) chosen = i;
+    }
+    return chosen;
 }
 
 RestoredContentChoices RestoredChoicesFor(PortRomVersion loaded, const std::vector<PortRomVersion>& extras) {
