@@ -4,6 +4,8 @@
 // statChanges[SP_DEF_STAGE], which Transform, Haze and a new Pokémon treat like the others.
 #include "rule_answers.h"
 #include "src/gb_data.h"
+#include "src/text_system.h"
+#include "StadionPort.h"
 
 #include <hippodrome/stats.h>
 
@@ -373,6 +375,8 @@ void PortRule_SpDefCopied(ActivePokemon* user, ActivePokemon* target) {
 #define SP_ATK 1
 #define SP_DEF 2
 
+static s32 sChanged; // which of the two the change at hand is for; both are "Special" in the messages
+
 static s32 Specials(s32 move) {
     if (move == AMNESIA && RULE_IS(SM_AMNESIA, SPECIAL_DEFENSE_BY_2_STAGES_ONLY)) {
         return SP_DEF;
@@ -381,7 +385,8 @@ static s32 Specials(s32 move) {
                            RULE_IS(SM_GROWTH_SPECIAL, ATTACK_AND_SPECIAL_ATTACK_BY_1))) {
         return SP_ATK;
     }
-    if (move == PSYCHIC_M && RULE_IS(SEC_STAT_MOVES_PSYCHIC, CHANCE_10_PERCENT)) {
+    if ((move == PSYCHIC_M && RULE_IS(SEC_STAT_MOVES_PSYCHIC, CHANCE_10_PERCENT)) ||
+        (move == ACID && RULE_IS(SEC_STAT_MOVES_ACID, CHANCE_10_PERCENT_SPECIAL_DEFENSE))) {
         return SP_DEF;
     }
     return SP_ATK | SP_DEF; // as with one Special
@@ -390,10 +395,13 @@ static s32 Specials(s32 move) {
 // stat: an index of statChanges. A move that changes only Sp. Def, or both while Sp. Atk's stage is at its end, goes to
 // the Sp. Def stage. end: the stage that can go no further
 s32 PortRule_ChangedStat(const BattleMonRuntime* mon, s32 stat, s32 move, s32 end) {
+    sChanged = SP_ATK | SP_DEF;
     if (stat != SPECIAL_STAGE || !Rules_SpecialIsSplit()) {
         return stat;
     }
-    if (Specials(move) == SP_DEF || (Specials(move) == (SP_ATK | SP_DEF) && mon->statChanges[stat] == end)) {
+    sChanged = Specials(move);
+    if (sChanged == SP_DEF || (sChanged == (SP_ATK | SP_DEF) && mon->statChanges[stat] == end)) {
+        sChanged = SP_DEF;
         return SP_DEF_STAGE;
     }
     return stat;
@@ -407,10 +415,31 @@ void PortRule_SpDefFollows(BattleMonRuntime* mon, s32 stat, s32 move, s32 before
         return;
     }
     stage = mon->statChanges[SP_DEF_STAGE] + mon->statChanges[SPECIAL_STAGE] - before;
-    mon->statChanges[SP_DEF_STAGE] = stage < 1 ? 1 : stage > 13 ? 13 : stage;
+    stage = stage < 1 ? 1 : stage > 13 ? 13 : stage;
+    if (mon->statChanges[SP_DEF_STAGE] == stage) {
+        sChanged = SP_ATK; // Sp. Def's was at its end
+    }
+    mon->statChanges[SP_DEF_STAGE] = stage;
 }
 
-// the message of the change: there is none for Sp. Def
+// the game's message of the change: it has none for Sp. Def
 s32 PortRule_StatMessage(s32 stat) {
     return stat == SP_DEF_STAGE ? SPECIAL_STAGE : stat;
+}
+
+// After that message is queued in line: where it says Special but only one of the two changed, name that one.
+// stages: 2 for "greatly", as in the game
+void PortRule_NameTheSpecial(s8* line, s32 stat, s32 rose, s32 stages) {
+    static const char* const kIds[2][2][2] = {
+        { { "PORT_RULE_SP_ATK_FELL", "PORT_RULE_SP_ATK_FELL_GREATLY" },
+          { "PORT_RULE_SP_ATK_ROSE", "PORT_RULE_SP_ATK_ROSE_GREATLY" } },
+        { { "PORT_RULE_SP_DEF_FELL", "PORT_RULE_SP_DEF_FELL_GREATLY" },
+          { "PORT_RULE_SP_DEF_ROSE", "PORT_RULE_SP_DEF_ROSE_GREATLY" } },
+    };
+
+    if (stat != SPECIAL_STAGE || sChanged == (SP_ATK | SP_DEF)) {
+        return;
+    }
+    strncpy((char*) &line[1], Port_TextPortString(kIds[sChanged == SP_DEF][rose][stages == 2]), 0x3E);
+    line[0x3F] = 0;
 }

@@ -110,12 +110,15 @@ BATTLES = {
     # with separate Sp. Def, and without
     "sm.growth_special": (versus(two(GROWTH), chansey(SPLASH_), "m0", "m0", rules="stat.special_split=sp_atk_sp_def").also(
                               versus(two(GROWTH), chansey(SPLASH_), "m0", "m0")),
-                          lambda s: (s["0.rt.stage_atk"], s["0.rt.stage_spc"], s["also"][0]["0.rt.stage_atk"]),
-                          {"special_by_1_stage_for_attack": (7, 8, 7), "special_attack_by_1_stage": (7, 8, 7),
-                           "attack_and_special_attack_by_1": (8, 8, 7)}),
+                          lambda s: (s["0.rt.stage_atk"], s["0.rt.stage_spc"], s["also"][0]["0.rt.stage_atk"], special_text(s),
+                                     special_text(s["also"][0])),
+                          {"special_by_1_stage_for_attack": (7, 8, 7, "special", "special"),
+                           "special_attack_by_1_stage": (7, 8, 7, "sp. atk", "special"),
+                           "attack_and_special_attack_by_1": (8, 8, 7, "sp. atk", "special")}),
     # the attacker's stage; Sp. Def's is the byte after the evasion stage
-    "sm.amnesia": (versus(two(AMNESIA), chansey(SPLASH_), "m0", "m0", rules="stat.special_split=sp_atk_sp_def"), a("stage_spc"),
-                   {"special_by_2_stages_for_attack": 9, "special_defense_by_2_stages_only": 7}),
+    "sm.amnesia": (versus(two(AMNESIA), chansey(SPLASH_), "m0", "m0", rules="stat.special_split=sp_atk_sp_def"),
+                   lambda s: (s["0.rt.stage_spc"], special_text(s)),
+                   {"special_by_2_stages_for_attack": (9, "special"), "special_defense_by_2_stages_only": (7, "sp. def")}),
     # b flies first; Whirlwind (late, or in Stadium 1 by Speed) comes after it, twice
     "sm.roar_whirlwind": (versus(two(WHIRLWIND, **QUICK), [lax(FLY, spd=950), chansey(SPLASH_)], "m0 m0 m0",
                                  "m0 m0 m0"),

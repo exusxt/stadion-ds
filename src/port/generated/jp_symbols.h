@@ -7312,6 +7312,7 @@
 #define PortRule_MovesRestore PortRule_MovesRestore_cp2j
 #define PortRule_MovesSetPickedPp PortRule_MovesSetPickedPp_cp2j
 #define PortRule_MovesSetTeamPp PortRule_MovesSetTeamPp_cp2j
+#define PortRule_NameTheSpecial PortRule_NameTheSpecial_cp2j
 #define PortRule_NeverMisses PortRule_NeverMisses_cp2j
 #define PortRule_NoMoreDamageFor PortRule_NoMoreDamageFor_cp2j
 #define PortRule_NoTarget PortRule_NoTarget_cp2j

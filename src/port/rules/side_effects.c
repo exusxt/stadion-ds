@@ -80,7 +80,7 @@ s32 PortRule_ConfusionComesUp(BattleMonRuntime* user, s32 roll) {
     return Rules_ConfusionChanceComesUp(roll);
 }
 
-// stat: an index of statChanges. There is one Special stat, so Special Defense is that one.
+// stat: an index of statChanges. Special Defense is Special here; PortRule_ChangedStat picks it out where Special is split.
 s32 PortRule_DroppedStat(BattleMonRuntime* user, s32 stat) {
     if (user->moveCache.moveId == ACID && RULE_IS(SEC_STAT_MOVES_ACID, CHANCE_10_PERCENT_SPECIAL_DEFENSE)) {
         return EFFECT_SPECIAL_UP1 - EFFECT_ATTACK_UP1;

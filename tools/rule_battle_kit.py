@@ -76,6 +76,12 @@ def texts(state):
     return [text(state, n) for n in range(16) if text(state, n)]
 
 
+def special_text(s):
+    """the first word or two of the text that says which Special stat changed, or None"""
+    said = [t for e in s["all"] for t in texts(e)]
+    return next((name for t in said for name in ("sp. atk", "sp. def", "special") if name in t), None)
+
+
 def action(s, words):
     """the first action with a text that has these words in it"""
     return next(e for e in s["all"] if any(words in t for t in texts(e)))
