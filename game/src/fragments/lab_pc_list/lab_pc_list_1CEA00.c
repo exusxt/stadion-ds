@@ -17,6 +17,7 @@
 #include "src/stage_loader.h"
 #include "src/fragments/pokemon_lab_support/pokemon_lab_support.h"
 #include "StadionPort.h"
+#include "rules/port_rules.h" // PORT
 
 char** sIdLabelText;
 char** sPcListText;
@@ -1556,6 +1557,30 @@ void LabPCList_DrawStatNumber(s32 arg0, s32 arg1, char* arg2, s32 arg3, u8* arg4
 
 #endif
 
+// PORT: battle rules. Sp. Atk and Sp. Def in the middle of the column of Special. FALSE: there is one Special
+static s32 LabPCList_DrawSpecials(s32 x, s32 y, BattleMon* mon) {
+    const char* text = PortRule_ShownSpecialsText(mon); // PORT: battle rules
+
+    if (text == NULL) {
+        return FALSE;
+    }
+    Font_BeginTranslucentTextRendering();
+    Gfx_SetEnvColor(0xF0, 0xF0, 0xF0, 0xFF);
+    LabPCList_PrintSpecials(x, y, text);
+    Font_EndTexturedTextRendering();
+    return TRUE;
+}
+
+// PORT: a stat for the animation of a vitamin, which holds a number: both of them for Calcium (stat 5) if there are two
+static char* LabPCList_VitaminValue(BattleMon* mon, s32 stat, char* value) {
+    u16 sp_atk, sp_def;
+
+    if (stat == STAT_SPECIAL && PortRule_ShownSpecials(mon, &sp_atk, &sp_def)) { // PORT: battle rules
+        return (char*)(intptr_t)((sp_atk << 16) | sp_def);
+    }
+    return value;
+}
+
 typedef struct unk_D_88317298 {
     /* 0x00 */ s32 unk_00;
     /* 0x04 */ s32 unk_04;
@@ -1711,6 +1736,9 @@ void func_88304850(s32 arg0, s32 arg1, unk_func_88304850_arg2* arg2, s32 arg3, s
                     break;
 
                 case 15:
+                    if (LabPCList_DrawSpecials(var_s1, arg1 + 2, (BattleMon*)&arg2->unk_08)) { // PORT: battle rules
+                        break;
+                    }
                     LabPCList_DrawStatNumber(var_s1 + 0xC, arg1 + 2, "%3d", (u16)arg2->unk_36, 0, &arg2->unk_08);
                     break;
             }
@@ -1867,6 +1895,9 @@ void func_88304850(s32 arg0, s32 arg1, unk_func_88304850_arg2* arg2, s32 arg3, s
                 break;
 
             case 15:
+                if (LabPCList_DrawSpecials(var_s1, arg1 + 2, (BattleMon*)&mon->unk_08)) { // PORT: battle rules
+                    break;
+                }
                 temp_s7 = temp_s5->unk_0DC[var_s6] -
                           ((temp_s5->unk_0DC[var_s6] - Font_MeasureTextExtent(0, 0, "000")) / 2);
                 LabPCList_DrawStatNumber(var_s1 + temp_s7, arg1 + 2, "%3d", (u16)mon->unk_36, &mon->unk_08);
@@ -2423,7 +2454,8 @@ void func_88305F28(unk_func_8830867C_02C* arg0) {
         spA8.unk_00 = (sp40 * 0x48) + 0x78;
         spA8.unk_02 = arg0->unk_034->unk_00.unk_5C - arg0->unk_034->unk_00.unk_58;
 
-        LabPCList_TextCrossfadeWidget_Start(arg0->unk_0C4, sp48, sp44, spA8);
+        LabPCList_TextCrossfadeWidget_Start(arg0->unk_0C4, LabPCList_VitaminValue(&spD8->unk_08, sp40, sp48),
+                                            LabPCList_VitaminValue(&sp4C.unk_08, sp40, sp44), spA8); // PORT
         LabPCList_SwitchColumnPage(arg0);
         ((func8850CF00)Memmap_GetFragmentVaddr(WidgetTree_RunChildWidgetGroup))(arg0->unk_0B8, gPlayer1Controller);
 
@@ -2527,7 +2559,8 @@ void func_88305F28(unk_func_8830867C_02C* arg0) {
         spA8.unk_00 = (arg0->unk_0DC[10] * sp40) + 0x84;
         spA8.unk_02 = arg0->unk_034->unk_00.unk_5C - arg0->unk_034->unk_00.unk_58;
 
-        LabPCList_TextCrossfadeWidget_Start(arg0->unk_0C4, sp48, sp44, spA8);
+        LabPCList_TextCrossfadeWidget_Start(arg0->unk_0C4, LabPCList_VitaminValue(&spD8->unk_08, sp40, sp48),
+                                            LabPCList_VitaminValue(&sp4C.unk_08, sp40, sp44), spA8); // PORT
         LabPCList_SwitchColumnPage(arg0);
         ((func8850CF00)Memmap_GetFragmentVaddr(WidgetTree_RunChildWidgetGroup))(arg0->unk_0B8, gPlayer1Controller);
 

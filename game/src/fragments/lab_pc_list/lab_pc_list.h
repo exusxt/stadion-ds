@@ -901,6 +901,7 @@ void LabPCList_InitVitaminAnimWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2
 #endif
 s32 LabPCList_VitaminAnimWidget_Update(unk_func_882173EC* arg0);
 s32 LabPCList_DrawVitaminAnimWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2);
+void LabPCList_PrintSpecials(s32 x, s32 y, const char* text); // PORT
 void LabPCList_TextCrossfadeWidget_Start(unk_func_882173EC* arg0, char* arg1, char* arg2, WidgetPoint arg3);
 #if defined(VERSION_JP)
 void LabPCList_InitLocationCrossfadeWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2);

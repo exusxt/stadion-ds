@@ -146,6 +146,28 @@ s32 PortRule_ShownSpecials(const BattleMon* mon, u16* sp_atk, u16* sp_def) {
     return TRUE;
 }
 
+// The two as one text, Sp. Atk first, for the places of the menus that keep the ROM's one line or column for Special
+const char* PortRule_ShownSpecialsText(const BattleMon* mon) {
+    static char text[16];
+    u16 sp_atk, sp_def;
+
+    if (!PortRule_ShownSpecials(mon, &sp_atk, &sp_def)) {
+        return NULL;
+    }
+    sprintf(text, "%d/%d", sp_atk, sp_def);
+    return text;
+}
+
+// The base stats behind them, without the ROM's data (the launcher has not loaded the game). FALSE: there is one Special
+s32 PortRule_ChosenSpecialBases(s32 species, s32* sp_atk, s32* sp_def) {
+    if (species < 1 || species > 151 || !RULE_IS_FOR(STAT_SPECIAL_SPLIT, SP_ATK_SP_DEF, TRUE)) {
+        return FALSE;
+    }
+    *sp_atk = BaseFor(species, STAT_SPA, TRUE);
+    *sp_def = BaseFor(species, STAT_SPD, TRUE);
+    return TRUE;
+}
+
 static void Revise(BattleMon* out, const BattleMon* mon) {
     s32 species = mon->species.id;
     const SpeciesData* data = &gSpeciesData[species - 1];

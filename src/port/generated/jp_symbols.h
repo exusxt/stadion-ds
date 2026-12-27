@@ -5453,6 +5453,7 @@
 #define LabPCList_PerformMoveMon LabPCList_PerformMoveMon_cp2j
 #define LabPCList_PpUpAnimWidget_Start LabPCList_PpUpAnimWidget_Start_cp2j
 #define LabPCList_PpUpAnimWidget_Update LabPCList_PpUpAnimWidget_Update_cp2j
+#define LabPCList_PrintSpecials LabPCList_PrintSpecials_cp2j
 #define LabPCList_ReadDeckCategory LabPCList_ReadDeckCategory_cp2j
 #define LabPCList_ReindexBoxSlots LabPCList_ReindexBoxSlots_cp2j
 #define LabPCList_ResetFilterState LabPCList_ResetFilterState_cp2j
@@ -7142,6 +7143,7 @@
 #define PortRule_ChargeTurnPp PortRule_ChargeTurnPp_cp2j
 #define PortRule_ChargeWasBroken PortRule_ChargeWasBroken_cp2j
 #define PortRule_ChoiceClearsFlinch PortRule_ChoiceClearsFlinch_cp2j
+#define PortRule_ChosenSpecialBases PortRule_ChosenSpecialBases_cp2j
 #define PortRule_ClauseText PortRule_ClauseText_cp2j
 #define PortRule_ClausesCountPartner PortRule_ClausesCountPartner_cp2j
 #define PortRule_ComAction PortRule_ComAction_cp2j
@@ -7383,6 +7385,7 @@
 #define PortRule_ShownMon PortRule_ShownMon_cp2j
 #define PortRule_ShownMoveType PortRule_ShownMoveType_cp2j
 #define PortRule_ShownSpecials PortRule_ShownSpecials_cp2j
+#define PortRule_ShownSpecialsText PortRule_ShownSpecialsText_cp2j
 #define PortRule_ShowsSeedDamage PortRule_ShowsSeedDamage_cp2j
 #define PortRule_ShowsStatusDamage PortRule_ShowsStatusDamage_cp2j
 #define PortRule_SideEffectPercent PortRule_SideEffectPercent_cp2j
@@ -7475,6 +7478,8 @@
 #define PortRule_UsedMinimize PortRule_UsedMinimize_cp2j
 #define PortRule_Winner PortRule_Winner_cp2j
 #define PortRule_ZeroFails PortRule_ZeroFails_cp2j
+#define PortText_PrintSpecials PortText_PrintSpecials_cp2j
+#define PortText_SpecialsWidth PortText_SpecialsWidth_cp2j
 #define Port_BattleMonFromBE Port_BattleMonFromBE_cp2j
 #define Port_CallBlobEntry Port_CallBlobEntry_cp2j
 #define Port_CallFragmentLeaf Port_CallFragmentLeaf_cp2j

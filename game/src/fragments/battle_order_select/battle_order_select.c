@@ -763,10 +763,15 @@ void BattleMenu_DrawOrderSelectPanel_MonDetail(BattleOrderInputState* input_stat
     s32 type_index;
     s32 y;
     BattleMon* pokemon_to_summarize;
+    const char* specials; // PORT: Sp. Atk and Sp. Def, or NULL
+#if defined(VERSION_JP)
+    s32 stat_x; // PORT
+#endif
 
     x = input_state->x;
     slot_to_summarize = input_state->summaryDisplaySlot;
     y = input_state->y;
+    specials = PortRule_ShownSpecialsText(&input_state->pokemon[slot_to_summarize]); // PORT: battle rules
     pokemon_to_summarize = PortRule_ShownMon(&input_state->pokemon[slot_to_summarize]); // PORT: battle rules
 
     BattleMenu_DrawPanelBorder(x, y, 471, 94, input_state->controllerPort);
@@ -779,13 +784,14 @@ void BattleMenu_DrawOrderSelectPanel_MonDetail(BattleOrderInputState* input_stat
 
     Font_BeginTranslucentTextRendering();
 #if defined(VERSION_JP)
+    stat_x = x + (specials != NULL ? 182 : 190); // PORT: battle rules, room for the two numbers
     Font_SetActive(4, -2);
     Font_Printf(x + 50, y + 7, input_state->pokemon[slot_to_summarize].nickname);
     Font_Printf(x + 50, y + 27, "HP");
-    Font_Printf(x + 190, y + 7, "こうげき");
-    Font_Printf(x + 190, y + 27, "ぼうぎょ");
-    Font_Printf(x + 190, y + 47, "すばやさ");
-    Font_Printf(x + 190, y + 67, "とくしゅ");
+    Font_Printf(stat_x, y + 7, "こうげき");
+    Font_Printf(stat_x, y + 27, "ぼうぎょ");
+    Font_Printf(stat_x, y + 47, "すばやさ");
+    Font_Printf(stat_x, y + 67, "とくしゅ");
     Font_Printf(x + 50, y + 47, "タイプ１／");
 
     if (pokemon_to_summarize->type1 != pokemon_to_summarize->type2) {
@@ -811,7 +817,12 @@ void BattleMenu_DrawOrderSelectPanel_MonDetail(BattleOrderInputState* input_stat
     Font_Printf(x + 250, y + 7, "%3d", pokemon_to_summarize->attack);
     Font_Printf(x + 250, y + 27, "%3d", pokemon_to_summarize->defense);
     Font_Printf(x + 250, y + 47, "%3d", pokemon_to_summarize->speed);
-    Font_Printf(x + 250, y + 67, "%3d", pokemon_to_summarize->special);
+    if (specials != NULL) { // PORT: battle rules
+        PortText_PrintSpecials(x + 307 - PortText_SpecialsWidth(4, -5, 4, specials), y + 67, 4, -5, 4, specials);
+        Font_SetActive(4, -4);
+    } else {
+        Font_Printf(x + 250, y + 67, "%3d", pokemon_to_summarize->special);
+    }
 
     for (i = 0; i < 4; i++) {
         if (pokemon_to_summarize->moves[i] == 0) {
@@ -861,7 +872,11 @@ void BattleMenu_DrawOrderSelectPanel_MonDetail(BattleOrderInputState* input_stat
     Font_Printf(x + 250, y + 7, "%3d", pokemon_to_summarize->attack);
     Font_Printf(x + 250, y + 27, "%3d", pokemon_to_summarize->defense);
     Font_Printf(x + 250, y + 47, "%3d", pokemon_to_summarize->speed);
-    Font_Printf(x + 250, y + 67, "%3d", pokemon_to_summarize->special);
+    if (specials != NULL) { // PORT: battle rules
+        Font_Printf(x + 250, y + 67, "%s", specials);
+    } else {
+        Font_Printf(x + 250, y + 67, "%3d", pokemon_to_summarize->special);
+    }
 
     for (i = 0; i < 4; i++) {
         if (pokemon_to_summarize->moves[i] == 0) {

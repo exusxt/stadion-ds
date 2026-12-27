@@ -8,6 +8,7 @@
 #include "src/text_system.h"
 #include "src/audio_sfx.h"
 #include "src/memory.h"
+#include "rules/port_rules.h" // PORT
 
 static unk_D_82F20A10 D_82F20A10;
 static s16 D_82F20A38;
@@ -369,7 +370,12 @@ void Trade_DrawInfoBox(unk_D_82F20A10* arg0) {
         Font_Printf(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0x6A, "%3d", sp11C->attack);
         Font_Printf(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0x80, "%3d", sp11C->defense);
         Font_Printf(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0x96, "%3d", sp11C->speed);
-        Font_Printf(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0xAC, "%3d", sp11C->special);
+        if (PortRule_ShownSpecialsText(sp11C) != NULL) { // PORT: battle rules
+            PortText_PrintSpecials(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0xAC, 8, -4, 5,
+                                   PortRule_ShownSpecialsText(sp11C)); // PORT: battle rules
+        } else {
+            Font_Printf(arg0->unk_04 + 0x1A4, arg0->unk_06 + 0xAC, "%3d", sp11C->special);
+        }
         Font_SetActive(8, -2);
 #else
         Font_SetActive(0x10, 0);
@@ -427,8 +433,13 @@ void Trade_DrawInfoBox(unk_D_82F20A10* arg0) {
         Font_Printf((arg0->unk_04 - Font_MeasureTextExtent(0, 0, sp94)) + 0x1D0, arg0->unk_06 + 0x80, sp94);
         sprintf(sp94, "%d", sp11C->speed);
         Font_Printf((arg0->unk_04 - Font_MeasureTextExtent(0, 0, sp94)) + 0x1D0, arg0->unk_06 + 0x96, sp94);
-        sprintf(sp94, "%d", sp11C->special);
-        Font_Printf((arg0->unk_04 - Font_MeasureTextExtent(0, 0, sp94)) + 0x1D0, arg0->unk_06 + 0xAC, sp94);
+        if (PortRule_ShownSpecialsText(sp11C) != NULL) { // PORT: battle rules, the first number under the others
+            Font_Printf((arg0->unk_04 - Font_MeasureTextExtent(0, 0, "000")) + 0x1D0, arg0->unk_06 + 0xAC, "%s",
+                        PortRule_ShownSpecialsText(sp11C)); // PORT: battle rules
+        } else {
+            sprintf(sp94, "%d", sp11C->special);
+            Font_Printf((arg0->unk_04 - Font_MeasureTextExtent(0, 0, sp94)) + 0x1D0, arg0->unk_06 + 0xAC, sp94);
+        }
         Font_SetActive(8, 0);
 
 #endif
