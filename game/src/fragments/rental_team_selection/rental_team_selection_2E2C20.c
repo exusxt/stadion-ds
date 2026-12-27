@@ -284,6 +284,31 @@ s16 TeamSelection_Preview_CenterMoveText(s16 arg0, s16 arg1, char* arg2) {
     return arg1;
 }
 
+// PORT: battle rules. The card's lowest row with Sp. Atk and Sp. Def: HP moves left to make room for the first of them
+// beside it, and the second is where Special was
+static void TeamSelection_Preview_DrawSplitStats(s16 x, s16 y, char* hp_label, u16 hp, u16 sp_atk, u16 sp_def) {
+    const char* label = Port_TextPortString("PORT_CARD_SP_ATK");
+    s16 label_end = x + 0xB2 + Font_MeasureTextExtent(4, 0, "%s", label);
+
+#if defined(VERSION_JP) // the kana are wide: HP as small as the other stats
+    Font_SetActive(4, 0);
+    Font_Printf(x + 0x6C, y + 0x5E, "%s", hp_label);
+    Font_SetActive(4, -4);
+    Font_Printf(x + 0x8A, y + 0x5E, "%3d", hp);
+    Font_Printf(label_end + 1, y + 0x5E, "%3d", sp_atk);
+#else
+    Font_SetActive(8, 0);
+    Font_Printf(x + 0x6E, y + 0x5A, "%s", hp_label);
+    Font_Printf(x + 0x8C, y + 0x5A, "%3d", hp);
+    Font_SetActive(4, 0);
+    Font_Printf(label_end + 6, y + 0x5E, "%3d", sp_atk);
+#endif
+    Font_Printf(x + 0x15E, y + 0x5E, "%3d", sp_def);
+    Font_SetActive(4, 0);
+    Font_Printf(x + 0xB2, y + 0x5E, "%s", label);
+    Font_Printf(x + 0x116, y + 0x5E, "%s", Port_TextPortString("PORT_CARD_SP_DEF"));
+}
+
 void TeamSelection_Preview_DrawPokemonDetails(unk_D_8423D3A8* arg0, s32 arg1) {
 #if !defined(VERSION_JP)
     UNUSED s32 pad[2];
@@ -293,12 +318,15 @@ void TeamSelection_Preview_DrawPokemonDetails(unk_D_8423D3A8* arg0, s32 arg1) {
     s16 temp_s5;
     char* temp_v0_8;
     BattleMon* temp_s6;
+    u16 sp_atk, sp_def; // PORT
+    s32 split;          // PORT
 
     temp_s4 = arg0->unk_06;
     temp_s5 = arg0->unk_08;
     temp_s6 = &arg0->unk_2C->unk_004;
 
     if (arg0->unk_00 != 0) {
+        split = PortRule_ShownSpecials(temp_s6, &sp_atk, &sp_def); // PORT: battle rules
         temp_s6 = PortRule_ShownMon(temp_s6); // PORT: battle rules (only here: unk_2C is unset while the card is hidden)
         TeamSelection_DrawCornerFrame(temp_s4, temp_s5, arg0->unk_0A, arg0->unk_0C);
         if ((arg0->unk_0A == 0x228) && (arg0->unk_0C == 0xCC)) {
@@ -358,20 +386,28 @@ void TeamSelection_Preview_DrawPokemonDetails(unk_D_8423D3A8* arg0, s32 arg1) {
             Font_Printf(temp_s4 + 0xE8, temp_s5 + 0xC, "No.%03d", temp_s6->species.id);
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x13C, temp_s5 + 0xC, D_8006FF00[temp_s6->species.id - 1].name);
-            Font_SetActive(8, 0);
-            Font_Printf(temp_s4 + 0x76, temp_s5 + 0x5A, "HP");
-            Font_SetActive(8, -4);
-            Font_Printf(temp_s4 + 0xA4, temp_s5 + 0x5A, "%3d", temp_s6->maxHp);
+            if (split) { // PORT: battle rules
+                TeamSelection_Preview_DrawSplitStats(temp_s4, temp_s5, "HP", temp_s6->maxHp, sp_atk, sp_def);
+            } else {
+                Font_SetActive(8, 0);
+                Font_Printf(temp_s4 + 0x76, temp_s5 + 0x5A, "HP");
+                Font_SetActive(8, -4);
+                Font_Printf(temp_s4 + 0xA4, temp_s5 + 0x5A, "%3d", temp_s6->maxHp);
+            }
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x25, "こうげき");
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x38, "ぼうぎょ");
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x4B, "すばやさ");
-            Font_Printf(temp_s4 + 0x116, temp_s5 + 0x5E, "とくしゅ");
+            if (!split) { // PORT: battle rules
+                Font_Printf(temp_s4 + 0x116, temp_s5 + 0x5E, "とくしゅ");
+            }
             Font_SetActive(4, -4);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x25, "%3d", temp_s6->attack);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x38, "%3d", temp_s6->defense);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x4B, "%3d", temp_s6->speed);
-            Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x5E, "%3d", temp_s6->special);
+            if (!split) { // PORT: battle rules
+                Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x5E, "%3d", temp_s6->special);
+            }
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x72, temp_s5 + 0x26, "タイプ１");
             Font_Printf(temp_s4 + 0x72, temp_s5 + 0x3A,
@@ -392,20 +428,28 @@ void TeamSelection_Preview_DrawPokemonDetails(unk_D_8423D3A8* arg0, s32 arg1) {
                         temp_s6->species.id);
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x13C, temp_s5 + 0xC, TeamSelection_GetTextFromSetA(temp_s6->species.id));
-            Font_SetActive(8, 0);
-            Font_Printf(temp_s4 + 0x76, temp_s5 + 0x5A, "%s", TeamSelection_GetInstructionText(8));
-            Font_SetActive(8, 0);
-            Font_Printf(temp_s4 + 0xA4, temp_s5 + 0x5A, "%3d", temp_s6->maxHp);
+            if (split) { // PORT: battle rules
+                TeamSelection_Preview_DrawSplitStats(temp_s4, temp_s5, TeamSelection_GetInstructionText(8), temp_s6->maxHp, sp_atk, sp_def);
+            } else {
+                Font_SetActive(8, 0);
+                Font_Printf(temp_s4 + 0x76, temp_s5 + 0x5A, "%s", TeamSelection_GetInstructionText(8));
+                Font_SetActive(8, 0);
+                Font_Printf(temp_s4 + 0xA4, temp_s5 + 0x5A, "%3d", temp_s6->maxHp);
+            }
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x25, TeamSelection_GetLabelText(5));
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x38, TeamSelection_GetLabelText(6));
             Font_Printf(temp_s4 + 0x116, temp_s5 + 0x4B, TeamSelection_GetLabelText(7));
-            Font_Printf(temp_s4 + 0x116, temp_s5 + 0x5E, TeamSelection_GetLabelText(8));
+            if (!split) { // PORT: battle rules
+                Font_Printf(temp_s4 + 0x116, temp_s5 + 0x5E, TeamSelection_GetLabelText(8));
+            }
             Font_SetActive(4, 0);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x25, "%3d", temp_s6->attack);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x38, "%3d", temp_s6->defense);
             Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x4B, "%3d", temp_s6->speed);
-            Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x5E, "%3d", temp_s6->special);
+            if (!split) { // PORT: battle rules
+                Font_Printf(temp_s4 + 0x15E, temp_s5 + 0x5E, "%3d", temp_s6->special);
+            }
             Font_SetActive(4, 0);
             temp_v0_8 = TeamSelection_GetLabelText(9);
             Font_Printf((temp_s4 - (Font_MeasureTextExtent(4, 0, temp_v0_8) / 2)) + 0x90, temp_s5 + 0x26, temp_v0_8);

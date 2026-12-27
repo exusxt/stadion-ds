@@ -7380,6 +7380,7 @@
 #define PortRule_ShiftOffersSwitch PortRule_ShiftOffersSwitch_cp2j
 #define PortRule_ShownMon PortRule_ShownMon_cp2j
 #define PortRule_ShownMoveType PortRule_ShownMoveType_cp2j
+#define PortRule_ShownSpecials PortRule_ShownSpecials_cp2j
 #define PortRule_ShowsSeedDamage PortRule_ShowsSeedDamage_cp2j
 #define PortRule_ShowsStatusDamage PortRule_ShowsStatusDamage_cp2j
 #define PortRule_SideEffectPercent PortRule_SideEffectPercent_cp2j
