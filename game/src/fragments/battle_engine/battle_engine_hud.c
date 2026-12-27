@@ -1234,10 +1234,14 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
 
     gSPDisplayList(gDisplayListHead++, gUiMaskedTextureDL);
 
-    Gfx_DrawTextureRgba16Ia8(x + 93, y + 6, 16, 14, &gButtonCUp, &gButtonCUpMask, 0x10, 0x100000);
-    Gfx_DrawTextureRgba16Ia8(x + 108, y + 22, 16, 14, &gButtonCRight, &gButtonCRightMask, 0x10, 0x100000);
-    Gfx_DrawTextureRgba16Ia8(x + 93, y + 38, 16, 14, &gButtonCDown, &gButtonCDownMask, 0x10, 0x100000);
-    Gfx_DrawTextureRgba16Ia8(x + 78, y + 22, 16, 14, &gButtonCLeft, &gButtonCLeftMask, 0x10, 0x100000);
+    if (!PortEnh_ComboIcon(port, BTN_CUP, 0, x + 93, y + 6, 14)) // PORT: combo button
+        Gfx_DrawTextureRgba16Ia8(x + 93, y + 6, 16, 14, &gButtonCUp, &gButtonCUpMask, 0x10, 0x100000);
+    if (!PortEnh_ComboIcon(port, BTN_CRIGHT, 0, x + 108, y + 22, 14)) // PORT: combo button
+        Gfx_DrawTextureRgba16Ia8(x + 108, y + 22, 16, 14, &gButtonCRight, &gButtonCRightMask, 0x10, 0x100000);
+    if (!PortEnh_ComboIcon(port, BTN_CDOWN, 0, x + 93, y + 38, 14)) // PORT: combo button
+        Gfx_DrawTextureRgba16Ia8(x + 93, y + 38, 16, 14, &gButtonCDown, &gButtonCDownMask, 0x10, 0x100000);
+    if (!PortEnh_ComboIcon(port, BTN_CLEFT, 0, x + 78, y + 22, 14)) // PORT: combo button
+        Gfx_DrawTextureRgba16Ia8(x + 78, y + 22, 16, 14, &gButtonCLeft, &gButtonCLeftMask, 0x10, 0x100000);
 
     gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
     gSPDisplayList(gDisplayListHead++, gUiEnvTintTextureDL);
@@ -1450,30 +1454,30 @@ void BattleHud_DrawDoublesRosterRow(ActivePokemon* active_pokemon, TeamRoster* r
 
     gSPDisplayList(gDisplayListHead++, gUiMaskedTextureDL);
 
-    if (party_slot == 0) {
+    if ((party_slot == 0) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CUP, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCUp, gButtonCUpMask, 0x10, 0x100000);
     }
 
-    if (party_slot == 1) {
+    if ((party_slot == 1) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CLEFT, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCLeft, gButtonCLeftMask, 0x10,
                                  0x100000);
     }
 
-    if (party_slot == 2) {
+    if ((party_slot == 2) && !PortEnh_ComboIcon(roster->controllerPort, BTN_B, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 12)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xC, gButtonB, gButtonBMask, 0x10, 0x100000);
     }
 
-    if (party_slot == 3) {
+    if ((party_slot == 3) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CRIGHT, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCRight, gButtonCRightMask, 0x10,
                                  0x100000);
     }
 
-    if (party_slot == 4) {
+    if ((party_slot == 4) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CDOWN, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCDown, gButtonCDownMask, 0x10,
                                  0x100000);
     }
 
-    if (party_slot == 5) {
+    if ((party_slot == 5) && !PortEnh_ComboIcon(roster->controllerPort, BTN_A, roster->numberOfPokemonBrought > 3, x + ROSTER_BUTTON_X, y + 0xD, 12)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xC, gButtonA, gButtonAMask, 0x10, 0x100000);
     }
 
@@ -1508,16 +1512,16 @@ void BattleHud_DrawPartyRosterRow(ActivePokemon* active_pokemon, TeamRoster* ros
 
     gSPDisplayList(gDisplayListHead++, gUiMaskedTextureDL);
 
-    if (party_slot == 0) {
+    if ((party_slot == 0) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CUP, 0, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCUp, gButtonCUpMask, 0x10, 0x100000);
     }
 
-    if (party_slot == 1) {
+    if ((party_slot == 1) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CRIGHT, 0, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCRight, gButtonCRightMask, 0x10,
                                  0x100000);
     }
 
-    if (party_slot == 2) {
+    if ((party_slot == 2) && !PortEnh_ComboIcon(roster->controllerPort, BTN_CDOWN, 0, x + ROSTER_BUTTON_X, y + 0xD, 14)) { // PORT: combo button
         Gfx_DrawTextureRgba16Ia8(x + ROSTER_BUTTON_X, y + 0xD, 0x10, 0xE, gButtonCDown, gButtonCDownMask, 0x10,
                                  0x100000);
     }

@@ -1,6 +1,7 @@
 // Settings of the hippodrome-utils enhancements (enhancements.h).
 #include "enhancements.h"
 
+#include <hippodrome/combo_button.h>
 #include <libultraship/libultraship.h>
 
 #include <algorithm>
@@ -93,6 +94,29 @@ extern "C" int Port_Enh_AnalogToDigitalEnabled(void) {
 
 extern "C" void Port_Enh_SetAnalogToDigitalEnabled(int on) {
     SetSetting("gEnhancements.AnalogToDigital", on);
+}
+
+extern "C" int Port_Enh_ComboMode(void) {
+    const char* v = getenv("PORT_COMBO_MODE");
+    const int mode = v != nullptr && *v != '\0' ? atoi(v) : CVarGetInteger("gEnhancements.ComboMode", HU_COMBO_OFF);
+    return (mode == HU_COMBO_MAP || mode == HU_COMBO_GUARD) ? mode : HU_COMBO_OFF;
+}
+
+extern "C" void Port_Enh_SetComboMode(int mode) {
+    CVarSetInteger("gEnhancements.ComboMode", mode);
+    CVarSave();
+}
+
+extern "C" int Port_Enh_ComboGlyphs(void) {
+    const char* v = getenv("PORT_COMBO_GLYPHS");
+    const int style =
+        v != nullptr && *v != '\0' ? atoi(v) : CVarGetInteger("gEnhancements.ComboGlyphs", HU_GLYPH_STYLE_XBOX);
+    return (style >= 0 && style < HU_GLYPH_STYLE_COUNT) ? style : HU_GLYPH_STYLE_XBOX;
+}
+
+extern "C" void Port_Enh_SetComboGlyphs(int style) {
+    CVarSetInteger("gEnhancements.ComboGlyphs", style);
+    CVarSave();
 }
 
 extern "C" int Port_Enh_TrainerMemoryEnabled(void) {

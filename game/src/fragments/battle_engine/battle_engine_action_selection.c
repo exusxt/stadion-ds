@@ -949,6 +949,7 @@ void BattleScene_HandlePlayerPartySelection(ActivePokemon* pokemon) {
         sTeammate2Controller = &gControllers[pokemon->sessionTeams->tagTeamMember[idx]->controllerPort];
     }
 
+    PortEnh_ComboPickMenu(pokemon, 1); // PORT: combo button (an enhancement, on by default)
     if (pokemon->captionState.active != 0) {
         if (BTN_IS_PRESSED(state->controller,
                            BTN_A | BTN_B | BTN_Z | BTN_L | BTN_R | BTN_CUP | BTN_CDOWN | BTN_CLEFT | BTN_CRIGHT)) {
@@ -1141,6 +1142,7 @@ void BattleScene_HandlePlayerMoveSelection(ActivePokemon* pokemon) {
     ActivePokemonState* state = &pokemon->state;
 
     if ((state->selectedCommand == SELECTED_COMMAND_FIGHT) && (BattleScene_HandleNoUsableMoveSelection(pokemon) == 0)) {
+        PortEnh_ComboPickMenu(pokemon, 0); // PORT: combo button (an enhancement, on by default)
         if (pokemon->captionState.active != 0) {
             if (BTN_IS_PRESSED(controller,
                                BTN_A | BTN_B | BTN_Z | BTN_L | BTN_R | BTN_CUP | BTN_CDOWN | BTN_CLEFT | BTN_CRIGHT)) {

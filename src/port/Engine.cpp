@@ -1014,7 +1014,9 @@ bool PumpFrame() {
         }
         Port_TouchControlsApply(&pads[0], sWindow->GetGui().get()); // the on-screen controller (touch_controls.cpp)
         Port_Enh_InstallOverlay(sWindow->GetGui().get()); // the summary bars (enhancements/summary_bars.cpp)
-        PublishPads(pads);
+        uint8_t face[MAXCONTROLLERS];
+        for (int i = 0; i < MAXCONTROLLERS; i++) face[i] = PadFaceButtons(i);
+        PublishPads(pads, face);
     }
     return true;
 }

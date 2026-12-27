@@ -6,6 +6,8 @@ Usage: rec_script.py <in.rec|-> <out.rec> <start frame> "<script>"
   start frame  first frame of the script (default: where in.rec ended)
   script       whitespace-separated tokens, executed in order:
                  A B Z START L R UP DOWN LEFT RIGHT CU CD CL CR   tap that button, or LZ (held 6 frames, then 1 frame idle)
+                 FN FE FS FW                                      a controller's top / right / bottom / left face button, for
+                                                                  the combo button (add A / B, which FS / FE are bound to)
                  A+CU ...                                         tap several buttons together
                  hold:A:30                                        hold for 30 frames
                  <number>                                         wait that many frames
@@ -17,7 +19,9 @@ import sys
 
 BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800, "DOWN": 0x0400, "LEFT": 0x0200,
            "RIGHT": 0x0100, "L": 0x0020, "R": 0x0010, "CU": 0x0008, "CD": 0x0004, "CL": 0x0002, "CR": 0x0001,
-           "LZ": 0x0040}
+           "LZ": 0x0040,
+           # the face buttons by position: a recording's last four numbers (hippodrome-utils HU_FACE_*)
+           "FN": 1 << 16, "FE": 2 << 16, "FS": 4 << 16, "FW": 8 << 16}
 
 def mask(spec):
     m = 0
@@ -43,7 +47,8 @@ out = ["# pokestadium input recording v1: frame, then button stick_x stick_y for
 frame = start
 
 def emit(f, buttons):
-    out.append("%d %d 0 0 0 0 0 0 0 0 0 0 0\n" % (f, buttons))
+    face = " %d 0 0 0" % (buttons >> 16) if buttons >> 16 else ""
+    out.append("%d %d 0 0 0 0 0 0 0 0 0 0 0%s\n" % (f, buttons & 0xFFFF, face))
 
 emit(frame, 0)
 for tok in script.split():
