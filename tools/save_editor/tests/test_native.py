@@ -162,6 +162,15 @@ class Native(unittest.TestCase):
             for p in d["options"]["progress"]:
                 p.update(cleared_modes=p["cleared_modes"] | 0xF8, gym_leader_castle=8, poke_cup=4, prime_cup=4, mewtwo_unlocked=1)
 
+        def nintendo_cups(d):
+            d["options"]["progress"][0].update(nintendo_cups=0x0E, nintendo_cup_99=4)
+            d["options"]["progress"][1].update(nintendo_cups=0x02, nintendo_cup_99=2)
+
+        def nc99_run(d):
+            c = d["continue"]
+            c.update(flags=1, count=1, pokemon=[mew] + ["fill:00*55"] * 5)
+            c["session"].update(mode=3, mode_selection=1, battle=2, player_name="RED", nintendo_cup_99=0x99)
+
         def options(d):
             o = d["options"]
             o.update(sound=(o["sound"] & ~1) | 1, gb_tower_speed=2, kids_club=o["kids_club"] | 1, bonus_pokemon=0x100 | 25)
@@ -214,10 +223,10 @@ class Native(unittest.TestCase):
             d["teams"]["free_battle"][0].update(flags=1, name="<PLAYER>é", entries=[pika], _footer="valid")
 
         def everything(d):
-            for f in (unlock, options, team, box, box_add, items, palace, run, gallery, names):
+            for f in (unlock, nintendo_cups, options, team, box, box_add, items, palace, run, gallery, names):
                 f(d)
 
-        return [(f.__name__, f) for f in (unlock, options, team, delete_team, box, box_add, items, palace, run, gallery,
+        return [(f.__name__, f) for f in (unlock, nintendo_cups, nc99_run, options, team, delete_team, box, box_add, items, palace, run, gallery,
                                            names, everything, lambda d: None)]
 
     def test_edits_identical(self):

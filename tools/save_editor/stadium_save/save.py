@@ -25,7 +25,7 @@ MAGIC_PENDING = b"XXXX"
 # active record bank (Save_SetActiveRecordBank): bank c // 4, 10 slots of 0x160 bytes at (c % 4) * 0xDC0.
 TEAM_CATEGORIES = (
     "free_battle",        # 0 RULE_CATEGORY_ANYTHING_GOES (Free Battle "ANYTHING GOES")
-    "category_1",         # 1 RULE_CATEGORY_NINTENDO_CUP_97: listed as a hidden "POKé CUP" in stadium_select
+    "category_1",         # 1 RULE_CATEGORY_NINTENDO_CUP_97: the western game lists it as a hidden "POKé CUP"; Stadion restores it
     "category_2",         # 2 RULE_CATEGORY_NINTENDO_CUP_98: same
     "poke_cup",           # 3
     "petit_cup",          # 4
@@ -36,7 +36,7 @@ TEAM_CATEGORIES = (
 )
 
 # SessionContext.mode values (text table 0x0E entries mode - 1; Session_SetMode callers)
-MODES = {0: "Free Battle", 1: "Poké Cup (hidden copy 1)", 2: "Poké Cup (hidden copy 2)", 3: "Poké Cup",
+MODES = {0: "Free Battle", 1: "Nintendo Cup '97", 2: "Nintendo Cup '98", 3: "Poké Cup",
          4: "Petit Cup", 5: "Pika Cup", 6: "Prime Cup", 7: "Gym Leader Castle", 8: "Vs. Mewtwo",
          10: "Event Battle"}
 CUP_DIVISIONS = ("Poké Ball", "Great Ball", "Ultra Ball", "Master Ball")
@@ -95,11 +95,14 @@ CONTINUE_DATA = Struct(0x20, [  # SessionContinueData (Session_SaveContinueData,
     (0x05, "opponent_history", Bytes(8)),
     (0x0D, "gb_starter_choice", U8),
     (0x0E, "trainer_id", U16),
-    (0x10, "player_name", Text(16, "gb")),
+    (0x10, "player_name", Text(15, "gb")),
+    (0x1F, "nintendo_cup_99", U8),   # Stadion: 0x99 when a mode 3 run is Nintendo Cup '99 (SESSION_CONTINUE_NC99)
 ])
 
 MODE_PROGRESS = Struct(8, [  # ModeSettings (BattlePrep_MarkModeCleared / BattlePrep_UpdateClearProgress)
     (0x00, "cleared_modes", U16),  # bit (1 << mode) per cleared mode; 0xF8 = all cups + Castle
+    (0x02, "nintendo_cup_99", U8),  # Stadion: Nintendo Cup '99 divisions cleared (0..4); unused by the original game
+    (0x03, "nintendo_cups", U8),   # Stadion: bit 1 Nintendo Cup '97, bit 2 '98, bit 3 '99 cleared; unused as well
     (0x04, "gym_leader_castle", U8),  # Castle stages cleared (0..8)
     (0x05, "poke_cup", U8),        # Poké Cup divisions cleared (0..4)
     (0x06, "prime_cup", U8),       # Prime Cup divisions cleared (0..4)

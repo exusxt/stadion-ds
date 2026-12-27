@@ -183,12 +183,14 @@ const CATS = [
   ["prime_cup", "Prime Cup", "Game rule: levels 1–100."],
   ["gym_leader_castle", "Gym Leader Castle", "Any level up to 100."],
   ["mewtwo", "Vs. Mewtwo", "Your team for the Mewtwo battle."],
-  ["category_1", "Hidden cup 1", "A Poké Cup copy that the game's menus never show."],
-  ["category_2", "Hidden cup 2", "A Poké Cup copy that the game's menus never show."],
+  ["category_1", "Nintendo Cup '97", "Levels 50–55 (three add up to 155 at most). Only in Stadion, with the Nintendo Cups restored."],
+  ["category_2", "Nintendo Cup '98", "Levels 1–30. Only in Stadion, with the Nintendo Cups restored."],
 ];
-const CAT_LEVEL = { poke_cup: 50, petit_cup: 25, pika_cup: 15, prime_cup: 100, gym_leader_castle: 50, mewtwo: 100 };
+const CAT_LEVEL = { poke_cup: 50, petit_cup: 25, pika_cup: 15, prime_cup: 100, gym_leader_castle: 50, mewtwo: 100, category_1: 50, category_2: 30 };
 const CUP_BITS = [[3, "Poké Cup"], [4, "Petit Cup"], [5, "Pika Cup"], [6, "Prime Cup"], [7, "Gym Leader Castle"], [8, "Beat Mewtwo"]];
-const STATUE_MODES = [[3, "Poké Cup"], [4, "Petit Cup"], [5, "Pika Cup"], [6, "Prime Cup"], [7, "Gym Leader Castle"]];
+// Stadion's restored Nintendo Cups (bits of nintendo_cups); '99 runs as mode 3 with the run's nintendo_cup_99 at 0x99
+const NC_BITS = [[1, "Nintendo Cup '97"], [2, "Nintendo Cup '98"], [3, "Nintendo Cup '99"]];
+const STATUE_MODES = [[3, "Poké Cup"], [4, "Petit Cup"], [5, "Pika Cup"], [6, "Prime Cup"], [7, "Gym Leader Castle"], [1, "Nintendo Cup '97"], [2, "Nintendo Cup '98"]];
 const TYPE_COLORS = { Normal: "#9a9a6e", Fighting: "#c03028", Flying: "#8f7ae0", Poison: "#a040a0", Ground: "#d6b45a",
   Rock: "#b8a038", Bug: "#98a820", Ghost: "#705898", Fire: "#f08030", Water: "#6890f0", Grass: "#5cb041",
   Electric: "#e8b800", Psychic: "#f85888", Ice: "#6cc8c8", Dragon: "#7038f8" };
@@ -356,13 +358,14 @@ async function repair() {
   catch (e) { alert(e.message); }
 }
 function progressLine(p) {
-  const done = CUP_BITS.filter(([b]) => p.cleared_modes & (1 << b)).map(([, n]) => n);
+  const done = CUP_BITS.filter(([b]) => p.cleared_modes & (1 << b)).map(([, n]) => n)
+    .concat(NC_BITS.filter(([b]) => p.nintendo_cups & (1 << b)).map(([, n]) => n));
   return done.length ? done.join(", ") : "nothing cleared yet";
 }
 function roundState(p) {
   if ((p.cleared_modes & 0x1F8) === 0x1F8) return "Complete";
   if (p.mewtwo_unlocked) return "Mewtwo unlocked";
-  return p.cleared_modes || p.poke_cup || p.prime_cup || p.gym_leader_castle ? "In progress" : "Not started";
+  return p.cleared_modes || p.nintendo_cups || p.nintendo_cup_99 || p.poke_cup || p.prime_cup || p.gym_leader_castle ? "In progress" : "Not started";
 }
 function renderOverview() {
   const bad = health();
@@ -428,11 +431,15 @@ function renderProgress() {
     el("h3", {}, r === 0 ? "Round 1" : "Round 2"),
     el("div", { class: "formgrid" },
       el("div", {}, el("label", {}, "Cleared"), CUP_BITS.map(([b, n]) => checkField(n, !!(p.cleared_modes & (1 << b)),
-        v => { p.cleared_modes = v ? p.cleared_modes | (1 << b) : p.cleared_modes & ~(1 << b); }))),
+        v => { p.cleared_modes = v ? p.cleared_modes | (1 << b) : p.cleared_modes & ~(1 << b); }),
+        el("label", { style: "margin-top:10px" }, "Cleared (Stadion's restored cups)"), NC_BITS.map(([b, n]) => checkField(n, !!(p.nintendo_cups & (1 << b)),
+        v => { p.nintendo_cups = v ? p.nintendo_cups | (1 << b) : p.nintendo_cups & ~(1 << b); }))),
       el("div", {},
         selectField("Poké Cup divisions cleared", p.poke_cup, div(4), v => p.poke_cup = v),
         el("div", { style: "height:10px" }),
         selectField("Prime Cup divisions cleared", p.prime_cup, div(4), v => p.prime_cup = v),
+        el("div", { style: "height:10px" }),
+        selectField("Nintendo Cup '99 divisions cleared", p.nintendo_cup_99, div(4), v => p.nintendo_cup_99 = v),
         el("div", { style: "height:10px" }),
         selectField("Castle gyms cleared", p.gym_leader_castle,
           [[0, "No gym cleared"], ...META.glc_stages.slice(0, 8).map((g, i) => [i + 1, i + 1 === 8 ? "All 8 gyms" : `Up to ${g}`])],
@@ -441,7 +448,7 @@ function renderProgress() {
         el("div", { style: "height:12px" }),
         el("div", { class: "row" },
           el("button", { class: "small", onclick: () => { Object.assign(p, { cleared_modes: p.cleared_modes | 0xF8, gym_leader_castle: 8, poke_cup: 4, prime_cup: 4, mewtwo_unlocked: 1 }); changed(); } }, "Clear everything"),
-          el("button", { class: "small", onclick: () => { Object.assign(p, { cleared_modes: 0, gym_leader_castle: 0, poke_cup: 0, prime_cup: 0, mewtwo_unlocked: 0 }); changed(); } }, "Reset"))))));
+          el("button", { class: "small", onclick: () => { Object.assign(p, { cleared_modes: 0, gym_leader_castle: 0, poke_cup: 0, prime_cup: 0, mewtwo_unlocked: 0, nintendo_cups: 0, nintendo_cup_99: 0 }); changed(); } }, "Reset"))))));
   return section("Progress & unlocks", "Which cups you have cleared. Clearing all four cups and the Castle unlocks the Mewtwo battle.",
     ...rounds,
     el("div", { class: "card" }, el("h3", {}, "GB Tower"),
@@ -817,12 +824,13 @@ function renderPalace() {
 
 // ---- saved run (continue) --------------------------------------------------------------------------------------
 function runTitle(se) {
-  const mode = META.modes[se.mode] || ("Mode " + se.mode);
+  const mode = isNc99Run(se) ? "Nintendo Cup '99" : META.modes[se.mode] || ("Mode " + se.mode);
   let sel = "";
   if (se.mode === 3 || se.mode === 6) sel = " · " + META.cup_divisions[se.mode_selection & 3] + " division";
   if (se.mode === 7) sel = " · " + (META.glc_stages[se.mode_selection] || "stage " + se.mode_selection);
   return `${mode}${sel} · battle ${se.battle}${se.round2 ? " · Round 2" : ""}`;
 }
+const isNc99Run = se => se.mode === 3 && se.nintendo_cup_99 === 0x99;
 function renderRun() {
   const c = cur.continue, se = c.session;
   const has = (c.flags & 1) === 1;
@@ -830,22 +838,24 @@ function renderRun() {
   const setMons = list => { c.pokemon = [...list, ...Array(6 - list.length).fill("fill:00*55")]; c.count = list.length; changed(); };
   const clear = () => {
     c.flags = 0; c.count = 0;
-    Object.assign(se, { mode: 0, mode_selection: 0, battle: 0, round2: 0, continues: 0, opponent_history: [0, 0, 0, 0, 0, 0, 0, 0], gb_starter_choice: 0, trainer_id: 0, player_name: "" });
+    Object.assign(se, { mode: 0, mode_selection: 0, battle: 0, round2: 0, continues: 0, opponent_history: [0, 0, 0, 0, 0, 0, 0, 0], gb_starter_choice: 0, trainer_id: 0, player_name: "", nintendo_cup_99: 0 });
     c.pokemon = Array(6).fill("fill:00*55"); c.battle_byte_52 = [0, 0, 0, 0, 0, 0]; c.battle_byte_53 = [0, 0, 0, 0, 0, 0];
     changed();
   };
   if (!has) return section("Saved cup run", "When you quit in the middle of a cup or the Castle, the game saves the run so you can CONTINUE it.",
     el("div", { class: "card empty-state" }, el("p", {}, "There is no saved run in this save."),
-      el("button", { onclick: () => { c.flags = 1; Object.assign(se, { mode: 3, mode_selection: 0, battle: 1, round2: 0, continues: 0, trainer_id: 0, player_name: "RED" }); setMons([]); } }, "Create a saved run")));
+      el("button", { onclick: () => { c.flags = 1; Object.assign(se, { mode: 3, mode_selection: 0, battle: 1, round2: 0, continues: 0, trainer_id: 0, player_name: "RED", nintendo_cup_99: 0 }); setMons([]); } }, "Create a saved run")));
   const ctx = { title: "Saved run", ot_name: text(se.player_name) || "RED", ot_id: se.trainer_id, level: 50 };
-  const modeOpts = [[3, "Poké Cup"], [4, "Petit Cup"], [5, "Pika Cup"], [6, "Prime Cup"], [7, "Gym Leader Castle"]];
+  const modeOpts = [[3, "Poké Cup"], [4, "Petit Cup"], [5, "Pika Cup"], [6, "Prime Cup"], [7, "Gym Leader Castle"],
+    [1, "Nintendo Cup '97"], [2, "Nintendo Cup '98"], ["nc99", "Nintendo Cup '99"]];
+  const mode = isNc99Run(se) ? "nc99" : se.mode;
   const selOpts = se.mode === 7 ? META.glc_stages.map((g, i) => [i, g]) : (se.mode === 3 || se.mode === 6) ? META.cup_divisions.map((d, i) => [i, d + " division"]) : null;
   return section("Saved cup run", runTitle(se),
     el("div", { class: "card" }, el("div", { class: "formgrid" },
-      selectField("Where", se.mode, modeOpts.some(([v]) => v === se.mode) ? modeOpts : [...modeOpts, [se.mode, META.modes[se.mode] || "Mode " + se.mode]], v => { se.mode = v; se.mode_selection = 0; }),
+      selectField("Where", mode, modeOpts.some(([v]) => v === mode) ? modeOpts : [...modeOpts, [se.mode, META.modes[se.mode] || "Mode " + se.mode]], v => { se.mode = v === "nc99" ? 3 : v; se.nintendo_cup_99 = v === "nc99" ? 0x99 : 0; se.mode_selection = 0; }),
       selOpts ? selectField(se.mode === 7 ? "Stage" : "Division", se.mode_selection, selOpts, v => se.mode_selection = v) : null,
       numberField("Next battle", se.battle, 1, 8, v => se.battle = v),
-      numberField("Continues used", se.continues, 0, 255, v => se.continues = v),
+      numberField("Continues left", se.continues, 0, 255, v => se.continues = v),
       el("div", {}, el("label", {}, "Player name"), el("input", { value: text(se.player_name), maxLength: 10, onchange: e => { se.player_name = e.target.value.toUpperCase(); changed(); } })),
       numberField("Trainer ID", se.trainer_id, 0, 65535, v => se.trainer_id = v),
       el("div", {}, el("label", {}, "Round"), checkField("Round 2", !!se.round2, v => se.round2 = v ? 1 : 0)))),

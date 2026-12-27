@@ -20,6 +20,8 @@ struct SaveEditorStyle {
     ImFont* game = nullptr;
     ImFont* title = nullptr;
     bool handheld = false;
+    bool nintendoCups = false; // the game has the Nintendo Cups (restored content)
+    bool glcCup = false;       // Continues in the Castle is "Cup": the castle's stages are fought in pairs
     std::function<bool()> navItem; // the last ImGui item as a focus target; true when pressed with A
     std::function<void()> setDefaultFocus; // the next item is the page's default focus
     std::function<void()> resetFocus;      // the view changed: back to the default focus next frame

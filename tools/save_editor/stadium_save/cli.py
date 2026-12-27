@@ -82,9 +82,11 @@ def info_text(s, verbose=False):
                                                           " (Round 2)" if o["bonus_pokemon"] & 0x100 else ""))
     for r, p in enumerate(o["progress"]):
         cleared = [MODES.get(m, str(m)) for m in range(16) if p["cleared_modes"] & (1 << m)]
+        cleared += ["Nintendo Cup '9%d" % (6 + m) for m in (1, 2, 3) if p["nintendo_cups"] & (1 << m)]
         out("Round %d: cleared %s; Poké Cup %d/4, Prime Cup %d/4, Castle %d/8, Mewtwo %s" % (
             r + 1, ", ".join(cleared) or "nothing", p["poke_cup"], p["prime_cup"], p["gym_leader_castle"],
-            "unlocked" if p["mewtwo_unlocked"] else "locked"))
+            "unlocked" if p["mewtwo_unlocked"] else "locked") +
+            ("; Nintendo Cup '99 %d/4" % p["nintendo_cup_99"] if p["nintendo_cup_99"] else ""))
     for cat in TEAM_CATEGORIES:
         for i, t in enumerate(d["teams"][cat]):
             if t["flags"] & 1 or t["entries"]:
@@ -109,11 +111,13 @@ def info_text(s, verbose=False):
     if c["flags"] & 1:
         se = c["session"]
         where = MODES.get(se["mode"], se["mode"])
+        if se["mode"] == 3 and se["nintendo_cup_99"] == 0x99:
+            where = "Nintendo Cup '99"
         if se["mode"] in (3, 6):
             where += " " + CUP_DIVISIONS[se["mode_selection"] & 3]
         elif se["mode"] == 7 and se["mode_selection"] < len(GLC_STAGES):
             where += " " + GLC_STAGES[se["mode_selection"]]
-        out("saved battle: %s, battle %d, %d Pokémon, continues %d" % (where, se["battle"], c["count"],
+        out("saved battle: %s, battle %d, %d Pokémon, continues left %d" % (where, se["battle"], c["count"],
                                                                         se["continues"]))
         if verbose:
             for m in c["pokemon"][:c["count"]]:
@@ -339,7 +343,7 @@ def cmd_continue(args):
         if args.action == "clear":
             c.update(flags=0, count=0)
             c["session"].update(mode=0, mode_selection=0, battle=0, round2=0, continues=0, opponent_history=[0] * 8,
-                                gb_starter_choice=0, trainer_id=0, player_name="")
+                                gb_starter_choice=0, trainer_id=0, player_name="", nintendo_cup_99=0)
             c["pokemon"] = ["fill:00*55"] * 6
             c["battle_byte_52"] = [0] * 6
             c["battle_byte_53"] = [0] * 6
@@ -350,7 +354,7 @@ def cmd_continue(args):
         c["flags"] = 1
         c["session"].update(mode=args.mode, mode_selection=args.selection, battle=args.battle,
                             round2=1 if args.round2 else 0, continues=args.continues,
-                            trainer_id=args.trainer_id, player_name=args.ot)
+                            trainer_id=args.trainer_id, player_name=args.ot, nintendo_cup_99=0)
         c["count"] = len(mons)
         c["pokemon"] = mons + ["fill:00*55"] * (6 - len(mons))
 
