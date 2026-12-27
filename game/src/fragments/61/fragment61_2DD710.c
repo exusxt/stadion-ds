@@ -84,8 +84,10 @@ void Rental_DrawTeamCursor(RentalTeamTray* arg0) {
     } else if (arg0->state == RENTAL_TRAY_GRID) {
         TeamSelection_DrawAnimatedGoldCorners(temp_s0, temp_a1, 0x84, 0x2C);
     } else if (PortEnh_RentalNavShowsHovered(arg0)) {
-        // PORT: better rental navigation: the slot the next pick goes into, which Z and LZ move
-        TeamSelection_DrawAnimatedGoldCorners(temp_s0, temp_a1, 0x84, 0x2C);
+        // PORT: better rental navigation: the slot the next pick goes into, which Z and LZ move. The list's cursor steps
+        // the corners' phase: a second step here ran both at twice the speed, and left the two framebuffers with
+        // different corners while a Pokémon's card is open
+        TeamSelection_DrawGoldCorners(temp_s0, temp_a1, 0x84, 0x2C);
     }
 }
 
