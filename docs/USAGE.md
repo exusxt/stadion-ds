@@ -31,12 +31,13 @@ patched ROMs, and byte-swapped `.n64` or `.v64` files are not accepted.
 
 #### Restored content (optional extra ROMs)
 
-Under **Enhancements → Restored content** the launcher asks for the other Stadium release that has what your ROM lacks.
-It is only read for that content:
+Under **Enhancements → Restored content** the launcher asks for the other Stadium releases that have what your ROM
+lacks. They are only read for that content:
 
 | Your ROM | The ROM to add | What it adds |
 | --- | --- | --- |
 | USA 1.0 | Japan | Nintendo Cups, Nidoqueen's *Japanese* animation |
+| | and any later western release | Jynx's *Purple* colour |
 | Any other English release | Japan | Nintendo Cups, Nidoqueen's *Japanese* animation, Jynx's *Original* colour |
 | | or USA 1.0 | Jynx's *Original* colour |
 | French, German, Spanish or Italian | any English release | Gallery (your release's text, that ROM's graphics); from USA 1.0 also Jynx's *Original* colour |

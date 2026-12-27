@@ -262,7 +262,7 @@ PortRomVersion ExtraRomVersion(int slot) {
 }
 
 std::vector<ExtraRomKind> ExtraRomKindsFor(PortRomVersion loaded) {
-    if (loaded == PORT_ROM_US) return { ExtraRomKind::Japanese };
+    if (loaded == PORT_ROM_US) return { ExtraRomKind::Japanese, ExtraRomKind::LaterWestern };
     if (loaded == PORT_ROM_JP) return { ExtraRomKind::Western };
     if (IsTranslated(loaded)) return { ExtraRomKind::English, ExtraRomKind::Japanese };
     return { ExtraRomKind::OriginalOrJapanese };
@@ -272,6 +272,7 @@ bool ExtraRomFits(ExtraRomKind kind, PortRomVersion version) {
     if (version == PORT_ROM_VERSION_COUNT) return false;
     switch (kind) {
         case ExtraRomKind::Japanese: return version == PORT_ROM_JP;
+        case ExtraRomKind::LaterWestern: return !HasOriginalJynx(version);
         case ExtraRomKind::OriginalOrJapanese: return HasOriginalJynx(version);
         case ExtraRomKind::Western: return version != PORT_ROM_JP;
         case ExtraRomKind::English: return IsEnglish(version);

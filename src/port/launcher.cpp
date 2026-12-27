@@ -3274,8 +3274,8 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
     // Enhancements > Restored content (RESTORED_CONTENT.md, restored_content.cpp): the other Stadium releases that have
-    // what the ROM lacks (one, or two beside a French, German, Spanish or Italian ROM), and the choices they make
-    // possible (each shown only when both versions of it are there)
+    // what the ROM lacks (one, or two beside USA 1.0 and a French, German, Spanish or Italian ROM), and the choices they
+    // make possible (each shown only when both versions of it are there)
     float RestoredRows(float x, float y, float w) {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -3320,6 +3320,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         for (const Row& row : rows) {
             const char* label = row.kind == Port::ExtraRomKind::Japanese ? "RESTORED_ROM_JAPANESE"
+                                : row.kind == Port::ExtraRomKind::LaterWestern ? "RESTORED_ROM_LATER"
                                 : row.kind == Port::ExtraRomKind::English ? "RESTORED_ROM_ENGLISH"
                                 : row.kind == Port::ExtraRomKind::Western ? "RESTORED_ROM_WESTERN"
                                                                           : "RESTORED_ROM_ORIGINAL_OR_JAPANESE";
@@ -4119,7 +4120,7 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mAdvancedRules = getenv("PORT_LAUNCHER_ADVANCED_RULES") != nullptr; // the rules page: Advanced options unfolded (test hook)
     bool mCustomRules = false; // ... "Custom" was clicked, though the choice still matches a rule set
     const char* mRulesNote = nullptr; // ... and what became of its last copy or paste
-    std::array<std::string, 4> mExtraPicks; // by Port::ExtraRomKind: a ROM just picked, until it is found to fit
+    std::array<std::string, 5> mExtraPicks; // by Port::ExtraRomKind: a ROM just picked, until it is found to fit
     int mEnhancementsPage = 0;    // in the enhancements panel: its page (EnhancementsPanel's tabs)
     bool mEnhancementsPageTestSet = false;
     bool mSound = false;    // the sound panel instead of the player cards

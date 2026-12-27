@@ -29,13 +29,15 @@ void LoadRestoredContent();
 PortRomVersion ExtraRomVersion(int slot);
 // The slot of the Japanese extra ROM (0: none)
 int JapanRomSlot();
-// What the launcher asks for beside the loaded ROM: one other release has everything it lacks, except that a French,
-// German, Spanish or Italian one takes an English ROM and the Japanese one.
+// What the launcher asks for beside the loaded ROM: one other release has everything it lacks, except that USA 1.0
+// takes the Japanese ROM and a later western one, and a French, German, Spanish or Italian one an English ROM and the
+// Japanese one.
 enum class ExtraRomKind {
-    Japanese,           // beside USA 1.0
+    Japanese,           // beside USA 1.0, with LaterWestern, or a French, German, Spanish or Italian ROM, with English
+    LaterWestern,       // beside USA 1.0: any western release but that one, for Jynx's Purple colour
     OriginalOrJapanese, // beside any other English release: the Japanese ROM, or USA 1.0 for Jynx's colour alone
     Western,            // beside the Japanese ROM
-    English,            // beside a French, German, Spanish or Italian ROM, with Japanese
+    English,            // beside a French, German, Spanish or Italian ROM
 };
 std::vector<ExtraRomKind> ExtraRomKindsFor(PortRomVersion loaded);
 bool ExtraRomFits(ExtraRomKind kind, PortRomVersion version);
