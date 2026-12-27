@@ -17,6 +17,7 @@
 #include "src/stage_loader.h"
 #include "src/pokemon_stats.h"
 #include "StadionPort.h"
+#include "rules/port_rules.h" // PORT
 
 typedef void (*ThreadEntries)(unk_func_8820BE14*);
 
@@ -1522,11 +1523,13 @@ s32 LabPC_DrawPokemonInfoCard(unk_func_8820BE14_02C_070* arg0, s32 arg1, s32 arg
     s32 i;
     s32 spB0;
     unk_func_88205880_00D0* ptr = arg0->unk_002C;
+    const char* specials; // PORT: Sp. Atk and Sp. Def, or NULL
 
     if (ptr == NULL) {
         return 0;
     }
 
+    specials = PortRule_ShownSpecialsText(&ptr->unk_000[0]); // PORT: battle rules
     spB0 = BattleMon_CountMoves(ptr);
 
     // port: the icon buffer's address was kept in the s32 `i` (truncated host pointer: noise instead of the icon)
@@ -1578,7 +1581,8 @@ s32 LabPC_DrawPokemonInfoCard(unk_func_8820BE14_02C_070* arg0, s32 arg1, s32 arg
         Font_Printf(arg1 + 6, arg2 + 0x56, LABPC_TEXT(sPcPokemonText, 0x13, "こうげき"));
         Font_Printf(arg1 + 0x91, arg2 + 0x56, LABPC_TEXT(sPcPokemonText, 0x14, "ぼうぎょ"));
         Font_Printf(arg1 + 0x11C, arg2 + 0x56, LABPC_TEXT(sPcPokemonText, 0x15, "すばやさ"));
-        Font_Printf(arg1 + 0x1A7, arg2 + 0x56, LABPC_TEXT(sPcPokemonText, 0x16, "とくしゅ"));
+        // PORT: battle rules, two numbers beside it
+        Font_Printf(arg1 + (specials != NULL ? 0x198 : 0x1A7), arg2 + 0x56, LABPC_TEXT(sPcPokemonText, 0x16, "とくしゅ"));
 
         Gfx_SetEnvColor(D_88217E3C.r, D_88217E3C.g, D_88217E3C.b, D_88217E3C.a);
         Font_SetActive(8, 0);
@@ -1593,7 +1597,15 @@ s32 LabPC_DrawPokemonInfoCard(unk_func_8820BE14_02C_070* arg0, s32 arg1, s32 arg
         Font_Printf(arg1 + 0x46, arg2 + 0x54, "%3d", arg0->unk_002C->unk_000[0].attack);
         Font_Printf(arg1 + 0xD1, arg2 + 0x54, "%3d", arg0->unk_002C->unk_000[0].defense);
         Font_Printf(arg1 + 0x15C, arg2 + 0x54, "%3d", arg0->unk_002C->unk_000[0].speed);
-        Font_Printf(arg1 + 0x1E7, arg2 + 0x54, "%3d", arg0->unk_002C->unk_000[0].special);
+        if (specials != NULL) { // PORT: battle rules
+#if defined(VERSION_JP)
+            PortText_PrintSpecials(arg1 + 0x1DD, arg2 + 0x56, 4, -5, 4, specials);
+#else
+            Font_Printf(arg1 + 0x1D6, arg2 + 0x54, "%s", specials);
+#endif
+        } else {
+            Font_Printf(arg1 + 0x1E7, arg2 + 0x54, "%3d", arg0->unk_002C->unk_000[0].special);
+        }
     }
 
     for (i = 0; i < spB0; i++) {

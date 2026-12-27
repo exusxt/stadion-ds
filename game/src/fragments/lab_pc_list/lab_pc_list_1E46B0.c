@@ -8,6 +8,7 @@
 #include "src/hal_libc.h"
 #include "src/memory.h"
 #include "src/pokemon_stats.h"
+#include "rules/port_rules.h" // PORT
 
 static Gfx D_883176D0[] = {
     gsSPEndDisplayList(),
@@ -495,8 +496,15 @@ s32 LabPCList_CompareBySpeedDesc(unk_func_8830867C_02C_0CC_000* arg0, unk_func_8
     return ret;
 }
 
+// PORT: battle rules. With two numbers in the column of Special, its order is that of the first, then the second
+static s32 LabPCList_SpecialForSort(BattleMon* mon) {
+    u16 sp_atk, sp_def;
+
+    return PortRule_ShownSpecials(mon, &sp_atk, &sp_def) ? sp_atk * 1000 + sp_def : mon->special; // PORT: battle rules
+}
+
 s32 LabPCList_CompareBySpecialAsc(unk_func_8830867C_02C_0CC_000* arg0, unk_func_8830867C_02C_0CC_000* arg1) {
-    s32 var_v0 = arg0->unk_08.special - arg1->unk_08.special;
+    s32 var_v0 = LabPCList_SpecialForSort(&arg0->unk_08) - LabPCList_SpecialForSort(&arg1->unk_08);
     s32 ret;
 
     if (var_v0 != 0) {
@@ -508,7 +516,7 @@ s32 LabPCList_CompareBySpecialAsc(unk_func_8830867C_02C_0CC_000* arg0, unk_func_
 }
 
 s32 LabPCList_CompareBySpecialDesc(unk_func_8830867C_02C_0CC_000* arg0, unk_func_8830867C_02C_0CC_000* arg1) {
-    s32 var_v0 = arg1->unk_08.special - arg0->unk_08.special;
+    s32 var_v0 = LabPCList_SpecialForSort(&arg1->unk_08) - LabPCList_SpecialForSort(&arg0->unk_08);
     s32 ret;
 
     if (var_v0 != 0) {

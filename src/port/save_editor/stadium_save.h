@@ -63,6 +63,7 @@ int MoveLookup(const json& v);
 std::optional<int> IndexToDex(int index);
 int DexToIndex(int dex);
 int HpDv(const json& dvs);
+int StatOf(int base, int level, int dv, long long statExp); // any stat but HP
 json CalcStats(int dex, int level, const json& dvs, const json& statExp);
 long long ExpForLevel(int dex, int level);
 int LevelForExp(int dex, long long exp);

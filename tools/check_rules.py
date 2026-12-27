@@ -58,10 +58,12 @@ def main():
                 errors.append(f"{where}: a hook without its PORT: mark: {line.strip()}")
     for path in sorted((ROOT / "src/port/enhancements").glob("*.c")):  # they may ask as well
         called |= set(re.findall(r"\bPortRule_\w+", path.read_text(encoding="utf-8")))
+    editor = (ROOT / "src/port/save_editor/save_editor_ui.cpp").read_text(encoding="utf-8")  # shows stats as well
+    called |= set(re.findall(r"\bPortRule_\w+", editor))
     for name in sorted(declared ^ defined):
         errors.append(f"{name}: " + ("declared, not written" if name in declared else "written, not in port_rules.h"))
     for name in sorted(defined - called):
-        errors.append(f"{name}: never called by the game or an enhancement")
+        errors.append(f"{name}: never called by the game, an enhancement or the save editor")
 
     for rule in json.loads((RULES / "rules.json").read_text(encoding="utf-8"))["rules"]:
         for option in rule["options"]:

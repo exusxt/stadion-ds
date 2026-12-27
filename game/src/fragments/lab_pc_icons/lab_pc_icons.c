@@ -17,6 +17,7 @@
 #include "src/util.h"
 #include "fragments/lab_widget_tree/lab_widget_tree.h"
 #include "fragments/pokemon_lab_support/pokemon_lab_support.h"
+#include "rules/port_rules.h" // PORT
 
 // Original trainer name of a BattleMon.
 #if defined(VERSION_JP)
@@ -733,7 +734,11 @@ s32 LabPC_DrawStatWidget(unk_func_88205880_0098_008_04C* arg0, s32 arg1, s32 arg
         Font_Printf(arg1 + 0xBA, arg2 + 0x2A, "%3d", arg0->unk_2C->attack);
         Font_Printf(arg1 + 0xBA, arg2 + 0x40, "%3d", arg0->unk_2C->defense);
         Font_Printf(arg1 + 0xBA, arg2 + 0x56, "%3d", arg0->unk_2C->speed);
-        Font_Printf(arg1 + 0xBA, arg2 + 0x6C, "%3d", arg0->unk_2C->special);
+        if (PortRule_ShownSpecialsText(arg0->unk_2C) != NULL) { // PORT: battle rules
+            PortText_PrintSpecials(arg1 + 0xBA, arg2 + 0x6C, 8, -4, 5, PortRule_ShownSpecialsText(arg0->unk_2C)); // PORT: battle rules
+        } else {
+            Font_Printf(arg1 + 0xBA, arg2 + 0x6C, "%3d", arg0->unk_2C->special);
+        }
     }
 #else
     static char D_88605AFC[] = "?";
@@ -779,8 +784,13 @@ s32 LabPC_DrawStatWidget(unk_func_88205880_0098_008_04C* arg0, s32 arg1, s32 arg
         Font_Printf((sp54 - Font_MeasureTextExtent(0, 0, sp4C)) + 0x8C, arg2 + 0x40, sp4C);
         sprintf(sp4C, "%d", arg0->unk_2C->speed);
         Font_Printf((sp54 - Font_MeasureTextExtent(0, 0, sp4C)) + 0x8C, arg2 + 0x56, sp4C);
-        sprintf(sp4C, "%d", arg0->unk_2C->special);
-        Font_Printf((sp54 - Font_MeasureTextExtent(0, 0, sp4C)) + 0x8C, arg2 + 0x6C, sp4C);
+        if (PortRule_ShownSpecialsText(arg0->unk_2C) != NULL) { // PORT: battle rules, the first number under the others
+            Font_Printf((sp54 - Font_MeasureTextExtent(0, 0, "000")) + 0x8C, arg2 + 0x6C, "%s",
+                        PortRule_ShownSpecialsText(arg0->unk_2C)); // PORT: battle rules
+        } else {
+            sprintf(sp4C, "%d", arg0->unk_2C->special);
+            Font_Printf((sp54 - Font_MeasureTextExtent(0, 0, sp4C)) + 0x8C, arg2 + 0x6C, sp4C);
+        }
     }
 #endif
     Font_EndTexturedTextRendering();

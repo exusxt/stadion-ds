@@ -159,6 +159,11 @@ int32_t PortRule_ComSuperFangHp(const struct BattleMonRuntime* user, const struc
 struct BattleMon;
 int32_t PortRule_BaseSpeed(int32_t species, int32_t games_own);
 int32_t PortRule_ShownSpecials(const struct BattleMon* mon, uint16_t* sp_atk, uint16_t* sp_def); // for the menus' cards
+const char* PortRule_ShownSpecialsText(const struct BattleMon* mon); // "130/106", or NULL: there is one Special
+// that text in the Japanese game's menus (specials_text.c)
+int32_t PortText_SpecialsWidth(int32_t size, int32_t spacing, int32_t lap, const char* text);
+void PortText_PrintSpecials(int32_t x, int32_t y, int32_t size, int32_t spacing, int32_t lap, const char* text);
+int32_t PortRule_ChosenSpecialBases(int32_t species, int32_t* sp_atk, int32_t* sp_def); // for the save editor
 uint16_t PortRule_PartySpeed(const struct BattleMon* mon);
 struct hu_speed_rules;
 void PortRule_SpeedRules(struct hu_speed_rules* out);

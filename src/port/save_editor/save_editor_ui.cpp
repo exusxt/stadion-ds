@@ -10,6 +10,7 @@
 #include "save_editor_ui.h"
 #include "stadium_save.h"
 #include "gamedata.h"
+#include "../rules/port_rules.h"
 
 #include <SDL3/SDL.h>
 #include <imgui_internal.h>
@@ -823,7 +824,7 @@ struct SaveEditor::Impl {
                 ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, S(80));
                 ImGui::TableSetupColumn("DV (0-15)", ImGuiTableColumnFlags_WidthFixed, S(st->handheld ? 170 : 130));
                 ImGui::TableSetupColumn("Stat Exp (0-65535)", ImGuiTableColumnFlags_WidthFixed, S(st->handheld ? 200 : 160));
-                ImGui::TableSetupColumn("Stat", ImGuiTableColumnFlags_WidthFixed, S(60));
+                ImGui::TableSetupColumn("Stat", ImGuiTableColumnFlags_WidthFixed, S(90));
                 ImGui::TableHeadersRow();
                 for (int k = 0; k < 5; k++) {
                     ImGui::PushID(k);
@@ -844,7 +845,11 @@ struct SaveEditor::Impl {
                     if (auto v = IntField("se", d.se[k], 0, 65535, 70, 256)) d.se[k] = (int)*v, changed = true;
                     ImGui::TableNextColumn();
                     ImGui::AlignTextToFramePadding();
-                    if (stats) ImGui::Text("%d", I((*stats)[pokemon::STAT_KEYS[k]]));
+                    int spAtk, spDef;
+                    if (stats && k == 4 && PortRule_ChosenSpecialBases(I(d.preview["_info"]["dex"]), &spAtk, &spDef)) { // the battle rules' two
+                        ImGui::Text("%d / %d", pokemon::StatOf(spAtk, d.level, d.dvs[3], d.se[4]),
+                                    pokemon::StatOf(spDef, d.level, d.dvs[3], d.se[4]));
+                    } else if (stats) ImGui::Text("%d", I((*stats)[pokemon::STAT_KEYS[k]]));
                     else ImGui::TextUnformatted("-");
                     ImGui::PopID();
                 }

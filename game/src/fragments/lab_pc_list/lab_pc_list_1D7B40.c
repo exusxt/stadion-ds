@@ -12,6 +12,7 @@
 #include "src/memmap.h"
 #include "src/memory.h"
 #include "src/pokemon_stats.h"
+#include "rules/port_rules.h" // PORT
 
 #if !defined(VERSION_JP)
 // Species in the alphabetical order of their names, which differs per language.
@@ -5702,6 +5703,28 @@ s32 LabPCList_VitaminAnimWidget_Update(unk_func_882173EC* arg0) {
     return 0;
 }
 
+// PORT: battle rules. Sp. Atk and Sp. Def in the middle of a stat's column
+void LabPCList_PrintSpecials(s32 x, s32 y, const char* text) {
+#if defined(VERSION_JP)
+    PortText_PrintSpecials(x + (0x48 - PortText_SpecialsWidth(4, -5, 4, text)) / 2 - 2, y, 4, -5, 4, text);
+#else
+    Font_SetActive(4, 0);
+    Font_Printf(x + (0x46 - Font_MeasureTextExtent(4, 0, "%s", text)) / 2, y, "%s", text);
+#endif
+}
+
+// PORT: a number of the vitamin's animation that holds both of them (LabPCList_VitaminValue). FALSE: it holds one stat
+static s32 LabPCList_PrintPackedSpecials(s32 x, s32 y, s32 value) {
+    char text[16];
+
+    if (((u32)value >> 16) == 0) {
+        return FALSE;
+    }
+    sprintf(text, "%d/%d", (u32)value >> 16, value & 0xFFFF);
+    LabPCList_PrintSpecials(x, y, text);
+    return TRUE;
+}
+
 s32 LabPCList_DrawVitaminAnimWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2) {
     static Color_RGBA8 D_883176A8 = { 0xF0, 0xF0, 0xF0, 0xFF };
     static Color_RGBA8 D_883176AC[] = {
@@ -5742,8 +5765,12 @@ s32 LabPCList_DrawVitaminAnimWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2)
     Font_BeginTranslucentTextRendering();
     Font_SetActive(4, 0);
     Gfx_SetEnvColor(D_883176A8.r, D_883176A8.g, D_883176A8.b, D_883176A8.a);
-    Font_Printf(arg1 + 0xC, var_s4, "%3d", *(s32*)&arg0->unk_30);
-    Font_Printf(arg1 + 0xC, var_s4 + 0x14, "%3d", *(s32*)&arg0->unk_34);
+    if (!LabPCList_PrintPackedSpecials(arg1, var_s4, *(s32*)&arg0->unk_30)) { // PORT
+        Font_Printf(arg1 + 0xC, var_s4, "%3d", *(s32*)&arg0->unk_30);
+    }
+    if (!LabPCList_PrintPackedSpecials(arg1, var_s4 + 0x14, *(s32*)&arg0->unk_34)) { // PORT
+        Font_Printf(arg1 + 0xC, var_s4 + 0x14, "%3d", *(s32*)&arg0->unk_34);
+    }
     Font_EndTexturedTextRendering();
 
     gDPPipeSync(gDisplayListHead++);
@@ -5788,13 +5815,17 @@ s32 LabPCList_DrawVitaminAnimWidget(unk_func_882173EC* arg0, s32 arg1, s32 arg2)
     Font_SetActive(4, 0);
     Gfx_SetEnvColor(D_883176A8.r, D_883176A8.g, D_883176A8.b, D_883176A8.a);
 
-    sprintf(sp7C, "%d", *(s32*)&arg0->unk_30);
+    if (!LabPCList_PrintPackedSpecials(arg1, var_s4, *(s32*)&arg0->unk_30)) { // PORT
+        sprintf(sp7C, "%d", *(s32*)&arg0->unk_30);
 
-    Font_Printf((sp74 + sp78) - Font_MeasureTextExtent(0, 0, sp7C), var_s4, sp7C);
+        Font_Printf((sp74 + sp78) - Font_MeasureTextExtent(0, 0, sp7C), var_s4, sp7C);
+    }
 
-    sprintf(sp7C, "%d", *(s32*)&arg0->unk_34);
+    if (!LabPCList_PrintPackedSpecials(arg1, arg0->unk_00.unk_14.unk_02 + var_s4, *(s32*)&arg0->unk_34)) { // PORT
+        sprintf(sp7C, "%d", *(s32*)&arg0->unk_34);
 
-    Font_Printf((sp74 + sp78) - Font_MeasureTextExtent(0, 0, sp7C), arg0->unk_00.unk_14.unk_02 + var_s4, sp7C);
+        Font_Printf((sp74 + sp78) - Font_MeasureTextExtent(0, 0, sp7C), arg0->unk_00.unk_14.unk_02 + var_s4, sp7C);
+    }
     Font_EndTexturedTextRendering();
 
     gDPPipeSync(gDisplayListHead++);

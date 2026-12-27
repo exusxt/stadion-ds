@@ -684,6 +684,10 @@ static long long FloorDiv(long long a, long long b) {
     return q;
 }
 
+int StatOf(int base, int level, int dv, long long statExp) {
+    return (int)std::min(FloorDiv((StatExpTerm(statExp) + (base + dv) * 2) * level, 100) + 5, 999LL);
+}
+
 json CalcStats(int dex, int level, const json& dvs, const json& statExp) {
     if (dex <= 0 || dex > 151) throw Error("'NoneType' object is not subscriptable");
     const gd::Base& b = gd::BASE[dex];
