@@ -583,6 +583,7 @@ void BattleEffect_RaiseOwnStat(void) {
             BATTLE_SET_MESSAGE_TOKEN(0x19, Battle_GetActiveMonNickname(sActivePokemon[sBattleScene.scene->actingSide]));
             BATTLE_QUEUE_OFFSET_MESSAGE1(sBattleMessageQueues->buffer[1], move_effect_index, 0x93, Battle_GetActiveMonNickname(sActivePokemon[sBattleScene.scene->actingSide]));
         }
+        PortRule_NameTheStat(sBattleMessageQueues->buffer[1], move_effect_index, TRUE, increase_amount); // PORT: battle rules
 
         if (PortRule_RaiseRepeatsParalysisCut(speed_modified, move_effect_index, 0)) { // PORT: battle rules
             ApplyParalysisSpeedCut(sActivePokemon[sBattleScene.scene->actingSide]);
@@ -711,6 +712,7 @@ void BattleEffect_LowerStat(void) {
                 BATTLE_SET_MESSAGE_TOKEN(0x19, Battle_GetActiveMonNickname(sActivePokemon[!sBattleScene.scene->actingSide]));
                 BATTLE_QUEUE_OFFSET_MESSAGE1(sBattleMessageQueues->buffer[7], move_effect_index, 0xA0, Battle_GetActiveMonNickname(sActivePokemon[!sBattleScene.scene->actingSide]));
             }
+            PortRule_NameTheStat(sBattleMessageQueues->buffer[7], move_effect_index, FALSE, amount); // PORT: battle rules
 
             if (PortRule_DropRepeatsParalysisCut(speed_modified, move_effect_index)) { // PORT: battle rules
                 ApplyParalysisSpeedCut(sActivePokemon[!sBattleScene.scene->actingSide]);
