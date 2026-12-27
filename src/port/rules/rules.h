@@ -80,6 +80,11 @@ int ShortcutChoice(int shortcut);  // the option that its rules match, or -1: a 
 void ChooseShortcut(int shortcut, int option);
 
 void ChooseRuleSet(int ruleSet);
+
+// The player's own mix is kept beside the choice (gRules.Custom), so that trying a rule set does not lose it.
+bool CustomRulesKept();
+void ChooseCustomRules(); // the mix that was kept; without one, what is chosen now stays
+void StartCustomRules();  // what is chosen now takes its place
 int ChosenRuleSet(); // the preset that all rules that matter match, or -1: a mix of the player's own
 int OwnRuleSet();    // Stadium 1, this game's own
 bool RuleChanged(int rule); // it matters, and does not work as in this game's own rule set

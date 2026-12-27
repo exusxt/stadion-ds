@@ -2989,9 +2989,10 @@ class LauncherWindow : public Ship::GuiWindow {
             const bool on = last ? custom : !custom && chosen == presets[i];
             if (ColorButton(last ? Tr("CUSTOM") : TrRule(Port::RuleSets()[presets[i]].name), bx, by, bw, 26,
                             on ? 0x23406B : Theme::button, on ? 0x23406B : Theme::buttonHover)) {
-                mCustomRules = last; // (it starts from the rule set that was chosen)
-                mCustomShortcut = false;
                 if (!last) Port::ChooseRuleSet(presets[i]);
+                else if (!custom) Port::ChooseCustomRules(); // (the first time it starts from the rule set that was chosen)
+                if (!last || !custom) mCustomShortcut = false;
+                mCustomRules = last;
             }
         }
         ry += 30 * ((int)presets.size() / columns + 1) + 4;
@@ -3014,6 +3015,14 @@ class LauncherWindow : public Ship::GuiWindow {
             Text(nx, ry + 7, Tr(mRulesNote), gFonts.small, Theme::dim, right - nx);
         }
         ry += 40;
+        if (!custom && Port::CustomRulesKept()) { // else "Custom" starts from here anyway
+            if (Button(Tr("RULES_CUSTOM_START"), cx, ry, 2 * bw + gap, 26)) {
+                Port::StartCustomRules();
+                mCustomRules = true;
+            }
+            const float nx = cx + 2 * (bw + gap) + 6;
+            ry += std::max(26.0f, Hint(nx, ry + 1, right - nx, Tr("RULES_CUSTOM_START_HINT"))) + 14;
+        }
         if (!custom && chosen == Port::OwnRuleSet()) return ry; // it changes nothing
 
         const auto shown = [custom](int rule) { return custom ? Port::RuleActive(rule) : Port::RuleChanged(rule); };

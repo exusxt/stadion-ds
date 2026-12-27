@@ -22,6 +22,7 @@ struct RuleAnswer {
 #include "../generated/rule_table.inc"
 
 constexpr const char* kSetting = "gRules.Choice";
+constexpr const char* kCustomSetting = "gRules.Custom"; // the player's own mix, whatever is chosen
 
 using Answers = std::array<uint8_t, RULE_COUNT>;
 
@@ -164,6 +165,15 @@ void Save() {
     CVarSave();
 }
 
+void KeepCustom() {
+    if (getenv("PORT_RULES") == nullptr) CVarSetString(kCustomSetting, Write(Current()).c_str());
+}
+
+// a mix that did not come about on this page (pasted, or from before it was kept)
+void KeepMix() {
+    if (ChosenRuleSet() < 0) KeepCustom();
+}
+
 Answers sBattle = AnswersOf(kOwnRuleSet);
 
 } // namespace
@@ -196,6 +206,7 @@ int RuleChoice(int rule) {
 void ChooseRuleOption(int rule, int option) {
     if (!RuleOptionThere(rule, option)) return;
     Current().answers[rule] = (uint8_t)option;
+    KeepCustom();
     Save();
 }
 
@@ -237,10 +248,29 @@ int ShortcutChoice(int shortcut) {
 void ChooseShortcut(int shortcut, int option) {
     const int ruleSet = ShortcutOptions(shortcut)[option].ruleSet;
     for (const int rule : ShortcutRules(shortcut)) Current().answers[rule] = (uint8_t)OptionOf(rule, ruleSet);
+    KeepCustom();
+    Save();
+}
+
+bool CustomRulesKept() {
+    Choice c;
+    return Parse(CVarGetString(kCustomSetting, ""), c);
+}
+
+void ChooseCustomRules() {
+    if (Choice c; Parse(CVarGetString(kCustomSetting, ""), c)) {
+        Current() = c;
+        Save();
+    }
+}
+
+void StartCustomRules() {
+    KeepCustom();
     Save();
 }
 
 void ChooseRuleSet(int ruleSet) {
+    KeepMix();
     Current() = { ruleSet, AnswersOf(ruleSet) };
     Save();
 }
@@ -273,7 +303,9 @@ std::string RulesText() {
 bool ReadRulesText(const std::string& text) {
     Choice c;
     if (!Parse(text, c)) return false;
+    KeepMix();
     Current() = c;
+    KeepMix();
     Save();
     return true;
 }
