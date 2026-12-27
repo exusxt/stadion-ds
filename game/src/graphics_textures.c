@@ -587,6 +587,22 @@ s32 Font_GetSetInfo(s32 arg0, FontSet* arg1) {
     return var_v1;
 }
 
+// PORT: narrower text (Font_PrintNarrow): glyphs are squeezed towards sNarrowX, to sNarrowScale of their width.
+static s32 sNarrowX;
+static f32 sNarrowScale; // 0: off
+
+static void Font_DrawGlyphRect(s16 x, s16 y, s16 width, s16 height) {
+    if (sNarrowScale == 0.0f) {
+        Gfx_DrawTexturedRectClipped(x, y, width, height, 0, 0, 0x400, 0x400, 0);
+    } else { // in the rectangle's quarter pixels, so that the letters stay evenly spaced
+        s32 left = (s32)((sNarrowX + (x - sNarrowX) * sNarrowScale) * 4.0f);
+        s32 right = left + (s32)(width * sNarrowScale * 4.0f + 0.5f);
+
+        gSPTextureRectangle(gDisplayListHead++, left, y * 4, right, (y + height) * 4, G_TX_RENDERTILE, 0, 0,
+                            (s32)(0x400 / sNarrowScale), 0x400);
+    }
+}
+
 /* PORT: the second texture two-cycle text blends with (Font_EnableTwoCycleTexturing), loaded once per string. */
 static void Font_LoadAuxTexture(FontSet* character) {
     if ((gFontContext->flags & 1) && !(gFontContext->flags & 2)) {
@@ -627,7 +643,7 @@ s32 Font_DrawChar(s16 x, s16 y, s16 char_index) {
                             G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
     }
 
-    Gfx_DrawTexturedRectClipped(x, y, character->cellWidth, character->height, 0, 0, 0x400, 0x400, 0);
+    Font_DrawGlyphRect(x, y, character->cellWidth, character->height);
 
     return x + character->cellWidth + gFontContext->letterSpacing;
 }
@@ -668,7 +684,7 @@ s16 Font_DrawChar(s16 x, s16 y, s16 char_index) {
                             G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
     }
 
-    Gfx_DrawTexturedRectClipped(x, y, width, character->height, 0, 0, 0x400, 0x400, 0);
+    Font_DrawGlyphRect(x, y, width, character->height);
 
     x += width + gFontContext->letterSpacing;
     if (gFontContext->setIndex >= 2) {
@@ -736,7 +752,7 @@ s16 Font_DrawCode(s16 x, s16 y, s32 code) {
                             glyph.height, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK,
                             G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
     }
-    Gfx_DrawTexturedRectClipped(x, y, glyph.draw_width, glyph.height, 0, 0, 0x400, 0x400, 0);
+    Font_DrawGlyphRect(x, y, glyph.draw_width, glyph.height);
 
     x += glyph.advance + gFontContext->letterSpacing;
 #if !defined(VERSION_JP)
@@ -825,6 +841,18 @@ void Font_Printf(s32 x, s32 y, const char* fmt, ...) {
     va_end(args);
 }
 #endif
+
+// PORT: `text` on one line, squeezed to `width` when it is wider than that.
+void Font_PrintNarrow(s32 x, s32 y, s32 width, const char* text) {
+    s32 natural = Font_MeasureTextExtent(0, 0, "%s", text);
+
+    if (natural > width) {
+        sNarrowX = x;
+        sNarrowScale = (f32)width / natural;
+    }
+    Font_Printf(x, y, "%s", text);
+    sNarrowScale = 0.0f;
+}
 
 void Font_DrawCharAt(s32 x, s32 y, s32 char_index) {
 #if defined(VERSION_JP)

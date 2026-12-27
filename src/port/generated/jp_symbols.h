@@ -4584,6 +4584,7 @@
 #define Font_MapGlyphCode Font_MapGlyphCode_cp2j
 #define Font_MeasureTextExtent Font_MeasureTextExtent_cp2j
 #define Font_NextCode Font_NextCode_cp2j
+#define Font_PrintNarrow Font_PrintNarrow_cp2j
 #define Font_Printf Font_Printf_cp2j
 #define Font_ResetContext Font_ResetContext_cp2j
 #define Font_SetActive Font_SetActive_cp2j

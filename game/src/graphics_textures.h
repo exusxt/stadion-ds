@@ -67,6 +67,7 @@ s16 Font_DrawCode(s16 x, s16 y, s32 code);
 s32 Font_CodeAdvance(FontSet* font_set, s32 set_index, s32 code);
 char* String_CopyBytesAndAdvance(char* buffer, const char* data, size_t size);
 void Font_Printf(s32 x, s32 y, const char* fmt, ...);
+void Font_PrintNarrow(s32 x, s32 y, s32 width, const char* text); // PORT
 void Font_DrawCharAt(s32 x, s32 y, s32 char_index);
 void Gfx_SetEnvColor(s32 r, s32 g, s32 b, s32 alpha);
 void Gfx_SetPrimColor(s32 r, s32 g, s32 b, s32 alpha);

@@ -1024,16 +1024,32 @@ void BattleHud_DrawThreeOptionLabelBar(UNUSED ActivePokemon* pokemon, s16 x, s16
     BattleHud_DrawTranslucentShadowRect(x - 2, y - 2, 204, 22, 0);
 }
 
-void BattleHud_DrawTwoOptionLabelBar(UNUSED ActivePokemon* pokemon, s16 x, s16 y, s32 port) {
-    UNUSED s32 pad[2];
+#if !defined(VERSION_JP)
+// PORT: player 2's menus end at their status box's left, so what they need beyond the ROM's width goes to the left.
+static s32 BattleHud_MenuGrowsLeft(ActivePokemon* pokemon) {
+    return BattleScene_GetParticipantSideIndex(pokemon) != 0;
+}
+#endif
 
-    Battle_DrawGradientRectWrapper(x, y, 125, 16, &sPlayerNameTagStartColor[port], &sPlayerNameTagEndColor[port]);
-    BattleHud_DrawBoxBorder(x, y, 125, 16);
+void BattleHud_DrawTwoOptionLabelBar(ActivePokemon* pokemon, s16 x, s16 y, s32 port) {
+    // PORT: a long label moves the R button right and widens the bar, away from the side's status box
+    s32 r_x = 64;
+    s32 w = 125;
+#if !defined(VERSION_JP)
+    r_x = MAX(r_x, 24 + Font_MeasureTextExtent(1, 0, "%s", Text_GetString(NULL, 0, sBattleMessagesTable, 0xA9)) + 5);
+    w = MAX(w, r_x + 17 + Font_MeasureTextExtent(1, 0, "%s", Text_GetString(NULL, 0, sBattleMessagesTable, 0xA8)) + 5);
+    if (BattleHud_MenuGrowsLeft(pokemon)) {
+        x -= w - 125;
+    }
+#endif
+
+    Battle_DrawGradientRectWrapper(x, y, w, 16, &sPlayerNameTagStartColor[port], &sPlayerNameTagEndColor[port]);
+    BattleHud_DrawBoxBorder(x, y, w, 16);
 
     gSPDisplayList(gDisplayListHead++, gUiMaskedTextureDL);
 
     Gfx_DrawTextureRgba16Ia8(x + 7, y + 3, 16, 12, gButtonL, gButtonLMask, 0x10, 0x100000);
-    Gfx_DrawTextureRgba16Ia8(x + 64, y + 3, 16, 12, gButtonR, gButtonRMask, 0x10, 0x100000);
+    Gfx_DrawTextureRgba16Ia8(x + r_x, y + 3, 16, 12, gButtonR, gButtonRMask, 0x10, 0x100000);
 
     gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
 
@@ -1044,10 +1060,10 @@ void BattleHud_DrawTwoOptionLabelBar(UNUSED ActivePokemon* pokemon, s16 x, s16 y
     Font_Printf(x + 81, y + 4, "かくにん"); // Confirm
 #else
     Font_Printf(x + 24, y + 3, Text_GetString(NULL, 0, sBattleMessagesTable, 0xA9));
-    Font_Printf(x + 81, y + 3, Text_GetString(NULL, 0, sBattleMessagesTable, 0xA8));
+    Font_Printf(x + r_x + 17, y + 3, Text_GetString(NULL, 0, sBattleMessagesTable, 0xA8));
 #endif
     Font_EndTexturedTextRendering();
-    BattleHud_DrawTranslucentShadowRect(x - 2, y - 2, 131, 22, 0);
+    BattleHud_DrawTranslucentShadowRect(x - 2, y - 2, w + 6, 22, 0);
 }
 
 void BattleHud_DrawOneOptionLabelBar(UNUSED ActivePokemon* pokemon, s16 x, s16 y, s32 port) {
@@ -1174,6 +1190,56 @@ s32 BattleHud_DrawMovePpTextRTL(s32 x, s32 y, s32 current_pp, s32 max_pp) {
 }
 
 #define NUMBER_OF_MOVES_IN_GAME 166
+#if !defined(VERSION_JP)
+// PORT: a translated move name can be longer than the ROM's 199 wide list has room for. The window gets wider, up to
+// the room between the status box and the screen's edge, and a name that still does not fit is drawn narrower.
+// `name_w`: the width each name may take; `left`: how much of the added width is left of the list.
+#define MOVE_LIST_MAX_W 219
+
+static void BattleHud_FitMoveNames(BattleMonRuntime* runtime, s32 name_w[4], s32* left, s32* w) {
+    static const s16 room[4] = { 86, 71, 85, 72 }; // up, right, down, left: what the ROM's list has for each
+    s32 extra[2] = { 0, 0 };                       // left of the list, right of it
+    s32 spare = MOVE_LIST_MAX_W - 199;
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        s32 side = (i == 1) || (i == 2);
+
+        if ((runtime->moves[i] != 0) && (runtime->moves[i] < NUMBER_OF_MOVES_IN_GAME)) {
+            s32 over = Font_MeasureTextExtent(1, 0, "%s", BATTLE_HUD_MOVE_NAME(runtime->moves[i])) - room[i];
+            extra[side] = MAX(extra[side], over);
+        }
+    }
+    if (extra[0] + extra[1] > spare) { // shared: a side that needs less than half gets all of what it needs
+        s32 less = (extra[0] < extra[1]) ? 0 : 1;
+        extra[less] = MIN(extra[less], spare / 2);
+        extra[!less] = spare - extra[less];
+    }
+    for (i = 0; i < 4; i++) {
+        name_w[i] = room[i] + extra[(i == 1) || (i == 2)];
+    }
+    *left = extra[0];
+    *w = 199 + extra[0] + extra[1];
+}
+#endif
+
+// PORT: a name of the move list, at most `width` wide (0: as the ROM draws it).
+static void BattleHud_DrawMoveNameLTR(s32 x, s32 y, char* name, s32 width) {
+    if ((width != 0) && (Font_MeasureTextExtent(1, 0, "%s", name) > width)) {
+        Font_PrintNarrow(x, y, width, name);
+    } else {
+        Font_Printf(x, y, "%s", name);
+    }
+}
+
+static void BattleHud_DrawMoveNameRTL(s32 x, s32 y, char* name, s32 width) {
+    if ((width == 0) || ((s32)strlen(name) * 6 <= width)) {
+        Battle_DrawRightAlignedText(x, y, name);
+    } else { // the ROM counts every byte as a wide letter: that would start left of the window
+        BattleHud_DrawMoveNameLTR(x - MIN(Font_MeasureTextExtent(1, 0, "%s", name), width), y, name, width);
+    }
+}
+
 void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s32 port) {
     s32 i;
     s32 move_pp[] = { 0, 0, 0, 0 };
@@ -1181,14 +1247,24 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
     BattleMonRuntime* runtime;
     BattleMon* party_pokemon;
     UNUSED s32 pad;
+    s32 name_w[4] = { 0, 0, 0, 0 }; // PORT: the width each name may take (0: any)
+    s32 left = 0;                   // PORT: extra room at the list's left
+    s32 w = 199;                    // PORT: the window's width
 
     party_pokemon = &active_pokemon->sessionTeams->tagTeamMember[active_pokemon->thumbnail.tagTeam]
                          ->pokemonPicked[active_pokemon->state.rosterIndex];
     runtime = PortRule_MoveMenuMoves(active_pokemon); // PORT: battle rules
 
-    Battle_DrawGradientRectWrapper(x + 1, y + 1, 199, 56, &sPlayerNameTagStartColor[port],
+#if !defined(VERSION_JP)
+    BattleHud_FitMoveNames(runtime, name_w, &left, &w);
+    if (BattleHud_MenuGrowsLeft(active_pokemon)) {
+        x -= w - 199;
+    }
+#endif
+    Battle_DrawGradientRectWrapper(x + 1, y + 1, w, 56, &sPlayerNameTagStartColor[port],
                                    &sPlayerNameTagEndColor[port]);
-    BattleHud_DrawBoxBorder(x, y, 199, 56);
+    BattleHud_DrawBoxBorder(x, y, w, 56);
+    x += left; // PORT: the list's own place in a wider window
 
     for (i = 0; i < 4; i++) {
         if ((runtime->uniqueStatusFlags & 8) || PortRule_MenuShowsBattlePp(active_pokemon)) { // PORT: battle rules
@@ -1309,7 +1385,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 0); // PORT: battle rules
-            Battle_DrawRightAlignedText(x + 90, y + 4, BATTLE_HUD_MOVE_NAME(runtime->moves[0]));
+            BattleHud_DrawMoveNameRTL(x + 90, y + 4, BATTLE_HUD_MOVE_NAME(runtime->moves[0]), name_w[0]); // PORT
         }
 
         if ((runtime->moves[1] != 0) && (runtime->moves[1] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1319,7 +1395,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 1); // PORT: battle rules
-            Font_Printf(x + 124, y + 17, BATTLE_HUD_MOVE_NAME(runtime->moves[1]));
+            BattleHud_DrawMoveNameLTR(x + 124, y + 17, BATTLE_HUD_MOVE_NAME(runtime->moves[1]), name_w[1]); // PORT
         }
 
         if ((runtime->moves[2] != 0) && (runtime->moves[2] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1329,7 +1405,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 2); // PORT: battle rules
-            Font_Printf(x + 110, y + 37, BATTLE_HUD_MOVE_NAME(runtime->moves[2]));
+            BattleHud_DrawMoveNameLTR(x + 110, y + 37, BATTLE_HUD_MOVE_NAME(runtime->moves[2]), name_w[2]); // PORT
         }
 
         if ((runtime->moves[3] != 0) && (runtime->moves[3] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1339,7 +1415,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 3); // PORT: battle rules
-            Battle_DrawRightAlignedText(x + 76, y + 24, BATTLE_HUD_MOVE_NAME(runtime->moves[3]));
+            BattleHud_DrawMoveNameRTL(x + 76, y + 24, BATTLE_HUD_MOVE_NAME(runtime->moves[3]), name_w[3]); // PORT
         }
     } else {
         if ((runtime->moves[0] != 0) && (runtime->moves[0] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1349,7 +1425,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 0); // PORT: battle rules
-            Battle_DrawRightAlignedText(x + 90, y + 4, BATTLE_HUD_MOVE_NAME(runtime->moves[0]));
+            BattleHud_DrawMoveNameRTL(x + 90, y + 4, BATTLE_HUD_MOVE_NAME(runtime->moves[0]), name_w[0]); // PORT
         }
 
         if ((runtime->moves[1] != 0) && (runtime->moves[1] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1359,7 +1435,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 1); // PORT: battle rules
-            Font_Printf(x + 124, y + 17, BATTLE_HUD_MOVE_NAME(runtime->moves[1]));
+            BattleHud_DrawMoveNameLTR(x + 124, y + 17, BATTLE_HUD_MOVE_NAME(runtime->moves[1]), name_w[1]); // PORT
         }
 
         if ((runtime->moves[2] != 0) && (runtime->moves[2] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1369,7 +1445,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 2); // PORT: battle rules
-            Font_Printf(x + 110, y + 37, BATTLE_HUD_MOVE_NAME(runtime->moves[2]));
+            BattleHud_DrawMoveNameLTR(x + 110, y + 37, BATTLE_HUD_MOVE_NAME(runtime->moves[2]), name_w[2]); // PORT
         }
 
         if ((runtime->moves[3] != 0) && (runtime->moves[3] < NUMBER_OF_MOVES_IN_GAME)) {
@@ -1379,7 +1455,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
                 Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); // #FFFFFF
             }
             PortRule_TintDisabledMove(runtime, 3); // PORT: battle rules
-            Battle_DrawRightAlignedText(x + 76, y + 24, BATTLE_HUD_MOVE_NAME(runtime->moves[3]));
+            BattleHud_DrawMoveNameRTL(x + 76, y + 24, BATTLE_HUD_MOVE_NAME(runtime->moves[3]), name_w[3]); // PORT
         }
     }
 
@@ -1403,7 +1479,7 @@ void BattleHud_DrawMoveSelectMenu(ActivePokemon* active_pokemon, s16 x, s16 y, s
     }
 
     Font_EndTexturedTextRendering();
-    BattleHud_DrawTranslucentShadowRect(x - 2, y - 2, 205, 62, 0);
+    BattleHud_DrawTranslucentShadowRect(x - left - 2, y - 2, w + 6, 62, 0);
 }
 
 void BattleHud_DrawForfeitConfirmDialog(s16 x, s16 y, s16 port, UNUSED s32 arg3) {
