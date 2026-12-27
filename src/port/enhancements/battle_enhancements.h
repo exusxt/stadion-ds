@@ -11,9 +11,10 @@ void PortEnh_BattleMenusBegin(void); // from PortEnh_BattleBegin
 void PortEnh_BattleMenusFrame(void); // from PortEnh_BattleFrame, every HUD frame
 
 // combo_button.c (the hooks in the game's menus are in StadionPort.h). PortEnh_ComboButtons: what the game reads from
-// controller `index`, from its bindings' `buttons` (LZ taken out), `lz` held and whether LZ stands for Z at this press
-// (`lz_is_z`: no screen claimed it; the combo button keeps it from being Z in a battle).
-// PortEnh_ComboQueueMenu: the order queue's move or party menu takes input (`wide`: a party of more than three). PortEnh_ComboBattleFrame: every HUD frame.
+// controller `index`, from its bindings' `buttons` (LZ taken out), `lz` held and whether LZ stands for Z at this
+// press (`lz_is_z`: no screen claimed it; the combo button keeps it from being Z in a battle).
+// PortEnh_ComboQueueMenu: the order queue's move or party menu takes input (`wide`: a party of more than three).
+// PortEnh_ComboBattleFrame: every HUD frame.
 u16 PortEnh_ComboButtons(s32 index, u16 buttons, s32 lz, s32 lz_is_z);
 void PortEnh_ComboQueueMenu(struct ActivePokemon* a, s32 wide);
 void PortEnh_ComboBattleFrame(void);
