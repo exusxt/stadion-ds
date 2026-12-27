@@ -158,6 +158,7 @@ int32_t PortRule_ComSuperFangHp(const struct BattleMonRuntime* user, const struc
 // stats.c. stat: an index of statChanges
 struct BattleMon;
 int32_t PortRule_BaseSpeed(int32_t species, int32_t games_own);
+int32_t PortRule_ShownSpecials(const struct BattleMon* mon, uint16_t* sp_atk, uint16_t* sp_def); // for the menus' cards
 uint16_t PortRule_PartySpeed(const struct BattleMon* mon);
 struct hu_speed_rules;
 void PortRule_SpeedRules(struct hu_speed_rules* out);

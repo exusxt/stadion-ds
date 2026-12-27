@@ -41,48 +41,48 @@ s32 Rules_SpecialIsSplit(void) {
 }
 
 // whether this species has the stat buffed by so much
-static s32 Buff(s32 species, s32 stat) {
+static s32 Buff(s32 species, s32 stat, s32 menu) {
     switch (species) {
         case 65: // Alakazam
-            return (stat == STAT_SPD && RULE_IS(STAT_BASE_STAT_REVISIONS_ALAKAZAM, BUFFED_SP_DEF_95)) ? 10 : 0;
+            return (stat == STAT_SPD && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_ALAKAZAM, BUFFED_SP_DEF_95, menu)) ? 10 : 0;
         case 24: // Arbok
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_ARBOK, BUFFED_ATTACK_95)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_ARBOK, BUFFED_ATTACK_95, menu)) ? 10 : 0;
         case 15: // Beedrill
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_BEEDRILL, BUFFED_ATTACK_90)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_BEEDRILL, BUFFED_ATTACK_90, menu)) ? 10 : 0;
         case 12: // Butterfree
-            return (stat == STAT_SPA && RULE_IS(STAT_BASE_STAT_REVISIONS_BUTTERFREE, BUFFED_SP_ATK_90)) ? 10 : 0;
+            return (stat == STAT_SPA && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_BUTTERFREE, BUFFED_SP_ATK_90, menu)) ? 10 : 0;
         case 36: // Clefable
-            return (stat == STAT_SPA && RULE_IS(STAT_BASE_STAT_REVISIONS_CLEFABLE, BUFFED_SP_ATK_95)) ? 10 : 0;
+            return (stat == STAT_SPA && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_CLEFABLE, BUFFED_SP_ATK_95, menu)) ? 10 : 0;
         case 85: // Dodrio
-            return (stat == STAT_S && RULE_IS(STAT_BASE_STAT_REVISIONS_DODRIO, BUFFED_SPEED_110)) ? 10 : 0;
+            return (stat == STAT_S && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_DODRIO, BUFFED_SPEED_110, menu)) ? 10 : 0;
         case 51: // Dugtrio
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_DUGTRIO, BUFFED_ATTACK_100)) ? 20 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_DUGTRIO, BUFFED_ATTACK_100, menu)) ? 20 : 0;
         case 101: // Electrode
-            return (stat == STAT_S && RULE_IS(STAT_BASE_STAT_REVISIONS_ELECTRODE, BUFFED_SPEED_150)) ? 10 : 0;
+            return (stat == STAT_S && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_ELECTRODE, BUFFED_SPEED_150, menu)) ? 10 : 0;
         case 103: // Exeggutor
-            return (stat == STAT_SPD && RULE_IS(STAT_BASE_STAT_REVISIONS_EXEGGUTOR, BUFFED_SP_DEF_75)) ? 10 : 0;
+            return (stat == STAT_SPD && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_EXEGGUTOR, BUFFED_SP_DEF_75, menu)) ? 10 : 0;
         case 83: // Farfetch'd
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_FARFETCHD, BUFFED_ATTACK_90)) ? 25 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_FARFETCHD, BUFFED_ATTACK_90, menu)) ? 25 : 0;
         case 76: // Golem
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_GOLEM, BUFFED_ATTACK_120)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_GOLEM, BUFFED_ATTACK_120, menu)) ? 10 : 0;
         case 34: // Nidoking
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_NIDOKING, BUFFED_ATTACK_102)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_NIDOKING, BUFFED_ATTACK_102, menu)) ? 10 : 0;
         case 31: // Nidoqueen
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_NIDOQUEEN, BUFFED_ATTACK_92)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_NIDOQUEEN, BUFFED_ATTACK_92, menu)) ? 10 : 0;
         case 18: // Pidgeot
-            return (stat == STAT_S && RULE_IS(STAT_BASE_STAT_REVISIONS_PIDGEOT, BUFFED_SPEED_101)) ? 10 : 0;
+            return (stat == STAT_S && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_PIDGEOT, BUFFED_SPEED_101, menu)) ? 10 : 0;
         case 25: // Pikachu
-            return ((stat == STAT_D || stat == STAT_SPD) && RULE_IS(STAT_BASE_STAT_REVISIONS_PIKACHU, BUFFED_DEFENSE_40_SP_DEF_50)) ? 10 : 0;
+            return ((stat == STAT_D || stat == STAT_SPD) && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_PIKACHU, BUFFED_DEFENSE_40_SP_DEF_50, menu)) ? 10 : 0;
         case 62: // Poliwrath
-            return (stat == STAT_A && RULE_IS(STAT_BASE_STAT_REVISIONS_POLIWRATH, BUFFED_ATTACK_95)) ? 10 : 0;
+            return (stat == STAT_A && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_POLIWRATH, BUFFED_ATTACK_95, menu)) ? 10 : 0;
         case 26: // Raichu
-            return (stat == STAT_S && RULE_IS(STAT_BASE_STAT_REVISIONS_RAICHU, BUFFED_SPEED_110)) ? 10 : 0;
+            return (stat == STAT_S && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_RAICHU, BUFFED_SPEED_110, menu)) ? 10 : 0;
         case 71: // Victreebel
-            return (stat == STAT_SPD && RULE_IS(STAT_BASE_STAT_REVISIONS_VICTREEBEL, BUFFED_SP_DEF_70)) ? 10 : 0;
+            return (stat == STAT_SPD && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_VICTREEBEL, BUFFED_SP_DEF_70, menu)) ? 10 : 0;
         case 45: // Vileplume
-            return (stat == STAT_SPA && RULE_IS(STAT_BASE_STAT_REVISIONS_VILEPLUME, BUFFED_SP_ATK_110)) ? 10 : 0;
+            return (stat == STAT_SPA && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_VILEPLUME, BUFFED_SP_ATK_110, menu)) ? 10 : 0;
         case 40: // Wigglytuff
-            return (stat == STAT_SPA && RULE_IS(STAT_BASE_STAT_REVISIONS_WIGGLYTUFF, BUFFED_SP_ATK_85)) ? 10 : 0;
+            return (stat == STAT_SPA && RULE_IS_FOR(STAT_BASE_STAT_REVISIONS_WIGGLYTUFF, BUFFED_SP_ATK_85, menu)) ? 10 : 0;
         default:
             return 0;
     }
@@ -90,24 +90,30 @@ static s32 Buff(s32 species, s32 stat) {
 
 // games_own: the species' base Speed
 s32 PortRule_BaseSpeed(s32 species, s32 games_own) {
-    return games_own + Buff(species, STAT_S);
+    return games_own + Buff(species, STAT_S, FALSE);
 }
 
-// the base stat in this battle
-static s32 Base(s32 species, s32 stat) {
+// the base stat, in this battle or by the rules chosen in the settings (menu)
+static s32 BaseFor(s32 species, s32 stat, s32 menu) {
     const SpeciesData* data = &gSpeciesData[species - 1];
 
     switch (stat) {
         case STAT_A:
-            return data->baseAttack + Buff(species, stat);
+            return data->baseAttack + Buff(species, stat, menu);
         case STAT_D:
-            return data->baseDefense + Buff(species, stat);
+            return data->baseDefense + Buff(species, stat, menu);
         case STAT_S:
-            return data->baseSpeed + Buff(species, stat);
+            return data->baseSpeed + Buff(species, stat, menu);
         default:
-            return Rules_SpecialIsSplit() ? sSpecials[species - 1][stat == STAT_SPD] + Buff(species, stat)
-                                             : data->baseSpecial;
+            return RULE_IS_FOR(STAT_SPECIAL_SPLIT, SP_ATK_SP_DEF, menu)
+                       ? sSpecials[species - 1][stat == STAT_SPD] + Buff(species, stat, menu)
+                       : data->baseSpecial;
     }
+}
+
+// the base stat in this battle
+static s32 Base(s32 species, s32 stat) {
+    return BaseFor(species, stat, FALSE);
 }
 
 // A stat from its base, as CalculateStatValue has it (without its limit, which no real base stat reaches)
@@ -123,6 +129,21 @@ static u16 Moved(const BattleMon* mon, s32 party, s32 old_base, s32 new_base, s3
 static u16 SpDefOfParty(const BattleMon* mon) {
     return Moved(mon, mon->special, gSpeciesData[mon->species.id - 1].baseSpecial, Base(mon->species.id, STAT_SPD),
                  mon->specialStatExp, mon->dvs & 0xF);
+}
+
+// Sp. Atk and Sp. Def for the cards of the menus before a battle, by the rules chosen in the settings. FALSE: there is
+// one Special
+s32 PortRule_ShownSpecials(const BattleMon* mon, u16* sp_atk, u16* sp_def) {
+    s32 species = mon->species.id;
+    s32 own;
+
+    if (species < 1 || species > 151 || !RULE_IS_FOR(STAT_SPECIAL_SPLIT, SP_ATK_SP_DEF, TRUE)) {
+        return FALSE;
+    }
+    own = gSpeciesData[species - 1].baseSpecial;
+    *sp_atk = Moved(mon, mon->special, own, BaseFor(species, STAT_SPA, TRUE), mon->specialStatExp, mon->dvs & 0xF);
+    *sp_def = Moved(mon, mon->special, own, BaseFor(species, STAT_SPD, TRUE), mon->specialStatExp, mon->dvs & 0xF);
+    return TRUE;
 }
 
 static void Revise(BattleMon* out, const BattleMon* mon) {
