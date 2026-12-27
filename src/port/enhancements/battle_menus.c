@@ -231,8 +231,15 @@ void PortEnh_MoveMenuInput(struct ActivePokemon* a) {
     sDescFrame[s] = sFrame + 1;
 }
 
-#define DESC_LINE 13 // the battle font's (set 1) line pitch
-#define DESC_LINES 3 // the descriptions' lines (the Pokémon Lab's box)
+#define DESC_LINE 13      // the battle font's (set 1) line pitch
+#define DESC_LINES 3       // the window's usual lines under the header (the Pokémon Lab's box); it grows past them
+#define DESC_MAX_LINES 6   // the most that is drawn
+#define DESC_MIN_W 200     // the menus' width
+#define DESC_MAX_W 222     // the room beside the side's own status box, up to the screen's other edge
+#define DESC_PAD 6         // from the window's sides to its text
+#define DESC_GAP 8         // between the header's fields, when there is room
+#define DESC_MIN_GAP 4     // the least there is between them: under it, TYPE has a line of its own
+#define DESC_TEXT_BYTES 512 // a description and its terminator
 
 static char** sDetailText;   // textdata 6: TYPE/, POWER/, ACCURACY/ (the Lab's move details)
 static char** sTypeText;     // 0x26: the type names
@@ -246,62 +253,154 @@ static void LoadTables(void) {
     sMoveDescText = Text_GetStringTable(0xB);
 }
 
-// The description's lines (the string's own line breaks), copied into `lines`; returns how many.
-static s32 DescriptionLines(s32 move, char lines[DESC_LINES][96]) {
-    const char* d = Text_GetString(NULL, 0, sMoveDescText, move - 1);
-    s32 n = 0;
-    while (d != NULL && *d != '\0' && n < DESC_LINES) {
-        const char* nl = strchr(d, '\n');
-        size_t len = (nl != NULL) ? (size_t)(nl - d) : strlen(d);
-        if (len >= sizeof(lines[0])) {
-            len = sizeof(lines[0]) - 1;
+// The bytes of the line `text` starts with (up to its line break) that fit in `width`: all of them, or up to the last
+// space that fits, or as many characters as fit when there is no space (Japanese). The text is changed while it runs.
+static size_t FittingBytes(char* text, s32 width) {
+    size_t whole = strcspn(text, "\n");
+    size_t fits = 0;
+    size_t space = 0;
+    const u8* p = (const u8*)text;
+
+    while ((size_t)((const char*)p - text) < whole) {
+        size_t len;
+        char end;
+        s32 w;
+        Font_NextCode(&p);
+        len = (size_t)((const char*)p - text);
+        end = text[len];
+        text[len] = '\0';
+        w = Font_MeasureTextExtent(1, 0, "%s", text);
+        text[len] = end;
+        if (w > width) {
+            return (space != 0) ? space : (fits != 0) ? fits : len;
         }
-        memcpy(lines[n], d, len);
-        lines[n][len] = '\0';
-        n++;
-        d = (nl != NULL) ? nl + 1 : NULL;
+        fits = len;
+        if (end == ' ') {
+            space = len;
+        }
+    }
+    return whole;
+}
+
+// Breaks the description into `lines` (pointers into `text`, its copy) and returns how many. The string's own line
+// breaks are kept, but a line too wide for the window is broken again, and what is left of it runs on into the next
+// line unless a sentence ends there.
+static s32 DescriptionLines(s32 move, char text[DESC_TEXT_BYTES], char* lines[DESC_MAX_LINES]) {
+    char* d = text;
+    s32 n = 0;
+
+    snprintf(text, DESC_TEXT_BYTES, "%s", Text_GetString(NULL, 0, sMoveDescText, move - 1));
+    while (*d != '\0' && n < DESC_MAX_LINES) {
+        size_t fits = FittingBytes(d, DESC_MAX_W - 2 * DESC_PAD);
+        lines[n++] = d;
+        d += fits;
+        if (*d == '\n') {
+            *d++ = '\0';
+        } else if (*d == ' ') {
+            char* nl = strchr(d, '\n');
+            if (nl != NULL && strchr(".!?", nl[-1]) == NULL) {
+                *nl = ' ';
+            }
+            *d++ = '\0';
+        } else if (*d != '\0') { // no space to break at: the next line starts with this character
+            size_t rest = strlen(d);
+            if (d + rest + 1 == text + DESC_TEXT_BYTES) {
+                rest--; // the copy is full
+            }
+            memmove(d + 1, d, rest);
+            d[1 + rest] = '\0';
+            *d++ = '\0';
+        }
     }
     return n;
 }
 
+// The header's fields: the Lab's label, then the move's value.
+typedef struct DescField {
+    const char* label;
+    char value[32];
+    Color_RGBA8 color; // the value's
+    s32 label_w;
+    s32 w; // label and value
+} DescField;
+
+static void MeasureField(DescField* f, s32 label) {
+    const char* end;
+    f->label = Text_GetString(NULL, 0, sDetailText, label);
+    f->label_w = Font_MeasureTextExtent(1, 0, "%s", f->label);
+    end = f->label + strlen(f->label);
+    if (end != f->label && end[-1] >= 'A' && end[-1] <= 'Z') {
+        f->label_w += 4; // the German ROM's ACCURACY label has no slash
+    }
+    f->w = f->label_w + Font_MeasureTextExtent(1, 0, "%s", f->value);
+}
+
 static void DrawMoveDescription(ActivePokemon* a, s32 s, s32 slot, const hu_window_anim* anim) {
+    static const Color_RGBA8 white = { 0xFF, 0xFF, 0xFF, 0xFF };
     s32 move = a->state.runtime.moves[slot];
     s32 port = PortOf(a);
     s32 menu_up = a->state.showingCommandOptions == 1; // R shows the move list
-    char lines[DESC_LINES][96];
-    char buf[32];
-    s32 n, i, w, h, x, y, tx;
+    char text[DESC_TEXT_BYTES];
+    char* lines[DESC_MAX_LINES];
+    DescField fields[3]; // TYPE/<type>  POWER/<power>  ACCURACY/<accuracy>%
+    s32 n, i, w, h, x, y, tx, ty;
+    s32 rows; // the header's
+    s32 fields_w, room;
     s32 type;
-    const ColoredString* type_info;
     u8 alpha;
 
     if (move <= 0 || move > STRUGGLE) {
         return;
     }
     LoadTables();
-    n = DescriptionLines(move, lines);
-    // as wide as the text needs (a translation can be longer than the ROM's), at least the menus' 200
-    w = 200;
+    n = DescriptionLines(move, text, lines);
+
+    type = PokemonType_ToDisplayIndex(gMoveData[move - 1].type);
+    snprintf(fields[0].value, sizeof(fields[0].value), "%s", Text_GetString(NULL, 0, sTypeText, type));
+    fields[0].color = D_80071D88[type].color;
+    if (PortRule_MovePower(move, gMoveData[move - 1].power, NULL) >= 2) {
+        snprintf(fields[1].value, sizeof(fields[1].value), "%d", gMoveData[move - 1].power);
+    } else {
+        snprintf(fields[1].value, sizeof(fields[1].value), "---");
+    }
+    fields[1].color = white;
+    snprintf(fields[2].value, sizeof(fields[2].value), "%d%%",
+             (((gMoveData[move - 1].accuracy * 100) / 255) + 2) / 5 * 5);
+    fields[2].color = white;
+    fields_w = 0;
+    for (i = 0; i < 3; i++) {
+        MeasureField(&fields[i], 0x12 + i);
+        fields_w += fields[i].w;
+    }
+
+    rows = 1;
+    if (fields_w + 2 * DESC_MIN_GAP + 2 * DESC_PAD > DESC_MAX_W) {
+        rows = 2;
+        fields_w -= fields[0].w;
+    }
+
+    // as wide as the text needs (a translation can be longer than the ROM's), at least the menus' width
+    w = fields_w + 2 * DESC_GAP + 2 * DESC_PAD;
     for (i = 0; i < n; i++) {
-        s32 lw = Font_MeasureTextExtent(1, 0, lines[i]) + 12;
+        s32 lw = Font_MeasureTextExtent(1, 0, "%s", lines[i]) + 2 * DESC_PAD;
         if (lw > w) {
             w = lw;
         }
     }
-    if (w > 300) {
-        w = 300;
+    if (w < DESC_MIN_W) {
+        w = DESC_MIN_W;
     }
-    h = 4 + DESC_LINE * (1 + DESC_LINES) + 3;
+    if (w > DESC_MAX_W) {
+        w = DESC_MAX_W;
+    }
+    h = 4 + DESC_LINE * (rows + ((n > DESC_LINES) ? n : DESC_LINES)) + 3;
     // under the side's menu bar (side 0 at the top, side 1 at the bottom), or beside the move list while R shows it
     if (s == 0) {
-        x = 96;
+        x = (w > 220) ? 316 - w : 96;
         y = menu_up ? 15 + 56 + 5 : 15 + 16 + 5;
     } else {
-        x = menu_up ? 25 : 98;
+        x = 224 - w; // left of the side's status box, as the menu bar and the move list are
         y = menu_up ? 166 - 5 - h : 206 - 5 - h;
-    }
-    if (x + w > 316) {
-        x = 316 - w;
     }
     if (WindowGrowing(port, x, y, w, h, anim)) {
         return;
@@ -311,35 +410,28 @@ static void DrawMoveDescription(ActivePokemon* a, s32 s, s32 slot, const hu_wind
 
     Font_BeginTranslucentTextRendering();
     Font_SetActive(1, 0);
-    // TYPE/<type>  POWER/<power>  ACCURACY/<accuracy>%: the Lab's labels, in three columns
-    type = PokemonType_ToDisplayIndex(gMoveData[move - 1].type);
-    type_info = &D_80071D88[type];
-    tx = x + 6;
-    Gfx_SetEnvColor(0xFF, 0xC8, 0xC8, alpha);
-    Font_Printf(tx, y + 4, Text_GetString(NULL, 0, sDetailText, 0x12));
-    tx += Font_MeasureTextExtent(1, 0, Text_GetString(NULL, 0, sDetailText, 0x12));
-    Gfx_SetEnvColor(type_info->color.r, type_info->color.g, type_info->color.b, alpha);
-    Font_Printf(tx, y + 4, Text_GetString(NULL, 0, sTypeText, type));
-    tx = x + w * 2 / 5;
-    Gfx_SetEnvColor(0xFF, 0xC8, 0xC8, alpha);
-    Font_Printf(tx, y + 4, Text_GetString(NULL, 0, sDetailText, 0x13));
-    tx += Font_MeasureTextExtent(1, 0, Text_GetString(NULL, 0, sDetailText, 0x13));
-    if (PortRule_MovePower(move, gMoveData[move - 1].power, NULL) >= 2) {
-        sprintf(buf, "%d", gMoveData[move - 1].power);
-    } else {
-        sprintf(buf, "---");
+    // one row: the room the fields leave is shared evenly between them, the first at the left, the last at the right
+    room = w - 2 * DESC_PAD - fields_w;
+    tx = x + DESC_PAD;
+    ty = y + 4;
+    for (i = 0; i < 3; i++) {
+        const DescField* f = &fields[i];
+        Gfx_SetEnvColor(0xFF, 0xC8, 0xC8, alpha);
+        Font_Printf(tx, ty, "%s", f->label);
+        Gfx_SetEnvColor(f->color.r, f->color.g, f->color.b, alpha);
+        Font_Printf(tx + f->label_w, ty, "%s", f->value);
+        if (rows == 1) {
+            tx += f->w + ((i == 0) ? room / 2 : room - room / 2);
+        } else if (i == 0) {
+            ty += DESC_LINE;
+        } else {
+            tx += f->w + ((room < 2 * DESC_GAP) ? room : 2 * DESC_GAP);
+        }
     }
+    ty += DESC_LINE;
     Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
-    Font_Printf(tx, y + 4, buf);
-    tx = x + w * 2 / 3;
-    Gfx_SetEnvColor(0xFF, 0xC8, 0xC8, alpha);
-    Font_Printf(tx, y + 4, Text_GetString(NULL, 0, sDetailText, 0x14));
-    tx += Font_MeasureTextExtent(1, 0, Text_GetString(NULL, 0, sDetailText, 0x14));
-    sprintf(buf, "%d%%", (((gMoveData[move - 1].accuracy * 100) / 255) + 2) / 5 * 5);
-    Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
-    Font_Printf(tx, y + 4, buf);
     for (i = 0; i < n; i++) {
-        Font_Printf(x + 6, y + 4 + DESC_LINE * (i + 1), lines[i]);
+        Font_Printf(x + DESC_PAD, ty + DESC_LINE * i, "%s", lines[i]);
     }
     Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_EndTexturedTextRendering();
@@ -830,10 +922,14 @@ static void OrderQueueFrame(void) {
 void PortEnh_BattleMenusFrame(void) {
     sFrame++;
     PortEnh_ComboBattleFrame();
-    if (Port_Enh_MoveDescriptionsEnabled()) {
-        MoveDescriptionFrame();
-    }
     if (Port_Enh_OrderQueueEnabled()) {
         OrderQueueFrame();
+    }
+}
+
+// Drawn last, over the Pokémon's portraits: the window can reach the other side's.
+void PortEnh_BattleOverPortraits(void) {
+    if (Port_Enh_MoveDescriptionsEnabled()) {
+        MoveDescriptionFrame();
     }
 }
