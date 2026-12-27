@@ -482,13 +482,14 @@ const char* Port_NcTableText(uint32_t table, uint32_t index) {
     // The western releases' message tables keep three "POKé CUP" slots wherever a cup list is indexed by mode or rule
     // category (the Japanese release's Nintendo Cups '97, '98 and '99). The '97 and '98 slots are only ever shown for
     // those cups; the '99 one is the Poké Cup's too, so it is renamed only while Nintendo Cup '99 is being played.
+    // Not the stadium select screen's table (0x13): there the '97 slot is the Poké Cup's caption, and the Nintendo Cups
+    // have captions of their own (StadiumSelect_DrawNcCupInfo).
     static const struct {
         uint32_t table;
         uint32_t first; // the '97 slot
         int step;       // +1, or -1 where the table lists them the other way round
     } kSlots[] = {
         { 0x0E, 0, 1 },   // Transfer Pak check: a saved session's cup
-        { 0x13, 0, 1 },   // stadium select
         { 0x1A, 64, 1 },  // team entry: rule category + 0x3F
         { 0x1B, 0, 1 },   // battle prep: mode - 1
         { 0x1F, 7, 1 },   // victory palace and Transfer Pak select
