@@ -180,7 +180,7 @@ void PortRule_SpDefCopied(struct ActivePokemon* user, struct ActivePokemon* targ
 int32_t PortRule_ChangedStat(const struct BattleMonRuntime* mon, int32_t stat, int32_t move, int32_t end);
 void PortRule_SpDefFollows(struct BattleMonRuntime* mon, int32_t stat, int32_t move, int32_t before);
 int32_t PortRule_StatMessage(int32_t stat);
-void PortRule_NameTheSpecial(int8_t* line, int32_t stat, int32_t rose, int32_t stages);
+void PortRule_NameTheStat(int8_t* line, int32_t stat, int32_t rose, int32_t stages);
 
 // formula.c. crit: sBattleCritFlag, 1 for a critical hit
 int32_t PortRule_CritDoublesLevel(void);

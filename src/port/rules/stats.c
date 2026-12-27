@@ -12,6 +12,8 @@
 #define SP_DEF_STAGE 6 // the game leaves this one unused
 #define NEUTRAL 7
 #define SPECIAL_STAGE 3
+#define ACCURACY_STAGE 4
+#define EVASION_STAGE 5
 
 enum { STAT_A, STAT_D, STAT_S, STAT_SPA, STAT_SPD };
 
@@ -427,9 +429,27 @@ s32 PortRule_StatMessage(s32 stat) {
     return stat == SP_DEF_STAGE ? SPECIAL_STAGE : stat;
 }
 
-// After that message is queued in line: where it says Special but only one of the two changed, name that one.
-// stages: 2 for "greatly", as in the game
-void PortRule_NameTheSpecial(s8* line, s32 stat, s32 rose, s32 stages) {
+// latin-1, as the western ROMs' text
+static s32 SameLetter(u8 a, u8 b) {
+    return a == b || ((a ^ b) == 0x20 && ((a | 0x20) >= 0xE0 || ((a | 0x20) >= 'a' && (a | 0x20) <= 'z')));
+}
+
+// The western ROMs write the stats in capitals, but not these two
+static void CapitalizeStat(char* line, const char* capitals) {
+    size_t length = strlen(capitals), i;
+
+    for (; *line != 0; line++) {
+        for (i = 0; i < length && SameLetter(line[i], capitals[i]); i++) {}
+        if (i == length) {
+            memcpy(line, capitals, length);
+            return;
+        }
+    }
+}
+
+// After that message is queued in line: the stats are in capitals, and where it says Special but only one of the two
+// changed, it names that one. stages: 2 for "greatly", as in the game
+void PortRule_NameTheStat(s8* line, s32 stat, s32 rose, s32 stages) {
     static const char* const kIds[2][2][2] = {
         { { "PORT_RULE_SP_ATK_FELL", "PORT_RULE_SP_ATK_FELL_GREATLY" },
           { "PORT_RULE_SP_ATK_ROSE", "PORT_RULE_SP_ATK_ROSE_GREATLY" } },
@@ -437,6 +457,11 @@ void PortRule_NameTheSpecial(s8* line, s32 stat, s32 rose, s32 stages) {
           { "PORT_RULE_SP_DEF_ROSE", "PORT_RULE_SP_DEF_ROSE_GREATLY" } },
     };
 
+    if (stat == ACCURACY_STAGE || stat == EVASION_STAGE) {
+        CapitalizeStat((char*) &line[1],
+                       Port_TextPortString(stat == ACCURACY_STAGE ? "PORT_STAT_ACCURACY" : "PORT_STAT_EVASIVENESS"));
+        return;
+    }
     if (stat != SPECIAL_STAGE || sChanged == (SP_ATK | SP_DEF)) {
         return;
     }
