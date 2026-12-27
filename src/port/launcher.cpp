@@ -1714,6 +1714,8 @@ class LauncherWindow : public Ship::GuiWindow {
         style.game = gFonts.game;
         style.title = gFonts.title;
         style.handheld = Handheld();
+        style.nintendoCups = HasNintendoCups();
+        style.glcCup = Port_Enh_GlcContinues() == PORT_GLC_CUP;
         style.navItem = [this] { return NavItem(); };
         style.setDefaultFocus = [this] { mDefaultFocus = (int)mNavItems.size(); };
         style.resetFocus = [this] { mFocusReset = true; };
@@ -3343,6 +3345,17 @@ class LauncherWindow : public Ship::GuiWindow {
             versions.push_back(path.empty() ? PORT_ROM_VERSION_COUNT : ExtraRomVersionOf(path));
         }
         return Port::ChooseExtraRom(kind, versions);
+    }
+
+    // the game will have the Nintendo Cups: the Japanese ROM is beside the chosen one
+    bool HasNintendoCups() {
+        CheckRom(mState->rom);
+        std::vector<PortRomVersion> extras;
+        for (Port::ExtraRomKind kind : Port::ExtraRomKindsFor(sCheckedRomVersion)) {
+            const int used = ExtraRomIndex(kind);
+            if (used >= 0) extras.push_back(ExtraRomVersionOf(mState->extraRoms[used]));
+        }
+        return Port::RestoredChoicesFor(sCheckedRomVersion, extras).nintendoCup;
     }
 
     // Puts path in the place of every ROM of that kind ("" removes them). The ones only another loaded ROM takes stay,

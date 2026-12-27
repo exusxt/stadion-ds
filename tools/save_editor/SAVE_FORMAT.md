@@ -101,7 +101,7 @@ Absolute primary offsets (add 0x10000 for the backup):
 | category c (`ruleCategory`, `src/game_state.h`) | name in the game | first slot |
 |---|---|---|
 | 0 `RULE_CATEGORY_ANYTHING_GOES` | Free Battle ("ANYTHING GOES") | 0x00000 |
-| 1 `RULE_CATEGORY_NINTENDO_CUP_97` | hidden "POKé CUP" entry in the Stadium menu (not selectable in the US game, inferred) | 0x00DC0 |
+| 1 `RULE_CATEGORY_NINTENDO_CUP_97` | hidden "POKé CUP" entry in the Stadium menu (not selectable in the US game, inferred; Nintendo Cup '97 in Stadion) | 0x00DC0 |
 | 2 `RULE_CATEGORY_NINTENDO_CUP_98` | same | 0x01B80 |
 | 3 | Poké Cup | 0x02940 |
 | 4 | Petit Cup | 0x04000 |
@@ -221,15 +221,19 @@ Session (`Session_SaveContinueData`, `src/session.c`):
 
 | off | type | field |
 |---|---|---|
-| 0x00 | u8 | mode (3 Poké Cup, 4 Petit, 5 Pika, 6 Prime, 7 Castle) |
+| 0x00 | u8 | mode (1 Nintendo Cup '97, 2 Nintendo Cup '98 (both restored by Stadion), 3 Poké Cup, 4 Petit, 5 Pika, 6 Prime, 7 Castle) |
 | 0x01 | u8 | mode selection: division 0..3 (Poké/Great/Ultra/Master Ball) or Castle stage 0..9 (8 gyms, Elite Four, Rival) |
 | 0x02 | u8 | battle number (1-based; 7 = semi-final, 8 = final in cups) |
 | 0x03 | u8 | Round 2 flag (`SessionContext.unk_11F2`) |
-| 0x04 | u8 | continues used |
+| 0x04 | u8 | continues left (`SessionContext.continueCount`) |
 | 0x05 | u8[8] | opponent history (`SessionContext.opponentHistory`) |
 | 0x0D | u8 | `gbStarterChoice` |
 | 0x0E | u16 | trainer ID |
-| 0x10 | gb[16] | player name |
+| 0x10 | gb[15] | player name |
+| 0x1F | u8 | Stadion: 0x99 when the mode 3 run is Nintendo Cup '99; the original game writes the name's padding (0) |
+
+Stadion with Continues in GLC set to *Cup* fights two Castle stages in a row (0 and 1, ... 8 and 9). The run keeps the
+stage and the battle in it (1..4): battle 6 of the first cup is stage 1, battle 2.
 
 Cleared (reset) when the resumed battle starts (`BattlePrep_ShowVersusIntro` / `BattlePrep_ShowRoundIntro`). (ares: an editor-written run
 resumes at battle 3 of the Poké Cup with the saved team — `verify/shots/continue_*.png`.)
@@ -256,7 +260,8 @@ Progress (`ModeSettings`, written by `BattlePrep_MarkModeCleared` / `BattlePrep_
 | off | type | field |
 |---|---|---|
 | 0x00 | u16 | cleared modes: bit (1 << mode); 3 Poké Cup, 4 Petit, 5 Pika, 6 Prime, 7 Castle, 8 Mewtwo. Set only for the last division (cups) / Rival (Castle). 0xF8 = everything before Mewtwo |
-| 0x02 | 2 | unused |
+| 0x02 | u8 | unused by the original game. Stadion: Nintendo Cup '99 divisions cleared (0..4) |
+| 0x03 | u8 | unused by the original game. Stadion: Nintendo Cups cleared: bit 1 '97, bit 2 '98, bit 3 '99 (Master Ball) |
 | 0x04 | u8 | Gym Leader Castle stages cleared (0..8) |
 | 0x05 | u8 | Poké Cup divisions cleared (0..4) |
 | 0x06 | u8 | Prime Cup divisions cleared (0..4) |

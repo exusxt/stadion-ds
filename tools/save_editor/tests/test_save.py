@@ -223,6 +223,22 @@ class Cli(unittest.TestCase):
         self.assertEqual([x["cleared_modes"] for x in p], [0x1F8, 0x1F8])
         self.assertEqual(p[0]["gym_leader_castle"], 8)
 
+    def test_nintendo_cups(self):
+        """Stadion's restored cups: the two progress bytes and the run's last byte (game/src/save_data.h)"""
+        s = SaveFile.load(self.save)
+        before = s.to_dict()
+        self.assertEqual((before["options"]["progress"][0]["nintendo_cups"], before["continue"]["session"]["nintendo_cup_99"]), (0, 0))
+
+        def edit(d):
+            d["options"]["progress"][0].update(nintendo_cups=0x0E, nintendo_cup_99=3)
+            d["continue"]["session"].update(mode=3, player_name="RED", nintendo_cup_99=0x99)
+        s.edit(edit)
+        progress = s.record_bytes(s.record("options"))[0x0C:0x14]
+        self.assertEqual(progress[2:4], bytes([3, 0x0E]))
+        session = s.record_bytes(s.record("continue"))[2:0x22]
+        self.assertEqual((session[0], session[0x1F]), (3, 0x99))
+        self.assertEqual(s.to_dict()["continue"]["session"]["player_name"], "RED")
+
     def test_team_box_items_statue_continue(self):
         cli("team", self.save, "set", "prime_cup", "2", "MEWTWO:100", "MEW:100@nick=MEW", "--name", "ASH",
             "--trainer-id", "4242")

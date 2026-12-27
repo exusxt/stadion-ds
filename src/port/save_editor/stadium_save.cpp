@@ -889,8 +889,8 @@ const char* const GLC_STAGES[10] = { "Pewter Gym", "Cerulean Gym", "Vermilion Gy
 const char* ModeName(int mode) {
     switch (mode) {
         case 0: return "Free Battle";
-        case 1: return "Poké Cup (hidden copy 1)";
-        case 2: return "Poké Cup (hidden copy 2)";
+        case 1: return "Nintendo Cup '97";
+        case 2: return "Nintendo Cup '98";
         case 3: return "Poké Cup";
         case 4: return "Petit Cup";
         case 5: return "Pika Cup";
@@ -934,11 +934,13 @@ CodecPtr ContinueData() {
     return StructOf(0x20, { { 0x00, "mode", U8() }, { 0x01, "mode_selection", U8() }, { 0x02, "battle", U8() },
                             { 0x03, "round2", U8() }, { 0x04, "continues", U8() }, { 0x05, "opponent_history", BytesOf(8) },
                             { 0x0D, "gb_starter_choice", U8() }, { 0x0E, "trainer_id", U16() },
-                            { 0x10, "player_name", Text(16, true) } });
+                            { 0x10, "player_name", Text(15, true) },
+                            { 0x1F, "nintendo_cup_99", U8() } });
 }
 
 CodecPtr ModeProgress() {
-    return StructOf(8, { { 0x00, "cleared_modes", U16() }, { 0x04, "gym_leader_castle", U8() },
+    return StructOf(8, { { 0x00, "cleared_modes", U16() }, { 0x02, "nintendo_cup_99", U8() },
+                         { 0x03, "nintendo_cups", U8() }, { 0x04, "gym_leader_castle", U8() },
                          { 0x05, "poke_cup", U8() }, { 0x06, "prime_cup", U8() }, { 0x07, "mewtwo_unlocked", U8() } });
 }
 

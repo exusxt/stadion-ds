@@ -148,9 +148,17 @@ const Cat kCats[] = {
     { "prime_cup", "Prime Cup", "Levels 1-100.", 100 },
     { "gym_leader_castle", "Gym Leader Castle", "Any level up to 100.", 50 },
     { "mewtwo", "Vs. Mewtwo", "Your team for the Mewtwo battle.", 100 },
-    { "category_1", "Hidden cup 1", "A Poké Cup copy that the game's menus never show.", 50 },
-    { "category_2", "Hidden cup 2", "A Poké Cup copy that the game's menus never show.", 50 },
+    { "category_1", "Nintendo Cup '97", "Levels 50-55; the three you send in add up to level 155 at most.", 50 },
+    { "category_2", "Nintendo Cup '98", "Levels 1-30.", 30 },
 };
+// The Nintendo Cups (restored content) that are a session mode of their own; '99 runs as the Poké Cup's mode
+const std::pair<int, const char*> kNcModes[] = { { 1, "Nintendo Cup '97" }, { 2, "Nintendo Cup '98" } };
+const char* const kNc99Name = "Nintendo Cup '99";
+constexpr int kNcAllCleared = 0x0E; // save_data.h MODE_SETTINGS_NC_ALL_CLEARED
+constexpr int kNc99Run = 0x99;      // save_data.h SESSION_CONTINUE_NC99
+// Continues in the Castle's "Cup": the castle stages in pairs, 8 battles each
+const char* const kGlcCups[5] = { "Pewter + Cerulean", "Vermilion + Celadon", "Fuchsia + Saffron", "Cinnabar + Viridian",
+                                  "Elite Four + Rival" };
 const std::pair<int, const char*> kCupBits[] = { { 3, "Poké Cup" }, { 4, "Petit Cup" }, { 5, "Pika Cup" },
                                                  { 6, "Prime Cup" }, { 7, "Gym Leader Castle" }, { 8, "Beat Mewtwo" } };
 const std::pair<int, const char*> kStatueModes[] = { { 3, "Poké Cup" }, { 4, "Petit Cup" }, { 5, "Pika Cup" },
@@ -347,6 +355,14 @@ struct SaveEditor::Impl {
     // ---- widgets ----
 
     float S(float v) const { return v * st->scale; }
+    // The launcher's scale for the current window's text. A child window's font scale is multiplied by its parent's
+    // (ImGui), which already has the launcher's: setting it again in there would apply it twice.
+    void ScaleText() const {
+        ImGui::SetWindowFontScale(1.0f);
+        const ImFont* font = ImGui::GetFont();
+        const float inherited = ImGui::GetFontSize() / (font->FontSize * font->Scale * ImGui::GetIO().FontGlobalScale);
+        ImGui::SetWindowFontScale(st->scale / inherited);
+    }
     float RowH() const { return st->handheld ? 38.0f : 24.0f; }
     bool Nav() const { return st->navItem ? st->navItem() : false; }
     void ResetFocus() const {
@@ -377,9 +393,13 @@ struct SaveEditor::Impl {
     int Seg(const char* id, const std::vector<std::string>& labels, int chosen, float w = 0) {
         int clicked = -1;
         ImGui::PushID(id);
+        const float left = ImGui::GetCursorPosX();
         for (int i = 0; i < (int)labels.size(); i++) {
             ImGui::PushID(i);
-            if (i > 0) SameLineWrap(w > 0 ? S(w) : ImGui::CalcTextSize(labels[i].c_str()).x + S(16));
+            if (i > 0) {
+                SameLineWrap(w > 0 ? S(w) : ImGui::CalcTextSize(labels[i].c_str()).x + S(16));
+                if (ImGui::GetCursorPosX() < left) ImGui::SetCursorPosX(left); // (a new row starts under the first button)
+            }
             if (ColorBtn(labels[i].c_str(), i == chosen ? kSelected : kButton, w)) clicked = i;
             ImGui::PopID();
         }
@@ -928,7 +948,7 @@ struct SaveEditor::Impl {
         }
         ImGui::Spacing();
         ImGui::BeginChild("list", ImVec2(0, 0), false);
-        ImGui::SetWindowFontScale(st->scale);
+        ScaleText();
         std::string f = Upper(p.filter);
         const float w = st->handheld ? 220 : 200;
         int n = 0;
@@ -991,26 +1011,44 @@ struct SaveEditor::Impl {
 
     // ---- pages ----
 
-    static std::string RoundState(const json& p) {
-        int c = I(p["cleared_modes"]);
-        if ((c & 0x1F8) == 0x1F8) return "Complete";
+    // The Nintendo Cups are offered while the game has them, and for a save that has already been played with them.
+    bool ShowNintendoCups() const {
+        if (st->nintendoCups) return true;
+        for (const json& p : cur["options"]["progress"])
+            if (I(p["nintendo_cups"]) || I(p["nintendo_cup_99"])) return true;
+        return false;
+    }
+    std::string RoundState(const json& p) const {
+        int c = I(p["cleared_modes"]), nc = I(p["nintendo_cups"]);
+        if ((c & 0x1F8) == 0x1F8 && (!ShowNintendoCups() || (nc & kNcAllCleared) == kNcAllCleared)) return "Complete";
         if (I(p["mewtwo_unlocked"])) return "Mewtwo unlocked";
-        return c || I(p["poke_cup"]) || I(p["prime_cup"]) || I(p["gym_leader_castle"]) ? "In progress" : "Not started";
+        return c || nc || I(p["poke_cup"]) || I(p["prime_cup"]) || I(p["gym_leader_castle"]) || I(p["nintendo_cup_99"])
+                   ? "In progress"
+                   : "Not started";
     }
     static std::string ProgressLine(const json& p) {
         std::string s;
+        auto add = [&s](const char* name) { s += (s.empty() ? "" : ", ") + std::string(name); };
         for (auto [bit, name] : kCupBits)
-            if (I(p["cleared_modes"]) & (1 << bit)) s += (s.empty() ? "" : ", ") + std::string(name);
+            if (I(p["cleared_modes"]) & (1 << bit)) add(name);
+        for (auto [bit, name] : kNcModes)
+            if (I(p["nintendo_cups"]) & (1 << bit)) add(name);
+        if (I(p["nintendo_cups"]) & (1 << 3)) add(kNc99Name);
         return s.empty() ? "nothing cleared yet" : s;
     }
-    static std::string RunTitle(const json& se) {
+    static bool IsNc99Run(const json& se) { return I(se["mode"]) == 3 && I(se["nintendo_cup_99"]) == kNc99Run; }
+    // Cup's eight battles are two castle stages of four; the save keeps the stage and the battle in it
+    static int GlcCupBattle(const json& se) { return (I(se["mode_selection"]) & 1) * 4 + I(se["battle"]); }
+    std::string RunTitle(const json& se) const {
         int mode = I(se["mode"]);
-        const char* mn = ModeName(mode);
+        const char* mn = IsNc99Run(se) ? kNc99Name : ModeName(mode);
         std::string s = mn ? mn : "Mode " + std::to_string(mode);
         int sel = I(se["mode_selection"]);
         if (mode == 3 || mode == 6) s += std::string(" · ") + CUP_DIVISIONS[sel & 3] + " division";
-        if (mode == 7) s += " · " + (sel >= 0 && sel < 10 ? std::string(GLC_STAGES[sel]) : "stage " + std::to_string(sel));
-        s += " · battle " + std::to_string(I(se["battle"]));
+        const bool glcCup = mode == 7 && st->glcCup && sel >= 0 && sel < 10;
+        if (glcCup) s += std::string(" · ") + kGlcCups[sel / 2];
+        else if (mode == 7) s += " · " + (sel >= 0 && sel < 10 ? std::string(GLC_STAGES[sel]) : "stage " + std::to_string(sel));
+        s += " · battle " + std::to_string(glcCup ? GlcCupBattle(se) : I(se["battle"]));
         if (I(se["round2"])) s += " · Round 2";
         return s;
     }
@@ -1019,7 +1057,11 @@ struct SaveEditor::Impl {
         for (int r = 0; r < (round2 ? 2 : 1); r++) ClearRound(cur["options"]["progress"][r]);
         Changed();
     }
-    static void ClearRound(json& p) {
+    void ClearRound(json& p) const {
+        if (ShowNintendoCups()) { // (Mewtwo needs them too, then)
+            p["nintendo_cups"] = I(p["nintendo_cups"]) | kNcAllCleared;
+            p["nintendo_cup_99"] = 4;
+        }
         p["cleared_modes"] = I(p["cleared_modes"]) | 0xF8;
         p["gym_leader_castle"] = 8;
         p["poke_cup"] = 4;
@@ -1105,7 +1147,10 @@ struct SaveEditor::Impl {
 
     void PageProgress() {
         Heading("Progress & unlocks");
-        Hint("Which cups you have cleared. Clearing all four cups and the Castle unlocks the Mewtwo battle.");
+        const bool nintendoCups = ShowNintendoCups();
+        Hint(nintendoCups ? "Which cups you have cleared. The Mewtwo battle needs Nintendo Cups '97 and '98, the Petit, Pika and "
+                            "Prime Cups, the Castle, and the Poké Cup or Nintendo Cup '99 (or the Ultra Ball of both)."
+                          : "Which cups you have cleared. Clearing all four cups and the Castle unlocks the Mewtwo battle.");
         json& o = cur["options"];
         for (int r = 0; r < 2; r++) {
             ImGui::PushID(r);
@@ -1123,18 +1168,54 @@ struct SaveEditor::Impl {
                     Changed();
                 }
             }
+            if (nintendoCups) {
+                auto cleared = [&](int bit, const char* name) {
+                    bool on = I(p["nintendo_cups"]) & (1 << bit);
+                    if (Check(name, &on)) {
+                        p["nintendo_cups"] = on ? I(p["nintendo_cups"]) | (1 << bit) : I(p["nintendo_cups"]) & ~(1 << bit);
+                        Changed();
+                    }
+                };
+                Label("", 120);
+                for (auto [bit, name] : kNcModes) {
+                    cleared(bit, name);
+                    SameLineWrap(ImGui::CalcTextSize(name).x + S(40));
+                }
+                cleared(3, kNc99Name);
+            }
             const std::vector<std::string> divs = { "None", "Poké Ball", "Great Ball", "Ultra Ball", "Master Ball" };
             Label("Poké Cup divisions", 160);
             if (int c = Seg("poke", divs, I(p["poke_cup"])); c >= 0) p["poke_cup"] = c, Changed();
             Label("Prime Cup divisions", 160);
             if (int c = Seg("prime", divs, I(p["prime_cup"])); c >= 0) p["prime_cup"] = c, Changed();
-            Label("Castle gyms cleared", 160);
-            std::vector<std::string> gyms;
-            for (int g = 0; g <= 8; g++) gyms.push_back(std::to_string(g));
+            if (nintendoCups) {
+                Label("Nintendo Cup '99", 160);
+                if (int c = Seg("nc99", divs, I(p["nintendo_cup_99"])); c >= 0) p["nintendo_cup_99"] = c, Changed();
+            }
             int castle = I(p["gym_leader_castle"]);
-            if (int c = Seg("castle", gyms, castle, st->handheld ? 38 : 26); c >= 0) p["gym_leader_castle"] = c, Changed();
-            ImGui::SameLine();
-            Hint(castle == 0 ? "no gym" : castle >= 8 ? "all 8 gyms" : std::string("up to ") + GLC_STAGES[std::clamp(castle, 1, 8) - 1]);
+            if (st->glcCup) {
+                // the castle's cups in order: two gyms each, then the Elite Four with the rival's room, whose clear is
+                // the castle's own
+                Label("Castle cups cleared", 160);
+                std::vector<std::string> cups;
+                for (int g = 0; g <= 5; g++) cups.push_back(std::to_string(g));
+                const bool all = castle >= 8 && (I(p["cleared_modes"]) & (1 << 7));
+                const int done = all ? 5 : std::min(castle, 8) / 2;
+                if (int c = Seg("castle-cups", cups, done, st->handheld ? 38 : 26); c >= 0) {
+                    p["gym_leader_castle"] = std::min(c, 4) * 2;
+                    p["cleared_modes"] = c == 5 ? I(p["cleared_modes"]) | (1 << 7) : I(p["cleared_modes"]) & ~(1 << 7);
+                    Changed();
+                }
+                ImGui::SameLine();
+                Hint(done == 0 ? "no cup" : done == 5 ? "all 5 cups" : std::string("up to ") + kGlcCups[done - 1]);
+            } else {
+                Label("Castle gyms cleared", 160);
+                std::vector<std::string> gyms;
+                for (int g = 0; g <= 8; g++) gyms.push_back(std::to_string(g));
+                if (int c = Seg("castle", gyms, castle, st->handheld ? 38 : 26); c >= 0) p["gym_leader_castle"] = c, Changed();
+                ImGui::SameLine();
+                Hint(castle == 0 ? "no gym" : castle >= 8 ? "all 8 gyms" : std::string("up to ") + GLC_STAGES[std::clamp(castle, 1, 8) - 1]);
+            }
             bool mew = I(p["mewtwo_unlocked"]) != 0;
             if (Check("Mewtwo unlocked (night sky over the Castle)", &mew)) p["mewtwo_unlocked"] = mew ? 1 : 0, Changed();
             if (Btn("Clear everything")) ClearRound(p), Changed();
@@ -1145,6 +1226,8 @@ struct SaveEditor::Impl {
                 p["poke_cup"] = 0;
                 p["prime_cup"] = 0;
                 p["mewtwo_unlocked"] = 0;
+                p["nintendo_cups"] = 0;
+                p["nintendo_cup_99"] = 0;
                 Changed();
             }
             ImGui::PopID();
@@ -1301,7 +1384,12 @@ struct SaveEditor::Impl {
             }
         }
         ImGui::Spacing();
-        Hint(std::string(c->rule) + " Up to 6 Pokémon per team.");
+        std::string rule = std::string(c->rule) + " Up to 6 Pokémon per team.";
+        if (cat.rfind("category_", 0) == 0 && !st->nintendoCups) {
+            rule += " The game offers this cup only with its restored content (Enhancements), from a Japanese ROM.";
+        }
+        if (cat == "poke_cup" && ShowNintendoCups()) rule += " Nintendo Cup '99 (levels 1-50) shares these teams.";
+        Hint(rule);
     }
 
     void EditTeamAt(const std::string& key, int s, const std::function<void(json&)>& fn) {
@@ -1421,7 +1509,7 @@ struct SaveEditor::Impl {
             const float paneW = (ImGui::GetContentRegionAvail().x - S(12)) / 2;
             const float paneH = std::max(S(200), ImGui::GetContentRegionAvail().y);
             ImGui::BeginChild("lab-pane", ImVec2(paneW, paneH), false);
-            ImGui::SetWindowFontScale(st->scale);
+            ScaleText();
             Heading("Pokémon Lab");
             BoxNav("box", 12, &box, boxLabel);
             ImGui::Spacing();
@@ -1441,7 +1529,7 @@ struct SaveEditor::Impl {
             ImGui::EndChild();
             ImGui::SameLine(0, S(12));
             ImGui::BeginChild("gb-pane", ImVec2(paneW, paneH), false);
-            ImGui::SetWindowFontScale(st->scale);
+            ScaleText();
             Heading("Game Boy");
             if (gbs.size() > 1) {
                 std::vector<std::string> names;
@@ -1593,11 +1681,16 @@ struct SaveEditor::Impl {
             Label("Won in", 110);
             std::vector<std::string> modes;
             int chosen = -1;
-            for (int i = 0; i < 5; i++) {
-                modes.push_back(kStatueModes[i].second);
-                if ((I(e["mode"]) & 0x7F) == kStatueModes[i].first) chosen = i;
+            std::vector<std::pair<int, const char*>> statueModes(std::begin(kStatueModes), std::end(kStatueModes));
+            const int won = I(e["mode"]) & 0x7F;
+            if (ShowNintendoCups() || won == 1 || won == 2) { // ('99's statues are the Poké Cup's)
+                statueModes.insert(statueModes.end(), std::begin(kNcModes), std::end(kNcModes));
             }
-            if (int c = Seg("mode", modes, chosen); c >= 0) e["mode"] = (I(e["mode"]) & 0x80) | kStatueModes[c].first, Changed();
+            for (int i = 0; i < (int)statueModes.size(); i++) {
+                modes.push_back(statueModes[i].second);
+                if (won == statueModes[i].first) chosen = i;
+            }
+            if (int c = Seg("mode", modes, chosen); c >= 0) e["mode"] = (I(e["mode"]) & 0x80) | statueModes[c].first, Changed();
             ImGui::SameLine();
             bool r2 = I(e["mode"]) & 0x80;
             if (Check("Round 2", &r2)) e["mode"] = (I(e["mode"]) & 0x7F) | (r2 ? 0x80 : 0), Changed();
@@ -1653,6 +1746,7 @@ struct SaveEditor::Impl {
             if (Btn("Create a saved run")) {
                 c["flags"] = 1;
                 se["mode"] = 3;
+                se["nintendo_cup_99"] = 0;
                 se["mode_selection"] = 0;
                 se["battle"] = 1;
                 se["round2"] = 0;
@@ -1665,17 +1759,39 @@ struct SaveEditor::Impl {
         }
         Hint(RunTitle(se));
         ImGui::Spacing();
-        const std::pair<int, const char*> modes[] = { { 3, "Poké Cup" }, { 4, "Petit Cup" }, { 5, "Pika Cup" }, { 6, "Prime Cup" }, { 7, "Castle" } };
+        struct RunMode {
+            int mode, nc99;
+            const char* name;
+        };
+        std::vector<RunMode> modes = { { 3, 0, "Poké Cup" }, { 4, 0, "Petit Cup" }, { 5, 0, "Pika Cup" }, { 6, 0, "Prime Cup" }, { 7, 0, "Castle" } };
+        if (ShowNintendoCups() || I(se["mode"]) == 1 || I(se["mode"]) == 2 || IsNc99Run(se)) {
+            for (auto [m, name] : kNcModes) modes.push_back({ m, 0, name });
+            modes.push_back({ 3, kNc99Run, kNc99Name });
+        }
         std::vector<std::string> labels;
         int chosen = -1;
-        for (int i = 0; i < 5; i++) {
-            labels.push_back(modes[i].second);
-            if (I(se["mode"]) == modes[i].first) chosen = i;
+        for (int i = 0; i < (int)modes.size(); i++) {
+            labels.push_back(modes[i].name);
+            if (I(se["mode"]) == modes[i].mode && IsNc99Run(se) == (modes[i].nc99 != 0)) chosen = i;
         }
         Label("Where", 150);
-        if (int k = Seg("mode", labels, chosen); k >= 0) se["mode"] = modes[k].first, se["mode_selection"] = 0, Changed();
+        if (int k = Seg("mode", labels, chosen); k >= 0) {
+            se["mode"] = modes[k].mode;
+            se["nintendo_cup_99"] = modes[k].nc99;
+            se["mode_selection"] = 0;
+            if (modes[k].mode == 7) se["battle"] = std::clamp(I(se["battle"]), 1, 4); // (a castle stage has four)
+            Changed();
+        }
         int mode = I(se["mode"]);
-        if (mode == 7 || mode == 3 || mode == 6) {
+        const bool glcCup = mode == 7 && st->glcCup;
+        if (glcCup) {
+            Label("Cup", 150);
+            const int half = I(se["mode_selection"]) & 1;
+            if (int k = Seg("glc-cup", { std::begin(kGlcCups), std::end(kGlcCups) }, I(se["mode_selection"]) / 2); k >= 0) {
+                se["mode_selection"] = k * 2 + half;
+                Changed();
+            }
+        } else if (mode == 7 || mode == 3 || mode == 6) {
             std::vector<std::string> sel;
             if (mode == 7) {
                 for (const char* g : GLC_STAGES) sel.push_back(g);
@@ -1686,11 +1802,22 @@ struct SaveEditor::Impl {
             if (int k = Seg("sel", sel, I(se["mode_selection"])); k >= 0) se["mode_selection"] = k, Changed();
         }
         Label("Next battle", 150);
-        if (auto v = IntField("battle", I(se["battle"]), 1, 8, 40)) se["battle"] = *v, Changed();
-        Label("Continues used", 150);
+        if (glcCup) {
+            if (auto v = IntField("battle", GlcCupBattle(se), 1, 8, 40)) {
+                se["mode_selection"] = (I(se["mode_selection"]) & ~1) | (*v > 4 ? 1 : 0);
+                se["battle"] = (*v - 1) % 4 + 1;
+                Changed();
+            }
+            ImGui::SameLine();
+            const int stage = I(se["mode_selection"]);
+            if (stage < 10) Hint(std::string("in ") + (stage == 9 ? "the rival's room" : stage == 8 ? "the Elite Four" : GLC_STAGES[stage]));
+        } else if (auto v = IntField("battle", I(se["battle"]), 1, mode == 7 ? 4 : 8, 40)) {
+            se["battle"] = *v, Changed();
+        }
+        Label("Continues left", 150);
         if (auto v = IntField("cont", I(se["continues"]), 0, 255, 40)) se["continues"] = *v, Changed();
         Label("Player name", 150);
-        if (auto v = NameField("##pname", se["player_name"], 16)) se["player_name"] = *v, Changed();
+        if (auto v = NameField("##pname", se["player_name"], 15)) se["player_name"] = *v, Changed();
         Label("Trainer ID", 150);
         if (auto v = IntField("tid", I(se["trainer_id"]), 0, 65535, 70)) se["trainer_id"] = *v, Changed();
         Label("Round", 150);
@@ -1719,6 +1846,7 @@ struct SaveEditor::Impl {
                 cc["flags"] = 0;
                 cc["count"] = 0;
                 s["mode"] = 0;
+                s["nintendo_cup_99"] = 0;
                 s["mode_selection"] = 0;
                 s["battle"] = 0;
                 s["round2"] = 0;
@@ -1954,7 +2082,7 @@ struct SaveEditor::Impl {
         ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, S(st->handheld ? 18 : 12));
         const ImVec2 size(max.x - min.x - S(24), max.y - min.y - S(16));
         ImGui::BeginChild("save-editor", size, false, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        ImGui::SetWindowFontScale(st->scale);
+        ScaleText();
 
         // header: title, file, status, Discard / Save / Close
         if (st->game) ImGui::PushFont(st->game);
@@ -2000,7 +2128,7 @@ struct SaveEditor::Impl {
         const float navW = st->handheld ? 200 : 178;
         const float h = ImGui::GetContentRegionAvail().y;
         ImGui::BeginChild("sections", ImVec2(S(navW), h), false);
-        ImGui::SetWindowFontScale(st->scale);
+        ScaleText();
         ImGui::BeginDisabled(modal);
         for (const Section& s : Sections()) {
             ImGui::PushID(s.key.c_str());
@@ -2016,7 +2144,7 @@ struct SaveEditor::Impl {
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("page", ImVec2(0, h), false);
-        ImGui::SetWindowFontScale(st->scale);
+        ScaleText();
         if (!scrollTo.empty()) {
             ImGui::SetScrollY(0);
             scrollTo.clear();

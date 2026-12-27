@@ -67,7 +67,7 @@ In the JSON each Pokémon has `species` (or `species_index` for invalid indexes)
 
 Web UI (localhost only): `python3 -m stadium_save serve [my.fla]`, then open http://127.0.0.1:8642/ (page:
 `stadium_save/editor.html`). Forms for everything the editor understands: an overview with save health (*Repair*) and
-quick unlocks, progress per round (cups, divisions, Castle gyms, Mewtwo, GB Tower speed), options (sound, voice, Kids
+quick unlocks, progress per round (cups, divisions, Castle gyms, Stadion's Nintendo Cups, Mewtwo, GB Tower speed), options (sound, voice, Kids
 Club Hyper, bonus Pokémon), registered teams per cup (10 slots each), Lab boxes (12 × 20) and item boxes, Victory Palace
 statues, the saved cup run and gallery photo counts. Pokémon open in a dialog (species, nickname, level, trainer, four
 moves with PP Ups, DVs and Stat Exp with live stats). Experience, HP, PP and types are recomputed by the server
