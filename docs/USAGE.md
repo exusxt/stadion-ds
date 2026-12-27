@@ -120,7 +120,7 @@ result to `gamecontrollerdb.txt` in the data folder, so it is recognized from th
 | Analog stick | W / A / S / D | Left stick |
 
 LZ is an extra button of the port (it has no N64 counterpart). It works as Z, except while you pick your Pokémon from
-the rentals or a Game Boy and in the battle menus where the combo button uses it (both below). With the **Analog to
+the rentals or a Game Boy and, with the combo button on Map or Guard, in battles (both below). With the **Analog to
 digital** enhancement on (the default), the analog stick also works as the D-pad everywhere except the Gallery, Ekans'
 Hoop Hurl and the hue picker on a Pokémon's card.
 
@@ -128,9 +128,9 @@ The **Combo button** enhancement (**Enhancements** > **Quality of Life**) is for
 where the C buttons sit on the right stick:
 
 - **Map**: in a battle's move and Pokémon menus, hold LZ and the face buttons are the C buttons: top C Up, right C
-  Right, bottom C Down, left C Left. Start is then L (back) and Z is R (show the list), except that Z still cancels an
-  order you are queueing. In a Pokémon menu for more than three, where A and B pick Pokémon, L is B and R is A. The
-  menus show your controller's buttons meanwhile: choose them under **Enhancements** > **Aesthetics** > **Combo
+  Right, bottom C Down, left C Left. Z is then R (show the list), except that Z still cancels an order you are
+  queueing. In a Pokémon menu for more than three, where A and B pick Pokémon, L is B, R is A and Start is L (back).
+  The menus show your controller's buttons meanwhile: choose them under **Enhancements** > **Aesthetics** > **Combo
   glyphs** (C buttons, Nintendo, Xbox or PlayStation).
 - **Guard**: in battles the C buttons only work while LZ is held, so the stick cannot pick a move by accident.
 - **Off** (the default): LZ is Z in battles.

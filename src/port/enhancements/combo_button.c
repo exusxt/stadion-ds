@@ -1,8 +1,8 @@
 // The combo button (hippodrome-utils docs/specs/COMBO_BUTTON.md), for controllers with four face buttons and no C
-// buttons. Map (the default): in the battle's move and Pokémon menus, LZ held makes the face buttons the C buttons, by
-// position, Start L and Z R (in the order queue's copies of the menus Z keeps cancelling the order); in a Pokémon menu
-// for more than three, where A and B pick party members, L is B and R is A. The menus show the buttons that press
-// their icons meanwhile. Guard: in a battle the C buttons work only while LZ is held.
+// buttons. Map: in the battle's move and Pokémon menus, LZ held makes the face buttons the C buttons, by position, and Z
+// R (in the order queue's copies of the menus Z keeps cancelling the order); in a Pokémon menu for more than three, where
+// A and B pick party members, L is B, R is A and Start is L. The menus show the buttons that press their icons
+// meanwhile. Guard: in a battle the C buttons work only while LZ is held. With either, LZ is never Z in a battle.
 //
 // Cont_ReadInputs feeds each controller through PortEnh_ComboButtons (PortEnh_ControllerButtons, analog_to_digital.c);
 // the battle says every frame where each controller is (PortEnh_ComboPickMenu, PortEnh_ComboQueueMenu,
@@ -33,18 +33,17 @@ u16 PortEnh_ComboButtons(s32 index, u16 buttons, s32 lz, s32 lz_is_z) {
     const hu_combo_mode mode = (hu_combo_mode)Port_ComboMode();
     const unsigned face = Port_FaceButtons(index);
     const s32 context = hu_combo_context_now(&sCombo[index]);
+    bool held = lz != 0;
     u16 out;
 
-    if (hu_combo_lz_claimed(&sCombo[index], mode, lz != 0)) {
-        lz_is_z = 0;
-    }
-    if (lz && lz_is_z) {
+    buttons = hu_combo_steady(&sCombo[index], mode, buttons, &held);
+    if (!hu_combo_lz_claimed(&sCombo[index], mode, held) && held && lz_is_z) {
         buttons |= BTN_Z;
     }
-    out = hu_combo_update(&sCombo[index], mode, buttons, face, lz != 0);
-    if (Port_Enh_Log() && context != HU_COMBO_CTX_NONE && (out != buttons || face != 0 || lz)) {
+    out = hu_combo_update(&sCombo[index], mode, buttons, face, held);
+    if (Port_Enh_Log() && context != HU_COMBO_CTX_NONE && (out != buttons || face != 0 || held)) {
         fprintf(stderr, "[combo] pad %d context %d lz %d face %x: 0x%04x -> 0x%04x\n", (int)index + 1, (int)context,
-                (int)lz, face, buttons, out);
+                (int)held, face, buttons, out);
     }
     return out;
 }
