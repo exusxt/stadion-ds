@@ -143,9 +143,12 @@ void TeamSelection_DrawColoredFrame(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 a
     gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
 }
 
-void TeamSelection_DrawAnimatedGoldCorners(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
-    static s16 D_84210D58 = 0;
+// PORT: file scope and drawing split from the step below; was a static of TeamSelection_DrawAnimatedGoldCorners
+static s16 D_84210D58 = 0;
 
+// PORT: the corners as they are now, without moving them on: for a second cursor beside an animated one, since all
+// cursors share the phase and it is stepped by drawing
+void TeamSelection_DrawGoldCorners(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     s16 sp56 = SINS(D_84210D58) * 2;
     UNUSED s32 pad[2];
 
@@ -159,7 +162,10 @@ void TeamSelection_DrawAnimatedGoldCorners(s16 arg0, s16 arg1, s16 arg2, s16 arg
                        gTopRightSelectionCorner, 0x10, 0);
 
     gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
+}
 
+void TeamSelection_DrawAnimatedGoldCorners(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
+    TeamSelection_DrawGoldCorners(arg0, arg1, arg2, arg3);
     D_84210D58 += 0x2000;
 }
 

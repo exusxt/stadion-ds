@@ -294,7 +294,7 @@ int PortEnh_RentalNavInput(void* carousel) {
     if (!On() || t->state != RENTAL_TRAY_PICKING) {
         return 0;
     }
-    t->redrawFrames = 2; // the tray is drawn with the list, every frame
+    t->redrawFrames = 4; // the tray is drawn with the list, every frame, also while the list's cursor slides (4 ticks)
     if (BTN_IS_PRESSED(cont, BTN_A)) {
         return 0;
     }
