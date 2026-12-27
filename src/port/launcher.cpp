@@ -384,11 +384,22 @@ PortRomVersion ExtraRomVersionOf(const std::string& path) {
     return it->second.version;
 }
 
-// "Pokémon Stadium (USA 1.0)" etc. for a ROM CheckRom accepted
+// "Pokémon Stadium (USA 1.0)" etc., in the launcher's language
+std::string ReleaseLabel(PortRomVersion version) {
+    static const std::map<PortRomVersion, const char*> kNames = {
+        { PORT_ROM_US, "RELEASE_USA_1_0" },         { PORT_ROM_US_REV1, "RELEASE_USA_REV1" },
+        { PORT_ROM_US_REV2, "RELEASE_USA_REV2" },   { PORT_ROM_EU, "RELEASE_EUROPE_1_0" },
+        { PORT_ROM_EU_REV1, "RELEASE_EUROPE_REV1" }, { PORT_ROM_FR, "RELEASE_FRANCE" },
+        { PORT_ROM_DE, "RELEASE_GERMANY" },         { PORT_ROM_ES, "RELEASE_SPAIN" },
+        { PORT_ROM_IT, "RELEASE_ITALY" },           { PORT_ROM_JP, "RELEASE_JAPAN" },
+    };
+    const auto name = kNames.find(version);
+    return name == kNames.end() ? std::string("Pokémon Stadium") : Tr("RELEASE", { Tr(name->second) });
+}
+
+// the same for the ROM CheckRom accepted (PORT_ANY_ROM: one of no known release)
 std::string RomLabel() {
-    return sCheckedRomVersion == PORT_ROM_VERSION_COUNT ? std::string("Pokémon Stadium (USA)")
-                                                        : std::string("Pokémon Stadium (") +
-                                                              Port::RomVersionName(sCheckedRomVersion) + ")";
+    return ReleaseLabel(sCheckedRomVersion);
 }
 
 struct CartInfo {
@@ -996,7 +1007,9 @@ void AddLanguageGlyphs() {
     MergeGlyphs(set.fonts.body, 13 * set.rasterScale, all, false);
     MergeGlyphs(set.fonts.small, 11 * set.rasterScale, all, true);
     MergeGlyphs(set.fonts.game, 16 * set.rasterScale, all, GameTextInPop(gJapaneseRom));
-    MergeGlyphs(set.fonts.title, 20 * set.rasterScale, Tr("NO_STADIUM_ROM"), false);
+    std::string title = Tr("NO_STADIUM_ROM"); // and the loaded ROM's name
+    for (int v = 0; v < PORT_ROM_VERSION_COUNT; v++) title += ReleaseLabel((PortRomVersion)v);
+    MergeGlyphs(set.fonts.title, 20 * set.rasterScale, title, false);
     MergeGlyphs(set.fonts.play, 32 * set.rasterScale, Tr("PLAY"), true);
 }
 
@@ -3329,7 +3342,7 @@ class LauncherWindow : public Ship::GuiWindow {
             Text(cx, ry + 5, row.path.empty() ? Tr("RESTORED_NONE") : FileName(row.path), gFonts.body,
                  row.path.empty() ? Theme::dim : Theme::text);
             if (!row.path.empty()) {
-                const std::string name = std::string("Pokémon Stadium (") + Port::RomVersionName(row.version) + ")";
+                const std::string name = ReleaseLabel(row.version);
                 Text(sx, ry + 6,
                      row.fits                                  ? name
                      : row.version == PORT_ROM_VERSION_COUNT ? Tr("RESTORED_NOT_ACCEPTED")
@@ -3695,12 +3708,14 @@ class LauncherWindow : public Ship::GuiWindow {
         Image("n64", x + 24, y + 20, 124, 80);
 
         std::string romError = CheckRom(s.rom);
-        Text(x + 168, y + 22, romError.empty() ? RomLabel() : (s.rom.empty() ? Tr("NO_STADIUM_ROM") : FileName(s.rom)),
-             gFonts.game, Theme::text, 230);
-        if (romError.empty()) {
-            dl->AddCircleFilled(P(x + 406, y + 33), 4 * mScale, Hex(Theme::green));
-            Text(x + 414, y + 26, Tr("ROM_OK"), gFonts.body, Theme::green);
+        if (romError.empty()) { // (the release's name is longer in some languages: the status goes after it)
+            const std::string label = RomLabel();
+            const float sx = x + std::max(406.0f, 168 + std::min(TextWidth(label, gFonts.game), 290.0f) + 14);
+            Text(x + 168, y + 22, label, gFonts.game, Theme::text, 290);
+            dl->AddCircleFilled(P(sx, y + 33), 4 * mScale, Hex(Theme::green));
+            Text(sx + 8, y + 26, Tr("ROM_OK"), gFonts.body, Theme::green);
         } else {
+            Text(x + 168, y + 22, s.rom.empty() ? Tr("NO_STADIUM_ROM") : FileName(s.rom), gFonts.game, Theme::text, 230);
             dl->AddCircleFilled(P(x + 406, y + 33), 4 * mScale, Hex(Theme::red));
             Text(x + 414, y + 26, romError, gFonts.body, Theme::red, 716 - 414 - 8);
         }
