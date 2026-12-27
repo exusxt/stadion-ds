@@ -441,6 +441,8 @@ struct ActivePokemon;
 // it (battle_engine_messages.c Battle_RenderHud). battle_enhancements.c.
 void PortEnh_BattleBegin(void);
 void PortEnh_BattleFrame(void);
+// Every battle frame, once the Pokémon's portraits are drawn over the HUD (Battle_FillActivePokemonThumbnail).
+void PortEnh_BattleOverPortraits(void);
 // The battle's command menus (battle_menus.c): mid-battle move descriptions and order queueing.
 // BattleScene_HandlePlayerMoveSelection, before its C buttons; BattleScene_CollectPlayerAction, first (with the
 // command phase's frame count, sElapsedOrderSelectionTime) and last.

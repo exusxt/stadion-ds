@@ -6964,6 +6964,7 @@
 #define PortEnh_BattleIsDemo PortEnh_BattleIsDemo_cp2j
 #define PortEnh_BattleMenusBegin PortEnh_BattleMenusBegin_cp2j
 #define PortEnh_BattleMenusFrame PortEnh_BattleMenusFrame_cp2j
+#define PortEnh_BattleOverPortraits PortEnh_BattleOverPortraits_cp2j
 #define PortEnh_CardEffectRandom PortEnh_CardEffectRandom_cp2j
 #define PortEnh_CardModelReady PortEnh_CardModelReady_cp2j
 #define PortEnh_CardModelSpecies PortEnh_CardModelSpecies_cp2j

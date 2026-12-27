@@ -521,6 +521,7 @@ s32 BattleScene_UpdateFrame(s32 fade_mode) {
     BattleScene_DispatchLifecycle(5, sBattleSides);
     Battle_FillActivePokemonThumbnail(sSide1ThumbnailRoot, sSide1PokemonThumbnail);
     Battle_FillActivePokemonThumbnail(sSide2ThumbnailRoot, sSide2PokemonThumbnail);
+    PortEnh_BattleOverPortraits(); // PORT: mid-battle move descriptions
     Battle_UpdateFaintBatches();
 
     if (battle_result == 1) {
