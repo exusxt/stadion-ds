@@ -45,6 +45,21 @@ struct Rule {
     int firstCondition, conditionCount;
 };
 
+// one row that answers several rules at once, each as one rule set does
+struct RuleShortcutOption {
+    int ruleSet;
+    uint32_t ruleSets; // all that answer these rules alike, a bit each
+    const char* label;
+    const char* detail;
+};
+struct RuleShortcut {
+    const char* title;
+    const char* question;
+    int after; // the rule it stands below
+    int firstRule, ruleCount;
+    int firstOption, optionCount;
+};
+
 std::span<const RuleSet> RuleSets();
 std::span<const Rule> Rules();
 std::span<const RuleOption> RuleOptions(int rule);
@@ -56,7 +71,20 @@ bool RuleOptionThere(int rule, int option); // it can be chosen, with what is ch
 int RuleChoice(int rule); // the option the player has chosen, or what stands in for it while it is not there
 void ChooseRuleOption(int rule, int option);
 
+std::span<const RuleShortcut> RuleShortcuts();
+std::span<const RuleShortcutOption> ShortcutOptions(int shortcut);
+std::span<const int> ShortcutRules(int shortcut);
+bool InShortcut(int rule);         // a shortcut answers it
+bool ShortcutActive(int shortcut); // any of its rules matters
+int ShortcutChoice(int shortcut);  // the option that its rules match, or -1: a mix
+void ChooseShortcut(int shortcut, int option);
+
 void ChooseRuleSet(int ruleSet);
+
+// The player's own mix is kept beside the choice (gRules.Custom), so that trying a rule set does not lose it.
+bool CustomRulesKept();
+void ChooseCustomRules(); // the mix that was kept; without one, what is chosen now stays
+void StartCustomRules();  // what is chosen now takes its place
 int ChosenRuleSet(); // the preset that all rules that matter match, or -1: a mix of the player's own
 int OwnRuleSet();    // Stadium 1, this game's own
 bool RuleChanged(int rule); // it matters, and does not work as in this game's own rule set

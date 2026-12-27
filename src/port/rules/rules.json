@@ -104,6 +104,56 @@
     "heal.rest_no_stat_fix": "cut_stays",
     "sm.transform_ditto_block": "allowed"
   },
+  "shortcuts": [
+    {
+      "id": "type.new_types_chart",
+      "title": "Dark, Steel and Fairy matchups",
+      "question": "Whose type chart do these three types follow?",
+      "after": "type.magnemite_line",
+      "rules": [
+        "type.steel_broad_resistances/bug",
+        "type.dark_vs_dark",
+        "type.dark_chart/dark_to_fighting",
+        "type.normal_vs_dark/dark_to_normal",
+        "type.steel_resists_ghost_dark/dark",
+        "type.water_electric_vs_steel/electric",
+        "type.fighting_vs_dark",
+        "type.fighting_vs_steel",
+        "type.fairy_vs_fire_ice/fire_to_fairy",
+        "type.fire_ground_vs_steel/fire",
+        "type.steel_broad_resistances/flying",
+        "type.steel_resists_ghost_dark/ghost",
+        "type.steel_broad_resistances/grass",
+        "type.fire_ground_vs_steel/ground",
+        "type.fairy_vs_fire_ice/ice_to_fairy",
+        "type.steel_broad_resistances/ice",
+        "type.normal_vs_dark/normal_to_dark",
+        "type.steel_broad_resistances/normal",
+        "type.poison_vs_fairy/poison_to_fairy",
+        "type.poison_vs_steel",
+        "type.psychic_vs_dark",
+        "type.steel_broad_resistances/psychic",
+        "type.water_electric_vs_steel/water"
+      ],
+      "options": [
+        {
+          "label": "Kanto Expansion Pak",
+          "rule_set": "kep",
+          "detail": "Steel is weak to Water and Electric and resists little. Dark is weak to Normal and takes half damage from Psychic. Fairy is weak to Fire and Ice."
+        },
+        {
+          "label": "Stadium 2 and FireRed",
+          "rule_set": "stadium2",
+          "detail": "Steel is weak to Fire, Fighting and Ground and resists most other types. Dark is immune to Psychic and weak to Fighting. These games have no Fairy type, so it follows Modern."
+        },
+        {
+          "label": "Modern",
+          "rule_set": "modern",
+          "detail": "As in Stadium 2, but Steel no longer resists Dark and Ghost. Fairy is weak to Poison."
+        }
+      ]
+    }
+  ],
   "rules": [
     {
       "id": "type.clefairy_line",

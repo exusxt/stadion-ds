@@ -3002,8 +3002,10 @@ class LauncherWindow : public Ship::GuiWindow {
             const bool on = last ? custom : !custom && chosen == presets[i];
             if (ColorButton(last ? Tr("CUSTOM") : TrRule(Port::RuleSets()[presets[i]].name), bx, by, bw, 26,
                             on ? 0x23406B : Theme::button, on ? 0x23406B : Theme::buttonHover)) {
-                mCustomRules = last; // (it starts from the rule set that was chosen)
                 if (!last) Port::ChooseRuleSet(presets[i]);
+                else if (!custom) Port::ChooseCustomRules(); // (the first time it starts from the rule set that was chosen)
+                if (!last || !custom) mCustomShortcut = false;
+                mCustomRules = last;
             }
         }
         ry += 30 * ((int)presets.size() / columns + 1) + 4;
@@ -3019,22 +3021,34 @@ class LauncherWindow : public Ship::GuiWindow {
             const char* text = ImGui::GetClipboardText();
             const bool read = text != nullptr && Port::ReadRulesText(text);
             mRulesNote = read ? "RULES_PASTED" : "RULES_NO_CODE";
-            if (read) mCustomRules = false;
+            if (read) mCustomRules = mCustomShortcut = false;
         }
         if (mRulesNote != nullptr) {
             const float nx = cx + 2 * (bw + gap) + 6;
             Text(nx, ry + 7, Tr(mRulesNote), gFonts.small, Theme::dim, right - nx);
         }
         ry += 40;
+        if (!custom && Port::CustomRulesKept()) { // else "Custom" starts from here anyway
+            if (Button(Tr("RULES_CUSTOM_START"), cx, ry, 2 * bw + gap, 26)) {
+                Port::StartCustomRules();
+                mCustomRules = true;
+            }
+            const float nx = cx + 2 * (bw + gap) + 6;
+            ry += std::max(26.0f, Hint(nx, ry + 1, right - nx, Tr("RULES_CUSTOM_START_HINT"))) + 14;
+        }
         if (!custom && chosen == Port::OwnRuleSet()) return ry; // it changes nothing
 
         const auto shown = [custom](int rule) { return custom ? Port::RuleActive(rule) : Port::RuleChanged(rule); };
         ry = RulesHeading(x, ry, w, Tr(custom ? "RULES_TOP" : "RULES_CHANGES"));
         int others = 0;
         for (int rule = 0; rule < (int)Port::Rules().size(); rule++) {
-            if (!shown(rule)) continue;
-            if (Port::Rules()[rule].level != Port::RuleLevel::Top) others++;
-            else ry = custom ? RuleRow(x, ry, w, rule) : RuleChangeRow(x, ry, w, rule);
+            if (shown(rule) && !Port::InShortcut(rule)) {
+                if (Port::Rules()[rule].level != Port::RuleLevel::Top) others++;
+                else ry = custom ? RuleRow(x, ry, w, rule) : RuleChangeRow(x, ry, w, rule);
+            }
+            for (int s = 0; s < (int)Port::RuleShortcuts().size(); s++) {
+                if (Port::RuleShortcuts()[s].after == rule) ry = custom ? ShortcutRow(x, ry, w, s) : ShortcutChangeRow(x, ry, w, s);
+            }
         }
         if (others == 0) return ry;
 
@@ -3059,7 +3073,7 @@ class LauncherWindow : public Ship::GuiWindow {
             bool headed = false;
             for (int rule = 0; rule < (int)Port::Rules().size(); rule++) {
                 const Port::Rule& r = Port::Rules()[rule];
-                if (r.level != level || r.chapter != chapter) continue;
+                if (r.level != level || r.chapter != chapter || Port::InShortcut(rule)) continue;
                 if (changes ? !Port::RuleChanged(rule) : !Port::RuleActive(rule)) continue;
                 if (!any) ry = RulesHeading(x, y, w, title);
                 any = true;
@@ -3084,12 +3098,67 @@ class LauncherWindow : public Ship::GuiWindow {
     float RuleChangeRow(float x, float y, float w, int rule) {
         const Port::Rule& r = Port::Rules()[rule];
         const Port::RuleOption& o = Port::RuleOptions(rule)[Port::RuleChoice(rule)];
+        return ChangeRow(x, y, w, r.title, r.question, o.label, o.detail);
+    }
+
+    // the same for a shortcut, in place of its rules
+    float ShortcutChangeRow(float x, float y, float w, int shortcut) {
+        const int chosen = Port::ShortcutChoice(shortcut);
+        if (chosen < 0 || std::ranges::none_of(Port::ShortcutRules(shortcut), Port::RuleChanged)) return y;
+        const Port::RuleShortcut& r = Port::RuleShortcuts()[shortcut];
+        const Port::RuleShortcutOption& o = Port::ShortcutOptions(shortcut)[chosen];
+        return ChangeRow(x, y, w, r.title, r.question, o.label, o.detail);
+    }
+
+    float ChangeRow(float x, float y, float w, const char* title, const char* question, const char* label, const char* detail) {
         const float lx = x + 14, cx = x + 250, dx = cx + 180;
-        const float titleH = Paragraph(lx, y, cx - lx - 14, TrRule(r.title), gFonts.body);
-        const float leftH = titleH + 3 + Hint(lx, y + titleH + 3, cx - lx - 14, TrRule(r.question));
-        const float labelH = Paragraph(cx, y + 2, dx - cx - 14, TrRule(o.label), gFonts.small);
-        const float detailH = Hint(dx, y + 2, x + w - 24 - dx, TrRule(o.detail));
+        const float titleH = Paragraph(lx, y, cx - lx - 14, TrRule(title), gFonts.body);
+        const float leftH = titleH + 3 + Hint(lx, y + titleH + 3, cx - lx - 14, TrRule(question));
+        const float labelH = Paragraph(cx, y + 2, dx - cx - 14, TrRule(label), gFonts.small);
+        const float detailH = Hint(dx, y + 2, x + w - 24 - dx, TrRule(detail));
         return y + std::max({ leftH, labelH + 2, detailH + 2 }) + 14;
+    }
+
+    std::string RuleSetNames(uint32_t sets) {
+        std::string names;
+        for (int s = 0; s < (int)Port::RuleSets().size(); s++) {
+            if ((sets >> s & 1) != 0) names += (names.empty() ? "" : ", ") + TrRule(Port::RuleSets()[s].shortName);
+        }
+        return names;
+    }
+
+    // a row like a rule's (RuleRow), whose options answer several rules at once. "Custom" has those rules below it
+    float ShortcutRow(float x, float y, float w, int shortcut) {
+        if (!Port::ShortcutActive(shortcut)) return y;
+        const Port::RuleShortcut& r = Port::RuleShortcuts()[shortcut];
+        const float lx = x + 14, cx = x + 250, ox = x + w - 24 - 190; // (ox: the rule sets' names)
+        const float titleH = Paragraph(lx, y + 4, cx - lx - 14, TrRule(r.title), gFonts.body);
+        const float leftH = 4 + titleH + 3 + Hint(lx, y + 4 + titleH + 3, cx - lx - 14, TrRule(r.question));
+        const int matching = Port::ShortcutChoice(shortcut);
+        if (matching < 0) mCustomShortcut = true; // (and it stays so when a click makes the rules match again)
+        const auto options = Port::ShortcutOptions(shortcut);
+        const int last = (int)options.size(), chosen = mCustomShortcut ? last : matching;
+        const auto detail = [&](int o) { return o == last ? Tr("RULES_SHORTCUT_CUSTOM") : TrRule(options[o].detail); };
+        float ry = y;
+        ImGui::PushID(r.title);
+        for (int o = 0; o <= last; o++) {
+            const bool on = o == chosen;
+            if (ColorButton(o == last ? Tr("CUSTOM") : TrRule(options[o].label), cx, ry, ox - cx - 10, 26,
+                            on ? 0x23406B : Theme::button, on ? 0x23406B : Theme::buttonHover)) {
+                mCustomShortcut = o == last; // (it starts from the option that was chosen)
+                if (o != last) Port::ChooseShortcut(shortcut, o);
+            }
+            Tip(detail(o));
+            if (o != last) Hint(ox, ry + 1, 190, RuleSetNames(options[o].ruleSets), 26);
+            ry += 30;
+        }
+        ImGui::PopID();
+        ry += Hint(cx, ry, x + w - 24 - cx, detail(chosen));
+        ry = std::max(ry, y + leftH) + 16;
+        if (chosen == last) {
+            for (const int rule : Port::ShortcutRules(shortcut)) ry = RuleRow(x, ry, w, rule);
+        }
+        return ry;
     }
 
     // one rule: its title and question, and beside them its options, each with the rule sets that have it
@@ -3111,11 +3180,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 Port::ChooseRuleOption(rule, o);
             }
             Tip(TrRule(options[o].detail));
-            std::string sets;
-            for (int s = 0; s < (int)Port::RuleSets().size(); s++) {
-                if (options[o].In(s)) sets += (sets.empty() ? "" : ", ") + TrRule(Port::RuleSets()[s].shortName);
-            }
-            Hint(ox, ry + 1, 190, sets, 26);
+            Hint(ox, ry + 1, 190, RuleSetNames(options[o].ruleSets), 26);
             ry += 30;
         }
         ImGui::PopID();
@@ -4133,6 +4198,7 @@ class LauncherWindow : public Ship::GuiWindow {
     Port::GraphicsPick mPick;
     bool mEnhancements = false;   // in the graphics panel: the enhancements page
     bool mAdvancedRules = getenv("PORT_LAUNCHER_ADVANCED_RULES") != nullptr; // the rules page: Advanced options unfolded (test hook)
+    bool mCustomShortcut = false; // ... "Custom" was clicked for a shortcut (there is only one)
     bool mCustomRules = false; // ... "Custom" was clicked, though the choice still matches a rule set
     const char* mRulesNote = nullptr; // ... and what became of its last copy or paste
     std::array<std::string, 5> mExtraPicks; // by Port::ExtraRomKind: a ROM just picked, until it is found to fit
