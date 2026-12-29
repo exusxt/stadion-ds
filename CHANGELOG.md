@@ -1,0 +1,30 @@
+# Stadion DS changelog
+
+## 0.1.2
+
+Android versionCode 2 · Based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7).
+
+### HD textures
+
+- The mode selection screen now loads all four island backgrounds in HD, including the night transition and the GB Tower upgrades. Existing packs can supply a complete image or all 300 JPEG tiles.
+- Pokémon models, palettes and party icons now use the game's color adjustments on their HD textures. This preserves trainer and nickname color variations without requiring a separate capture for each one.
+- The renderer caches two backgrounds and up to 8 MiB of recolored images. Exact pack entries take priority. Missing replacements fall back to the original graphics.
+
+### Stadium4x Builder V4
+
+- The Japanese Pokémon Stadium 2 ROM now supplies 152 icons, 2,503 model images and 39 JPEGs directly. Some Japanese menus and the final model bank remain unsupported.
+- Existing Japanese projects can use option 4 and run only the listed update workflows. International packs that already contain the base artwork can be reused without another upscale.
+
+### Android releases
+
+- Stadion DS now has its own version number. The Android version name and locally signed APK filename also identify the upstream version and commit.
+- Release APKs now include the Recompa catalog manifest. Version 0.1.1 provides it as a separate release asset.
+
+## 0.1.1
+
+First public Android release · versionCode 1
+
+- Install alongside Stadion with separate app data, settings and saves.
+- Use the second display for team selection, battle actions, HP, PP and status. Tap the same reserve twice to confirm a switch.
+- Access all seven Enhancements categories from the Android launcher. Optional settings add Mew and Mewtwo rentals and a switch prompt after knocking out an opponent.
+- Import ROM-specific SDS4 packs built with Stadium4x V3 and chaiNNer on Windows or Linux. Optional recording captures additional textures on the device.

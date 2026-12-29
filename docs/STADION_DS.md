@@ -31,7 +31,13 @@ Open **Tools → Stadion DS**. The second display is on by default. HD textures 
 adb pull /sdcard/Android/data/io.github.exusxt.stadionds/files/Stadium4x-Capture/6
 ```
 
-The ROM exporter uses Stadion segment tables and archive indices plus Stadium4x geometry, with explicit German offsets and localized menu ordering. The upstream decomp media exporter needs a matching decomp build and has gaps for dynamic menus and scene models. A decoded image does not guarantee a Fast3D match. Capture adds exact rendered crops, palette variants and dynamic textures for visited scenes. V3 indexes menu and portrait strips against full images. extra.json describes decompressed bank sizes, offsets, formats, dimensions, expected Fast3D keys and localized slots, plus per-version fragment bases. Only fixed localized slots in unique international banks bypass the key check. Font banks follow Font_LoadSet and Font_LoadAuxTexture (144 cells with widths internationally, 256 without widths in Japan). Japanese support is partial and unverified. No completeness guarantee is possible from a single playthrough.
+The ROM exporter uses Stadion segment tables and archive indices plus Stadium4x geometry, with explicit German offsets and localized menu ordering. The upstream decomp media exporter needs a matching decomp build and has gaps for dynamic menus and scene models. A decoded image does not guarantee a Fast3D match. Capture adds exact rendered crops, palette variants and dynamic textures for visited scenes. V3 indexes menu and portrait strips against full images. extra.json describes decompressed bank sizes, offsets, formats, dimensions, expected Fast3D keys and localized slots, plus per-version fragment bases. Only fixed localized slots in unique international banks bypass the key check. Font banks follow Font_LoadSet and Font_LoadAuxTexture (144 cells with widths internationally, 256 without widths in Japan). V4 also reads the Japanese icon and model directories and PRESJPEG streams. The final model bank and some Japanese menus remain unsupported. No completeness guarantee is possible from a single playthrough.
+
+## Android versioning
+
+Edit `android/gradle.properties`. For each DS release, set `stadionDsVersion` to the GitHub release version without the leading v and increase `stadionDsVersionCode`. When integrating upstream, record the upstream release and the short upstream commit in `stadionBaseVersion` and `stadionBaseCommit`. The current base is [108 commits after v0.1.1](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7).
+
+Android shows `<DS version>+stadion.<base version>.g<commit>`. The local signing script derives the filename from the signed manifest. GitHub tags use only the DS version. Existing release assets keep their original names.
 
 ## Integration and upstream updates
 
@@ -70,3 +76,9 @@ release key and publish a regular GitHub release with the APK. For easier metada
 updates, also attach the root file alongside the APK in the release command or run
 `gh release upload "$TAG" recompa.json` with the published tag. Keep the GitHub topic
 `recompa` on the fork. The Android file picker handles the prepared .z64 file.
+
+## HD regression checks
+
+Use a pack built from the same ROM, with recording off. Check the mode selection background with normal, Doduo and Dodrio Tower progress and during the night transition. The renderer matches the linear 320×240 upload against decoded JPEG tiles. It reuses the full 4× image or assembles all 300 HD tiles. Incomplete sets fall back to the original.
+
+Compare two differently colored Pokémon of the same species in team selection and battle. The game reports keys before and after modifying model textures, palettes and icons. The renderer applies the game's RGBA8 adjustment to the HD base and retains alpha. Exact replacements have priority. The cache holds two backgrounds and up to 8 MiB of tinted images and resets when a pack starts. Check again with HD disabled and after switching ROMs.

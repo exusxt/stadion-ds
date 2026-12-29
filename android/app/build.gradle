@@ -6,6 +6,10 @@ plugins {
 
 def repo = rootProject.projectDir.parentFile
 
+def dsVersion = project.findProperty("portVersion") ?: project.property("stadionDsVersion")
+def baseVersion = project.property("stadionBaseVersion")
+def baseCommit = project.property("stadionBaseCommit")
+
 android {
     namespace = "com.teamhippodrome.stadion"
     compileSdk = 36
@@ -15,8 +19,8 @@ android {
         applicationId = "io.github.exusxt.stadionds"
         minSdk = 29
         targetSdk = 36
-        versionCode = (project.findProperty("portVersionCode") ?: "1").toInteger()
-        versionName = project.findProperty("portVersion") ?: "0.1.1"
+        versionCode = (project.findProperty("portVersionCode") ?: project.property("stadionDsVersionCode")).toInteger()
+        versionName = "${dsVersion}+stadion.${baseVersion}.g${baseCommit}"
         externalNativeBuild {
             cmake {
                 arguments "-DANDROID_STL=c++_static", "-DPORT_VERSION=${versionName}"

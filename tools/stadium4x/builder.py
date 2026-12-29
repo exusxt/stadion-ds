@@ -1,6 +1,7 @@
 """Portable two-stage Stadium4x builder. No network access at runtime."""
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -13,7 +14,7 @@ from collections import defaultdict
 from functools import lru_cache
 
 from PIL import Image
-from rom import decode_pixels, decoder, rgba16, yay0
+from rom import jpeg_bytes, decode_pixels, decoder, rgba16, yay0
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE_ROOT = r'C:\Stadium4x'
@@ -128,11 +129,57 @@ TITLE_UI = (0x52aba0,0x52bde0,0x52c2e0,0x51e090,0x51e590,0x51e2a0,0x521fa0,0x521
 BOOT_LOGO = (0x3b96b0,0x3b9750,0x3b9c50,0x3aba00,0x3abf00,0x3ac390,0x3ac1f0,0x3ac400,0x3ac360)
 
 
+def register_jpeg(rows, rel, stream, width, height):
+    crc,adler = zlib.crc32(stream),zlib.adler32(stream)
+    # Upload order follows the padded JPEG MCU grid, even at partial edges.
+    for y in range(0,height,16):
+        for x in range(0,width,16):
+            tile = (y//16)*((width+15)//16) + x//16
+            key = (zlib.crc32(struct.pack('<4sI',b'JPEG',tile),crc)<<32) | adler
+            rows[str(key)] = [rel,x,y,16,16,width,height]
+
+
+def add_japanese_art(folder, rows, rom):
+    # Verified JP dump. The icon and model directories have 152 and 215
+    # entries respectively. The last model bank has a different layout.
+    @lru_cache(maxsize=8)
+    def bank(base, index):
+        start, length = struct.unpack_from('>II', rom, base+16+16*index)
+        data = rom[base+start:base+start+length]
+        return yay0(data,24) if data.startswith(b'PERS-SZP') else data
+
+    crops = defaultdict(set)
+    for name,x,y,w,h in TILES.values():
+        crops[name].add((x,y,w,h))
+    for name,spec in FILES.items():
+        index,delta,_,_ = layout['addresses'][str(spec['us'][0])]
+        if name.startswith('Pokemon_') and 0 <= index < 152:
+            buf = bank(0x818000,index)
+        elif name.startswith('Modelle_') and 0 <= index < 214:
+            buf = bank(0x920000,index)
+        else:
+            continue
+        rel = GROUPS[spec['group']]+'/'+name
+        image = decode_pixels(buf,delta+spec['us'][1],spec['fmt'],*spec['size'],spec.get('palette'))
+        image.save(folder/'Input'/rel)
+        register(folder,rows,rel,image,sorted(crops[name]))
+
+    for match in re.finditer(b'PRESJPEG',rom):
+        start = match.start()+struct.unpack_from('>I',rom,match.start()+8)[0]
+        stream = jpeg_bytes(rom[start:start+524288])
+        with Image.open(io.BytesIO(stream)) as jpg:
+            image = jpg.convert('RGBA')
+        rel = GROUPS[2]+f'/jp_{start:08X}.png'
+        image.save(folder/'Input'/rel)
+        register(folder,rows,rel,image)
+        register_jpeg(rows,rel,stream,*image.size)
+
+
 def add_display_assets(folder, version, rows, rom):
-    if roms[version][1] == 'JP':
-        return
     if hashlib.sha1(rom).hexdigest() != roms[version][0]:
         raise ValueError('Choose the exact same ROM used for export')
+    if roms[version][1] == 'JP':
+        return add_japanese_art(folder,rows,rom)
     decode = decoder(rom, version, layout)
     for name,spec in FILES.items():
         if spec['fmt'] != 'JPEG':
@@ -141,14 +188,7 @@ def add_display_assets(folder, version, rows, rom):
         if not (folder/'Input'/rel).is_file():
             continue
         stream = decode(spec, jpeg_stream=True)
-        crc,adler = zlib.crc32(stream),zlib.adler32(stream)
-        width,height = spec['size']
-        # Upload order follows the padded JPEG MCU grid, even at partial edges.
-        for y in range(0,height,16):
-            for x in range(0,width,16):
-                tile = (y//16)*((width+15)//16) + x//16
-                key = (zlib.crc32(struct.pack('<4sI',b'JPEG',tile),crc)<<32) | adler
-                rows[str(key)] = [rel,x,y,16,16,width,height]
+        register_jpeg(rows, rel, stream, *spec['size'])
 
     # The international title prompt is IA8, not part of the background JPEG.
     raw = yay0(rom,TITLE_UI[version]+24)[:1500]
@@ -271,7 +311,7 @@ def export(folder, path):
                 image.save(base/'Input'/rel)
                 register(base,rows,rel,image,sorted(crops[name]))
         else:
-            print('Japan has partial ROM support. Import Thor captures before upscaling.')
+            print('Japan: exporting model textures, icons, backgrounds and recognized shared graphics.')
         add_display_assets(base,version,rows,rom)
         add_rom_extras(base,version,rows,rom)
         (base/'ds.json').write_text(json.dumps([VERSION,version,rows]))
@@ -355,8 +395,6 @@ def main():
         if action=='upgrade':
             path = args.rom or pick('Select the original project ROM')
             rom = path.read_bytes()
-            if hashlib.sha1(rom).hexdigest() != roms[version][0]:
-                raise ValueError('Choose the exact same ROM used for export')
             add_display_assets(folder,version,rows,rom)
             add_rom_extras(folder,version,rows,rom)
             update_workflows(folder,rows)

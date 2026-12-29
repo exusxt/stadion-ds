@@ -91,19 +91,7 @@ def decoder(rom, version, layout):
         if fmt == 'JPEG':
             encoded = bytes(buf[:512*1024])
             if jpeg_stream:
-                # Match the game's end marker. Skip length-prefixed marker payloads.
-                pos = 2
-                while pos < len(encoded):
-                    marker = encoded.index(b'\xff', pos)
-                    code = encoded[marker+1]
-                    pos = marker+2
-                    if code == 0xd9:
-                        return encoded[:pos]
-                    if code == 0xff:
-                        pos -= 1
-                    elif code != 0 and not 0xd0 <= code <= 0xd7:
-                        pos += struct.unpack_from('>H',encoded,pos)[0]
-                raise ValueError('Missing JPEG end marker')
+                return jpeg_bytes(encoded)
             with Image.open(io.BytesIO(encoded)) as img:
                 if img.size != (w,h):
                     raise ValueError('Unexpected JPEG dimensions')
@@ -135,3 +123,19 @@ def decode_pixels(buf, off, fmt, w, h, palette=None):
     elif fmt != "RGBA32":
         raise ValueError(fmt)
     return Image.frombytes("RGBA", (w, h), raw)
+
+
+def jpeg_bytes(encoded):
+    # Match the game's end marker. Skip length-prefixed marker payloads.
+    pos = 2
+    while pos < len(encoded):
+        marker = encoded.index(b'\xff', pos)
+        code = encoded[marker+1]
+        pos = marker+2
+        if code == 0xd9:
+            return encoded[:pos]
+        if code == 0xff:
+            pos -= 1
+        elif code != 0 and not 0xd0 <= code <= 0xd7:
+            pos += struct.unpack_from('>H',encoded,pos)[0]
+    raise ValueError('Missing JPEG end marker')

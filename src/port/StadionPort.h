@@ -242,6 +242,13 @@ void Port_LogAlloc(void* p, int n, void* caller);
 void Port_LogF2L(float mf[4][4], void* m);
 void Port_TraceState(int state);
 #ifdef __ANDROID__
+typedef uint32_t (*PortAdjustColor)(uint32_t rgba, uint32_t variant);
+uint64_t Port_OriginalTextureKey(const void* data, int width, int height, int count, int bytes, uint32_t variant);
+void Port_IndexColorVariant(uint64_t original, const void* data, int width, int height, int count, int bytes,
+                            uint32_t variant, PortAdjustColor adjust);
+int Port_TrackPalette(const void* palette, int colors, uint32_t variant);
+void Port_IndexPaletteTexture(const void* indices, int width, int height, int count, int type,
+                              const void* changed, int colors, uint32_t variant, PortAdjustColor adjust);
 void Port_IndexJpegTiles(const uint8_t* jpeg, size_t length, const uint8_t* tiles, int count);
 #endif
 void Port_TraceJpeg(const char* what, int a, int b, int c);

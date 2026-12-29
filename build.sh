@@ -41,7 +41,11 @@ echo "$package"
 grep -Fq "package: name='io.github.exusxt.stadionds'" <<<"$package"
 version=$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<<"$package")
 [[ "$version" =~ ^[0-9][0-9A-Za-z._+-]*$ ]] || { echo "Ungültige APK-Version."; exit 1; }
-target="apk/Stadion-DS-v${version}.apk"
+[[ "$version" =~ ^(.+)\+stadion\.([0-9]+\.[0-9]+\.[0-9]+)\.g([a-f0-9]+)$ ]] || {
+    echo "Stadion-Basis fehlt in der APK-Version."
+    exit 1
+}
+target="apk/Stadion-DS-v${BASH_REMATCH[1]}_Stadion-v${BASH_REMATCH[2]}-${BASH_REMATCH[3]}.apk"
 mv -f "$tmp/signed.apk" "$target"
 sha256sum "$target"
 echo "Fertig · $(date -Is) · $PWD/$target"
