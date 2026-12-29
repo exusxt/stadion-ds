@@ -39,7 +39,9 @@ grep -Fxq "Signer #1 certificate SHA-256 digest: $expected" <<<"$certs"
 package=$("$tools/aapt" dump badging "$tmp/signed.apk" | sed -n '1p')
 echo "$package"
 grep -Fq "package: name='io.github.exusxt.stadionds'" <<<"$package"
-target=apk/Stadion-DS.apk
+version=$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<<"$package")
+[[ "$version" =~ ^[0-9][0-9A-Za-z._+-]*$ ]] || { echo "Ungültige APK-Version."; exit 1; }
+target="apk/Stadion-DS-v${version}.apk"
 mv -f "$tmp/signed.apk" "$target"
 sha256sum "$target"
 echo "Fertig · $(date -Is) · $PWD/$target"
