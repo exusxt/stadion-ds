@@ -1,3 +1,4 @@
+#include "../ds/panel.h"
 // The battle's enhancements (hippodrome-utils docs/specs): what runs when a battle starts and on every frame it draws
 // its HUD (StadionPort.h "Enhancements": BattleScene_Init and Battle_RenderHud call these). Compiled with the game
 // code, kept in the port, so game/ holds only decomp code. Each enhancement checks its own setting.
@@ -645,6 +646,14 @@ static u8 HuType(u8 t) {
     }
 }
 
+static int PublishForPanel(void) {
+#ifdef __ANDROID__
+    return StadionDsVisible();
+#else
+    return 0;
+#endif
+}
+
 static void Publish(void) {
     static PortEnhBattleView v;
     char** move_names = Text_GetStringTable(0x25);
@@ -653,6 +662,14 @@ static void Publish(void) {
     memset(&v, 0, sizeof(v));
     v.viewer = sViewer;
     v.orderSelect = (u8)sOrderSelect;
+#ifdef __ANDROID__
+    if (!sOrderSelect && sViewer == 0 && sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION &&
+        sActivePokemon[1]->state.replacementState == 0x10 &&
+        sActivePokemon[0]->state.replacementState != 0x10 && sActivePokemon[0]->state.selectedCommandOption != 3 &&
+        Port_KoChoiceEnabled() && PortRule_ShiftOffersSwitch(sActivePokemon[0], sActivePokemon[1])) {
+        v.dsKoChoice = sActivePokemon[0]->state.selectedCommandOption == 2 ? 2 : 1;
+    }
+#endif
     for (s = 0; s < 2; s++) {
         const BattleMonRuntime* rt = sOrderSelect ? NULL : &sActivePokemon[s]->state.runtime;
         const s32 active = sOrderSelect ? -1 : CardOf(s, 0);
@@ -687,6 +704,19 @@ static void Publish(void) {
                 }
             }
             v.speed[s][i] = sr;
+#ifdef __ANDROID__
+            if (s == sViewer && PublishForPanel()) {
+                if (!sIconKey[s][i]) sIconKey[s][i] = LoadIcon(sCardMon[s][i]);
+                if (!sOrderSelect && sMembers[s] == 1) {
+                    for (k = 0; k < 6; k++) {
+                        if (sCardOf[s][0][k] == i) v.dsParty[i] = k + 1;
+                    }
+                    if (i == active && RuntimeIsCard(s, i, rt)) {
+                        for (k = 0; k < 4; k++) v.dsPP[k] = rt->pp[k] & 63;
+                    }
+                }
+            }
+#endif
             v.iconKey[s][i] = sIconKey[s][i];
             v.modelReady[s][i] = (u8)PortEnh_CardModelReady(s, i);
             v.modelSpecies[s][i] = (u8)PortEnh_CardModelSpecies(s, i);
@@ -751,6 +781,8 @@ void PortEnh_BattleFrame(void) {
     if (sBattleScene.scene->winner == 0) {
         if (Port_Enh_SummaryBarsEnabled()) {
             DrawModels();
+        }
+        if (Port_Enh_SummaryBarsEnabled() || PublishForPanel()) {
             Publish();
         }
     } else if (sHasKey && !sSaved) {
@@ -770,7 +802,7 @@ void PortEnh_OrderSelectFrame(const uint8_t required[2], const uint8_t picked[2]
     BinArchive* archive;
     s32 s;
 
-    if (PortEnh_BattleIsDemo() || !Port_Enh_SummaryBarsEnabled() || t[0].tagTeamSize != 1 || t[1].tagTeamSize != 1 ||
+    if (PortEnh_BattleIsDemo() || (!Port_Enh_SummaryBarsEnabled() && !PublishForPanel()) || t[0].tagTeamSize != 1 || t[1].tagTeamSize != 1 ||
         t[0].tagTeamMember[0] == NULL || t[1].tagTeamMember[0] == NULL ||
         t[0].tagTeamMember[0]->rosterInfo == NULL || t[1].tagTeamMember[0]->rosterInfo == NULL) {
         return;
@@ -816,7 +848,7 @@ void PortEnh_OrderSelectFrame(const uint8_t required[2], const uint8_t picked[2]
         none[s].obj = NULL;
         none[s].faintAnim = none[s].sleepAnim = none[s].faintEvents = none[s].sleepEvents = -1;
     }
-    PortEnh_CardModelsDraw(sSides, none); // (in the room PortEnh_OrderSelectDisplayListRoom adds; it checks per model)
+    if (Port_Enh_SummaryBarsEnabled()) PortEnh_CardModelsDraw(sSides, none); // (in the room PortEnh_OrderSelectDisplayListRoom adds; it checks per model)
     Publish();
 }
 

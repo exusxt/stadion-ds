@@ -1,0 +1,17 @@
+# The submodule stays at upstream's pin. Adapt only Android's build-tree copy
+# and fail explicitly if Fast3D changes the upload contract in a future update.
+set(ds_original "${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast/interpreter.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ds_original}")
+file(READ "${ds_original}" ds_fast)
+set(ds_site "    api->UploadTexture(pixels, width, height);")
+string(FIND "${ds_fast}" "${ds_site}" ds_pos)
+if(ds_pos EQUAL -1)
+  message(FATAL_ERROR "Stadion DS: review Fast3D UploadTimed before updating libultraship")
+endif()
+string(REPLACE "${ds_site}" "    if (sTextureUploadTarget) StadionDsTexture(pixels, width, height);\n${ds_site}" ds_fast "${ds_fast}")
+set(ds_copy "${CMAKE_CURRENT_BINARY_DIR}/generated/ds_interpreter.cpp")
+file(GENERATE OUTPUT "${ds_copy}" CONTENT "#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/port/ds/textures.h\"\n${ds_fast}")
+set_source_files_properties("${ds_original}" TARGET_DIRECTORY libultraship PROPERTIES HEADER_FILE_ONLY TRUE)
+target_sources(libultraship PRIVATE "${ds_copy}")
+target_sources(stadion PRIVATE src/port/ds/panel.cpp src/port/ds/textures.cpp)
+target_link_libraries(stadion PRIVATE z)

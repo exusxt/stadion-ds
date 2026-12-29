@@ -25,6 +25,7 @@
 #define SPECIES_COUNT 151
 #define RENTALS_MAX 256 // (a Pokémon's place in the list is kept in a byte)
 
+static RentalRoster* sMewRentals; // independent of the per-player entry cheat
 static RentalRoster* sEntryRentals; // the mode's rentals and the missing ones; NULL: nothing to add
 
 int32_t PortCheat_EntryFree(int32_t port) {
@@ -77,20 +78,15 @@ static void SetLevel(BattleMon* mon, s32 level) {
     mon->hp = mon->maxHp;
 }
 
-void PortCheat_EntryRentalsLoad(const RentalRoster* roster, const RentalRoster* donor) {
+static RentalRoster* ExtendRentals(const RentalRoster* roster, const RentalRoster* donor, s32 mewOnly) {
     RentalRoster* all;
     s32 species;
     u32 n;
     u32 i;
 
-    free(sEntryRentals);
-    sEntryRentals = NULL;
-    if (roster == NULL || donor == NULL || roster->count == 0 || roster->count > RENTALS_MAX) {
-        return;
-    }
-    all = malloc(offsetof(RentalRoster, pokemon) + (roster->count + SPECIES_COUNT) * sizeof(BattleMon));
+    all = malloc(offsetof(RentalRoster, pokemon) + (roster->count + (mewOnly ? 2 : SPECIES_COUNT)) * sizeof(BattleMon));
     if (all == NULL) {
-        return;
+        return NULL;
     }
     n = roster->count;
     memcpy(all->pokemon, roster->pokemon, n * sizeof(BattleMon));
@@ -98,6 +94,9 @@ void PortCheat_EntryRentalsLoad(const RentalRoster* roster, const RentalRoster* 
         const BattleMon* from;
         BattleMon mon;
 
+        if (mewOnly && species != MEW && species != MEWTWO) {
+            continue;
+        }
         if (Find(roster, species) != NULL) {
             continue;
         }
@@ -118,11 +117,30 @@ void PortCheat_EntryRentalsLoad(const RentalRoster* roster, const RentalRoster* 
         n++;
     }
     all->count = n;
-    sEntryRentals = all;
-    fprintf(stderr, "[cheats] Enter any Pokémon: %u rentals at L%d (the mode has %u)\n", (unsigned)n,
+    fprintf(stderr, "[rentals] %s: %u rentals at L%d (the mode has %u)\n",
+            mewOnly ? "Mew and Mewtwo" : "Enter any Pokémon", (unsigned)n,
             roster->pokemon[0].level, (unsigned)roster->count);
+    return all;
+}
+
+void PortCheat_EntryRentalsLoad(const RentalRoster* roster, const RentalRoster* donor) {
+    free(sEntryRentals);
+    free(sMewRentals);
+    sEntryRentals = sMewRentals = NULL;
+    if (roster == NULL || donor == NULL || roster->count == 0 || roster->count > RENTALS_MAX) {
+        return;
+    }
+    if (Port_MewRentalsEnabled()) {
+        sMewRentals = ExtendRentals(roster, donor, TRUE);
+    }
+    if (PortCheat_EntryAny()) {
+        sEntryRentals = ExtendRentals(roster, donor, FALSE);
+    }
 }
 
 RentalRoster* PortCheat_EntryRentals(RentalRoster* roster, int32_t port) {
-    return (sEntryRentals != NULL && PortCheat_EntryFree(port)) ? sEntryRentals : roster;
+    if (sEntryRentals != NULL && PortCheat_EntryFree(port)) {
+        return sEntryRentals;
+    }
+    return sMewRentals != NULL ? sMewRentals : roster;
 }

@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "flow.h"
+#include "StadionPort.h"
 
 static u8 sDelayed; // the computer's switch waits for its turn
 
@@ -43,6 +44,12 @@ s32 PortRule_FirstToAct(s32 first) {
 s32 PortRule_FirstSwitcher(void) {
     s32 state = sActivePokemon[0]->state.replacementState;
 
+    // A forced send-out ends the action pass. Resolve the optional player switch first
+    // even if the player is on side 1.
+    if (state == REPLACEMENT_INVOLUNTARY_SWITCH &&
+        sActivePokemon[1]->state.replacementState == REPLACEMENT_VOLUNTARY_SWITCH && Port_KoChoiceEnabled()) {
+        return 1;
+    }
     if (IsLeaving(0) && IsLeaving(1)) {
         if (RULE_IS(ORDER_SWITCH_PRIORITY_BOTH_SWITCH, RANDOM)) {
             s32 first = Battle_Random() & 1;

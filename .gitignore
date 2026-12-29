@@ -31,3 +31,12 @@ evidence/**/*.jpg
 /translation/rom-text/
 # PokeAPI name tables, fetched by tools/text/check_names.py --download
 /translation/pokeapi/
+
+# Local Stadion DS builds and private signing material
+/signierung/
+/SIGNIERUNG.txt
+/build.log
+/build.previous.log
+/apk/
+*.p12
+*.jks

@@ -39,6 +39,9 @@
 #include <imgui.h>
 #include <imgui_internal.h> // BringWindowToDisplayFront
 #include <libultraship/bridge/consolevariablebridge.h>
+#ifdef __ANDROID__
+#include "ds/textures.h"
+#endif
 #include <libultraship/bridge/controllerbridge.h>
 #include <libultraship/bridge/resourcebridge.h>
 #include <ship/controller/controldeck/ControlDeck.h>
@@ -633,8 +636,12 @@ SDL_Window* MainWindow() {
 
 // The file dialogs' filters (two each: the kind of file, then all files). SDL reads them while a dialog is open, which
 // may be after the call that opened it: they are only written when the next one opens (one dialog at a time, Pick).
-enum class FileKind { Rom, Save, GbRom, GbSave };
+enum class FileKind { Rom, Save, GbRom, GbSave, DsPack };
 const SDL_DialogFileFilter* FileFilter(FileKind kind) {
+    if (kind == FileKind::DsPack) {
+        static const SDL_DialogFileFilter filters[] = {{"Stadium4x", "sds4"}, {"*", "*"}};
+        return filters;
+    }
     static std::string sNames[4][2];
     static SDL_DialogFileFilter sFilters[4][2];
     static const struct {
@@ -1403,6 +1410,20 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         mChanged = ApplyPick();
+#ifdef __ANDROID__
+        if (!mDSPick.empty()) {
+            PortRomVersion version = PORT_ROM_VERSION_COUNT;
+            if (Port::CheckRomDumpFile(s.rom, &version).empty() && StadionDsCheckPack(mDSPick.c_str(), version)) {
+                const auto key = "gDS.Pack" + std::to_string(version);
+                CVarSetString(key.c_str(), mDSPick.c_str());
+                CVarSetInteger("gDS.HD", 1);
+                CVarSave();
+            } else {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Stadium4x", Tr("DS_INVALID").c_str(), MainWindow());
+            }
+            mDSPick.clear();
+        }
+#endif
         ApplyFirstRunGraphics();
         // the language prompt opens as soon as a valid Stadium ROM is loaded (as in Diaulos), once per ROM path
         if (s.rom != mPromptCheckedRom) {
@@ -1634,6 +1655,10 @@ class LauncherWindow : public Ship::GuiWindow {
         }
     }
 
+#ifdef __ANDROID__
+    bool mDS = false;
+    std::string mDSPick;
+#endif
     std::string mToolsStatus;
     bool mToolsTestOpened = false, mTools = false;
     void Tools() {
@@ -1760,7 +1785,28 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+#ifdef __ANDROID__
+        if (mDS) {
+            Heading(x, y, w, "Stadion DS", "Stadium4x", 130, 108);
+            if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) mDS = false;
+            const auto row = [&](const char* key, const std::string& label, float pos, int initial) {
+                Text(x+18, y+pos+6, label, gFonts.body, Theme::text, w-300);
+                const int picked = Choice(key, OnOff(), CVarGetInteger(key, initial) ? 0 : 1,
+                                          x+w-270, y+pos, 90, 246);
+                if (picked >= 0) { CVarSetInteger(key, picked == 0); CVarSave(); }
+            };
+            row("gDS.Panel", Tr("DS_PANEL"), 64, 1);
+            row("gDS.HD", Tr("DS_TEXTURES"), 114, 0);
+            row("gDS.Capture", Tr("DS_CAPTURE"), 164, 0);
+            if (Button(Tr("DS_IMPORT"), x+18, y+218, 300, 34)) Pick(&mDSPick, false, FileKind::DsPack);
+            Hint(x+18, y+268, w-36, Tr("DS_HELP"));
+            return;
+        }
+        Heading(x, y, w, Tr("TOOLS_TITLE"), Tr("TOOLS_HINT"), 130, 260);
+        if (Button("Stadion DS", x+w-250, y+9, 132, 26)) mDS = true;
+#else
         Heading(x, y, w, Tr("TOOLS_TITLE"), Tr("TOOLS_HINT"), 130, 108);
+#endif
         if (Button(Tr("DONE"), x + w - 108, y + 9, 94, 26)) {
             mTools = false;
             if (hh) GoToPage(kPageHome);
@@ -1922,6 +1968,9 @@ class LauncherWindow : public Ship::GuiWindow {
         float offset = 0;  // design px scrolled
         float content = 0; // the content's height, last frame
         bool dragging = false;
+        bool tracking = false, swiping = false;
+        float startY = 0, startOffset = 0;
+        int lastFrame = -1;
         float grab = 0; // where the thumb was taken, from its top (design px)
     };
     static constexpr float kScrollBarW = 6, kScrollWheelStep = 48;
@@ -1937,6 +1986,32 @@ class LauncherWindow : public Ship::GuiWindow {
         const float max = std::max(0.0f, a.content - h);
         if (ImGui::IsMouseHoveringRect(P(x, y), P(x + w, y + h)) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive()) {
             a.offset -= ImGui::GetIO().MouseWheel * kScrollWheelStep;
+        }
+        if (Handheld()) {
+            // ImGui receives Android touches as left-button events. Keep the scrollbar
+            // independent and cancel a pressed option once a tap becomes a swipe.
+            const int frame = ImGui::GetFrameCount();
+            if (a.lastFrame != frame - 1 || max == 0) a.tracking = false;
+            a.lastFrame = frame;
+            if (ImGui::IsMouseClicked(0)) {
+                a.tracking = max > 0 && ImGui::IsWindowHovered() &&
+                    ImGui::IsMouseHoveringRect(P(x, y), P(x + w - kScrollBarW - 6, y + h));
+                a.swiping = false;
+                a.startY = ImGui::GetIO().MousePos.y;
+                a.startOffset = a.offset;
+            }
+            if (a.tracking && ImGui::IsMousePosValid()) {
+                const float delta = (a.startY - ImGui::GetIO().MousePos.y) / mScale;
+                if (!a.swiping && std::abs(delta) >= 6.0f) {
+                    a.swiping = true;
+                    ImGui::ClearActiveID();
+                    // Otherwise the controller's focused row pulls the list back.
+                    mFocus = mDefaultFocus;
+                    mNavAccept = false;
+                }
+                if (a.swiping) a.offset = a.startOffset + delta;
+            }
+            if (!ImGui::IsMouseDown(0)) a.tracking = false;
         }
         a.offset = std::clamp(a.offset, 0.0f, max);
         ImGui::PushClipRect(P(x, y), P(x + w, y + h), true);
@@ -3224,6 +3299,16 @@ class LauncherWindow : public Ship::GuiWindow {
         if (c >= 0) {
             Port_Enh_SetMoveDescriptionsEnabled(c == 0);
         }
+        c = row(Tr("ENH_KO_CHOICE"), "ko-choice", Tr("ENH_KO_CHOICE_HINT"), Port_KoChoiceEnabled() != 0);
+        if (c >= 0) {
+            CVarSetInteger("gEnhancements.KoChoice", c == 0);
+            CVarSave();
+        }
+        c = row(Tr("ENH_MEW_RENTALS"), "mew-rentals", Tr("ENH_MEW_RENTALS_HINT"), Port_MewRentalsEnabled() != 0);
+        if (c >= 0) {
+            CVarSetInteger("gEnhancements.MewRentals", c == 0);
+            CVarSave();
+        }
         c = row(Tr("ENH_QUEUE"), "queue",
                 Tr("ENH_QUEUE_HINT"),
                 Port_Enh_OrderQueueEnabled() != 0);
@@ -3553,6 +3638,8 @@ class LauncherWindow : public Ship::GuiWindow {
                         b.custom = (uint16_t)value;
                         bound_changed = true;
                     }
+                    // A custom Stat Exp slider owns gestures starting on its track.
+                    if (mScroll && ImGui::IsItemActivated()) mScroll->tracking = false;
                     ImGui::PopStyleColor(2);
                     ry += 34;
                 }
@@ -4034,6 +4121,7 @@ class LauncherWindow : public Ship::GuiWindow {
         mGraphics = page == kPageGraphics;
         mSound = page == kPageSound;
         mCheats = page == kPageCheats;
+        mEnhancements = page == kPageEnhancements;
         mLanguage = page == kPageLanguage;
         mFocusReset = true; // the page's default item (this frame still draws the page before it)
     }
@@ -4048,7 +4136,8 @@ class LauncherWindow : public Ship::GuiWindow {
             mNavBack = false;
         }
         if ((mPage == kPageControls && !mControls) || (mPage == kPageGraphics && !mGraphics) ||
-            (mPage == kPageSound && !mSound) || (mPage == kPageCheats && !mCheats)) { // the panel's Done button
+            (mPage == kPageSound && !mSound) || (mPage == kPageCheats && !mCheats) ||
+            (mPage == kPageEnhancements && !mEnhancements)) { // the panel's Done button
             GoToPage(kPageHome);
         }
         if (mPage == kPageSaveEditor) {
@@ -4068,6 +4157,7 @@ class LauncherWindow : public Ship::GuiWindow {
         const std::string pageName = mPage == kPageTransferPak ? Tr("HANDHELD_PAK") : mPage == kPageControls ? Tr("CONTROLS")
                                : mPage == kPageGraphics ? Tr("GRAPHICS") : mPage == kPageSound ? Tr("SOUND")
                                : mPage == kPageTools ? Tr("TOOLS") : mPage == kPageSaveEditor ? Tr("SAVE_EDITOR")
+                               : mPage == kPageEnhancements ? Tr("ENHANCEMENTS")
                                : mPage == kPageCheats ? Tr("CHEATS")
                                : mPage == kPageLanguage ? Tr("LANGUAGE") : "";
         Text(220, 17, pageName, gFonts.body, Theme::dim);
@@ -4096,6 +4186,12 @@ class LauncherWindow : public Ship::GuiWindow {
             if (mPage == kPageGraphics) GraphicsPanel(16, 62, DesignW() - 32, 366);
             else SoundPanel(16, 62, DesignW() - 32, 366);
             mDefaultFocus = 3; // the first setting (0, 1: the header's Files & help and Language, 2: Done)
+            if (Button(Tr("BACK"), 16, 444, 160, 48, gFonts.game)) {
+                GoToPage(kPageHome);
+            }
+        } else if (mPage == kPageEnhancements) {
+            mDefaultFocus = 3; // first category after the header and Done
+            EnhancementsPanel(16, 62, DesignW() - 32, 366);
             if (Button(Tr("BACK"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
@@ -4185,6 +4281,10 @@ class LauncherWindow : public Ship::GuiWindow {
             GoToPage(kPageSound);
         }
         y += bh + 14;
+        if (Button(Tr("ENHANCEMENTS"), rx, y, rw, 48, gFonts.game)) {
+            GoToPage(kPageEnhancements);
+        }
+        y += 52;
         // what Graphics is set to, at a glance
         const Port::ResolutionSetting r = Port::GetResolutionSetting();
         const int cur = ResIndex(r);
@@ -4202,7 +4302,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImVec2 min, max;
     };
     static constexpr int kPageHome = 0, kPageTransferPak = 1, kPageControls = 2, kPageTools = 3, kPageSaveEditor = 4,
-                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8;
+                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8, kPageEnhancements = 9;
     int mPage = kPageHome;
     std::vector<NavRect> mNavItems, mNavPrev; // this frame's and last frame's focus targets, in drawing order
     int mFocus = -1, mDefaultFocus = 0;

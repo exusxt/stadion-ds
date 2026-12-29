@@ -241,6 +241,9 @@ void* Port_FragmentCallable(void* entry);
 void Port_LogAlloc(void* p, int n, void* caller);
 void Port_LogF2L(float mf[4][4], void* m);
 void Port_TraceState(int state);
+#ifdef __ANDROID__
+void Port_IndexJpegTiles(const uint8_t* jpeg, size_t length, const uint8_t* tiles, int count);
+#endif
 void Port_TraceJpeg(const char* what, int a, int b, int c);
 // Camera log (PORT_CAMLOG): the game frame number, and frames since the current move animation started.
 unsigned long long Port_CamlogGameFrameNo(void);
@@ -447,6 +450,8 @@ void PortEnh_BattleOverPortraits(void);
 // BattleScene_HandlePlayerMoveSelection, before its C buttons; BattleScene_CollectPlayerAction, first (with the
 // command phase's frame count, sElapsedOrderSelectionTime) and last.
 void PortEnh_MoveMenuInput(struct ActivePokemon* a);
+int Port_KoChoiceEnabled(void);
+int Port_MewRentalsEnabled(void);
 void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* foe, float elapsed_frames);
 void PortEnh_PlayerCommandEnd(struct ActivePokemon* a);
 // The side summary bars and speed estimates (battle_enhancements.c): who acts first, once Battle_StartTurn has the
@@ -464,6 +469,9 @@ void PortEnh_DisableShown(void);
 // The frame receives each human side's required pick count and current roster-slot mask; COM sides have count 0.
 // PortEnh_OrderSelectBackdrop: in widescreen its tiled background goes on into the sides of the picture (with the
 // image the screen tiles), so the bars there sit on the screen's own background; nothing at 4:3.
+#ifdef __ANDROID__
+int Port_OrderSelectNeedsRedraw(void);
+#endif
 void PortEnh_OrderSelectFrame(const uint8_t required[2], const uint8_t picked[2]);
 void PortEnh_OrderSelectEnd(void);
 // Cheats (enhancements/cheats_battle.c, settings in cheats.h; GitHub issue #203, as in Plethron). Each hook leaves the

@@ -534,6 +534,10 @@ s32 BattleScene_WaitForCpuChoice(ActivePokemon* pokemon1, ActivePokemon* pokemon
     }
 
     if (state1->replacementState == 0x10) {
+        // PORT: The CPU chooses once at frame 20. Keep its choice while the player decides.
+        if (state1->selectedCommandOption == 3 && PortRule_ShiftOffersSwitch(pokemon2, pokemon1)) {
+            return 1;
+        }
         state1->selectedCommand = SELECTED_COMMAND_SWITCH;
         state1->selectedCommandOption = 2;
         if (!PortRule_ShiftOffersSwitch(pokemon2, pokemon1)) { // PORT: battle rules
@@ -1309,18 +1313,31 @@ s32 BattleScene_HandlePlayerForcedActionState(ActivePokemon* pokemon1, ActivePok
         if (BattleBoot_Decide(pokemon1, 0) != 0) { // PORT: battle boot (src/port/xcheck.cpp)
             return 1;
         }
-        if ((BattleScene_IsActionSelectionTimerExpired() != 0) || (state1->controller->buttonPressed & BTN_L)) {
-            BattleScene_ClearParticipantMessageBuffer(pokemon1);
-            state1->showingCommandOptions = 0;
-            state1->selectedCommand = SELECTED_COMMAND_FIGHT;
-            state1->selectedCommandOption = 3;
+        // PORT: A opens the regular party menu. Consume that press here so it
+        // cannot also choose slot six. L in the party menu returns to the question.
+        if (Port_KoChoiceEnabled()) {
+            if (state1->selectedCommandOption == 2) {
+                BattleScene_HandlePlayerPartySelection(pokemon1);
+                return 1;
+            }
+            if (!(state1->controller->buttonPressed & BTN_B)) {
+                if (state1->controller->buttonPressed & BTN_A) {
+                    state1->selectedCommand = SELECTED_COMMAND_SWITCH;
+                    state1->selectedCommandOption = 2;
+                    BattleAnim_PlayMenuConfirmSoundEffect();
+                }
+                return 1;
+            }
+        } else if (!BattleScene_IsActionSelectionTimerExpired() && !(state1->controller->buttonPressed & BTN_L)) {
+            state1->selectedCommand = SELECTED_COMMAND_SWITCH;
+            state1->selectedCommandOption = 2;
+            BattleScene_HandlePlayerPartySelection(pokemon1);
             return 1;
         }
-        state1->selectedCommand = SELECTED_COMMAND_SWITCH;
-        if (state1->selectedCommandOption != 2) {
-            state1->selectedCommandOption = 2;
-        }
-        BattleScene_HandlePlayerPartySelection(pokemon1);
+        BattleScene_ClearParticipantMessageBuffer(pokemon1);
+        state1->showingCommandOptions = 0;
+        state1->selectedCommand = SELECTED_COMMAND_FIGHT;
+        state1->selectedCommandOption = 3;
         return 1;
     }
     return 0;
@@ -1561,7 +1578,14 @@ void BattleScene_UpdateActionSelectPhase(void) {
     ActivePokemonState* sp1C = &sActivePokemon[0]->state;
     ActivePokemonState* sp18 = &sActivePokemon[1]->state;
 
-    if (BattleScene_UpdateResultPresentation() == 0) {
+    // PORT: Only the voluntary post-KO prompt pauses the countdowns. The CPU still needs its frame clock.
+    const s32 cpu = sp18->replacementState == 0x10;
+    const s32 single_faint = cpu != (sp1C->replacementState == 0x10);
+    const s32 waiting = single_faint && gSessionContext.mode != 0x10 && !PortReplay_Active() &&
+                        Port_KoChoiceEnabled() && (!gSessionContext.timeLimitsEnabled || sBattleTimer != 0.0f) &&
+                        PortRule_ShiftOffersSwitch(sActivePokemon[!cpu], sActivePokemon[cpu]); // PORT: battle rules
+
+    if (waiting || BattleScene_UpdateResultPresentation() == 0) {
         sActivePokemon[0]->unk_4C8 = 0;
         sActivePokemon[1]->unk_4C8 = 0;
 
@@ -1574,7 +1598,11 @@ void BattleScene_UpdateActionSelectPhase(void) {
         }
 
         BattleScene_UpdateActionCollection();
-        BattleScene_TickBattleTimer();
-        BattleScene_TickActionSelectionTimers();
+        if (waiting) {
+            if (sElapsedOrderSelectionTime < 150.0f) sElapsedOrderSelectionTime += 1.0f;
+        } else {
+            BattleScene_TickBattleTimer();
+            BattleScene_TickActionSelectionTimers();
+        }
     }
 }

@@ -1,5 +1,6 @@
 // Settings of the hippodrome-utils enhancements (enhancements.h).
 #include "enhancements.h"
+#include "../StadionPort.h"
 
 #include <hippodrome/combo_button.h>
 #include <libultraship/libultraship.h>
@@ -63,6 +64,14 @@ bool SameAsciiFull(const char* a, const char* b) { // a is b, ignoring case
 }
 
 } // namespace
+
+extern "C" int Port_MewRentalsEnabled(void) {
+    return CVarGetInteger("gEnhancements.MewRentals", 0) != 0;
+}
+
+extern "C" int Port_KoChoiceEnabled(void) {
+    return CVarGetInteger("gEnhancements.KoChoice", 0) != 0;
+}
 
 extern "C" int Port_Enh_MoveDescriptionsEnabled(void) {
     return Setting("PORT_MOVE_DESCRIPTIONS", "gEnhancements.MoveDescriptions");

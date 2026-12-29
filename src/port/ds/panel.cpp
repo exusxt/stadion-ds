@@ -1,0 +1,143 @@
+// The presentation reads the same immutable HUD snapshot as the summary bars.
+// Only the game thread turns a tap into a button in the current command menu.
+#include "panel.h"
+#include "textures.h"
+#include "port/enhancements/enhancements.h"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <mutex>
+#include <jni.h>
+#include <libultraship/bridge/consolevariablebridge.h>
+#include <nlohmann/json.hpp>
+
+namespace {
+using Clock = std::chrono::steady_clock;
+std::atomic<bool> visible{false};
+std::mutex lock;
+struct Tap {
+    int code = 0;
+    int member = -1;
+    bool opened = false;
+    bool koChoice = false;
+    Clock::time_point deadline{};
+} tap;
+constexpr unsigned picks[] = {0x4000, 2, 8, 0x8000, 4, 1, 0x20};
+}
+
+static std::atomic<int> enabled{-1};
+void StadionDsInitPanel() { enabled = CVarGetInteger("gDS.Panel", 1) != 0; }
+int StadionDsVisible() { return visible.load() && enabled == 1; }
+
+unsigned StadionDsSelection() {
+    if (!visible.load()) return 0;
+    std::lock_guard<std::mutex> guard(lock);
+    if (tap.code < 30 || tap.code > 36 || Clock::now() >= tap.deadline) return 0;
+    return picks[tap.code - 30];
+}
+
+int StadionDsAction(int menu, int member, int koChoice) {
+    std::lock_guard<std::mutex> guard(lock);
+    if (tap.code == 0 || tap.code >= 30 || Clock::now() >= tap.deadline) return 0;
+    if (tap.koChoice != bool(koChoice)) {
+        tap = {};
+        return 0;
+    }
+    if (koChoice) {
+        // Never translate a stale party tap into B at the question (or vice versa).
+        const bool prompt = tap.code == 26 || tap.code == 27;
+        const bool party = (tap.code >= 20 && tap.code <= 25) || tap.code == 28;
+        int result = ((menu == 0 && prompt) || (menu == 2 && party)) ? tap.code : 0;
+        tap = {};
+        return result;
+    }
+    const int wanted = tap.code < 20 ? 1 : 2;
+    if (!tap.opened && menu == 0) {
+        tap.opened = true;
+        tap.member = member;
+        return wanted;
+    }
+    if (tap.opened && menu == 0 && tap.member == member) return 0;
+    int result = menu == wanted && (!tap.opened || tap.member == member) ? tap.code : 0;
+    tap = {};
+    return result;
+}
+
+#define DS_JNI(name) Java_com_teamhippodrome_stadion_BattlePanel_##name
+extern "C" JNIEXPORT jintArray JNICALL DS_JNI(stats)(JNIEnv* env, jclass) {
+    jint values[5];
+    StadionDsStats(values);
+    auto result = env->NewIntArray(5);
+    if (result) env->SetIntArrayRegion(result, 0, 5, values);
+    return result;
+}
+extern "C" JNIEXPORT jint JNICALL DS_JNI(setting)(JNIEnv*, jclass) { return enabled.load(); }
+extern "C" JNIEXPORT void JNICALL DS_JNI(visible)(JNIEnv*, jclass, jboolean on) {
+    std::lock_guard<std::mutex> guard(lock);
+    tap = {};
+    visible = on;
+}
+
+extern "C" JNIEXPORT void JNICALL DS_JNI(press)(JNIEnv*, jclass, jint code) {
+    PortEnhBattleView v;
+    if (!StadionDsVisible() || !Port_Enh_LatestBattle(&v) || v.viewer != 0) return;
+    const bool party = v.dsKoChoice != 1 && code >= 20 && code <= 25;
+    const bool command = v.dsKoChoice == 1 ? code == 26 || code == 27
+                       : v.dsKoChoice == 2 ? code == 28 : code >= 10 && code <= 13;
+    if (v.orderSelect ? (code < 30 || code > 36) : !(party || command)) return;
+    std::lock_guard<std::mutex> guard(lock);
+    tap = {code, -1, false, bool(v.dsKoChoice), Clock::now() + std::chrono::milliseconds(v.orderSelect ? 110 : 350)};
+}
+
+extern "C" JNIEXPORT jintArray JNICALL DS_JNI(icon)(JNIEnv* env, jclass, jint key) {
+    const auto* rgba = Port_Enh_CardIcon(static_cast<uint32_t>(key));
+    if (!rgba) return nullptr;
+    constexpr int n = PORT_ENH_ICON * PORT_ENH_ICON;
+    jint pixels[n];
+    for (int i = 0; i < n; ++i, rgba += 4) {
+        pixels[i] = static_cast<jint>((uint32_t(rgba[3]) << 24) | (rgba[0] << 16) | (rgba[1] << 8) | rgba[2]);
+    }
+    auto result = env->NewIntArray(n);
+    if (result) env->SetIntArrayRegion(result, 0, n, pixels);
+    return result;
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
+    PortEnhBattleView v;
+    if (!StadionDsVisible() || !Port_Enh_LatestBattle(&v) || v.viewer != 0) return nullptr;
+    nlohmann::json team = nlohmann::json::array(), moves = nlohmann::json::array();
+    const auto& side = v.sides[0];
+    // Summary cards follow the original roster. In battle the switch buttons
+    // follow pokemonPicked instead. Keep card indices for all data and actions.
+    int cards[HU_SIDE_MAX], count = 0;
+    for (int i = 0; i < side.count; ++i) {
+        if (v.orderSelect || (side.cards[i].flags & HU_CARD_F_PICKED)) cards[count++] = i;
+    }
+    if (!v.orderSelect) {
+        std::sort(cards, cards + count, [&](int a, int b) {
+            // Unmapped cards (e.g. tag teams) retain their relative order.
+            const int x = v.dsParty[a] ? v.dsParty[a] : HU_SIDE_MAX + 1;
+            const int y = v.dsParty[b] ? v.dsParty[b] : HU_SIDE_MAX + 1;
+            return x == y ? a < b : x < y;
+        });
+    }
+    for (int row = 0; row < count; ++row) {
+        const int i = cards[row];
+        const auto& c = side.cards[i];
+        const bool active = c.flags & HU_CARD_F_ACTIVE;
+        int action = v.orderSelect ? 30 + i : (!active && c.hp && v.dsParty[i] ? 19 + v.dsParty[i] : 0);
+        if (v.dsKoChoice == 1) action = 0;
+        team.push_back({v.names[0][i], c.level, c.hp, c.max_hp, c.status, active,
+                        v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
+        if (active && !v.orderSelect && !v.dsKoChoice) {
+            for (int k = 0; k < 4; ++k)
+                moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k]});
+        }
+    }
+    const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice}).dump(
+        -1, ' ', false, nlohmann::json::error_handler_t::replace);
+    auto result = env->NewByteArray(static_cast<jsize>(data.size()));
+    if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),
+                                        reinterpret_cast<const jbyte*>(data.data()));
+    return result;
+}

@@ -1,3 +1,11 @@
+# Stadion DS · Android fork
+
+[Build and test Stadion DS](docs/STADION_DS.md) · [Stadium4x and chaiNNer](tools/stadium4x/README.md)
+
+This fork adds an optional touch battle panel on a second display and ROM-specific HD texture packs. It installs alongside Stadion. The original project and download links below refer to upstream Stadion.
+
+---
+
 # stadion
 > Stadium - From Latin stadium (“a measure of length, a race course”) (commonly one-eighth of a Roman mile; translated in early English Bibles by furlong), from Ancient Greek στάδιον (**stádion**, “a measure of length, a running track”), especially the track at Olympia, which was one stadium in length.
 

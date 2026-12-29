@@ -3,6 +3,7 @@
 // scores by scripts (com_by_scripts.c) or the one that compares all
 // of its Pokémon (com_by_teams.c). Its moves, voluntary switches and replacements are each a rule of their own.
 #include "com.h"
+#include "../StadionPort.h"
 
 extern s32 BattleAI_RandomBelowInclusive(s32 arg0);
 extern s32 BattleAI_ChooseMoveWithoutSwitch(void);
@@ -264,7 +265,8 @@ s32 PortRule_ShiftOffersSwitch(ActivePokemon* player, ActivePokemon* com) {
     TeamRoster* team = player->teamRoster;
     s32 i;
 
-    if (!RULE_IS(RULE_SHIFT_SET, YES_WITH_THE_SHIFT_BATTLE_STYLE) || (player->teamRoster->isHuman & 2) ||
+    if ((!Port_KoChoiceEnabled() && !RULE_IS(RULE_SHIFT_SET, YES_WITH_THE_SHIFT_BATTLE_STYLE)) ||
+        (player->teamRoster->isHuman & 2) ||
         !(com->teamRoster->isHuman & 2) || player->sessionTeams->tagTeamSize != 1 ||
         player->state.runtime.displayHp == 0) {
         return FALSE;

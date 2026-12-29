@@ -1,3 +1,7 @@
+#ifdef __ANDROID__
+#include "ds/textures.h"
+#include "ds/panel.h"
+#endif
 #include "Engine.h"
 #include "rom_check.h"
 #include "rom_version.h"
@@ -230,7 +234,7 @@ static void ForwardStdioToLogcat() {
 
 // Android apps get no environment from a shell: the debug switches (PORT_TRACE_PACING and the like) come from
 // port_env.txt in the app's folder instead, one NAME=VALUE per line (adb push it to
-// /sdcard/Android/data/com.teamhippodrome.stadion/files/). Read before anything checks them.
+// /sdcard/Android/data/io.github.exusxt.stadionds/files/). Read before anything checks them.
 static void LoadEnvFile() {
     const char* dir = SDL_GetAndroidExternalStoragePath();
     if (dir == nullptr) {
@@ -500,6 +504,9 @@ static int RunGame(int argc, char** argv) {
         }
     }
     if (!Port::Init()) { return 1; }
+#ifdef __ANDROID__
+    StadionDsInitPanel();
+#endif
     if (!configRecovery.empty()) SPDLOG_WARN("[config] {}", configRecovery);
     if (interactive) { std::ofstream marker(recovery); marker << "game\n"; }
     InstallSignalHandlers();
@@ -532,6 +539,10 @@ static int RunGame(int argc, char** argv) {
             return 1;
         }
     }
+#ifdef __ANDROID__
+    StadionDsInitPanel();
+    StadionDsStartTextures(SDL_GetAndroidExternalStoragePath(), Port::LoadedRomVersion());
+#endif
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
     // the other releases the player provided beside it (restored content: Gallery, Nidoqueen, Jynx)
     Port::LoadRestoredContent();

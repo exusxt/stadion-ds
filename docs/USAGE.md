@@ -289,7 +289,7 @@ the launcher: the executable on Windows, the app bundle on macOS, or the AppImag
 Linux. Keep these in a writable folder. Move the config and `saves/` with the launcher
 to keep your settings and progress. `SHIP_HOME` overrides the data folder.
 
-Android uses `/sdcard/Android/data/com.teamhippodrome.stadion/files`.
+Android uses `/sdcard/Android/data/io.github.exusxt.stadionds/files`.
 Files selected through its picker are copied into the app's `imported/` folder.
 
 **Import save** accepts raw 128 KiB N64 cartridge saves (`.flash`, `.fla`, `.sra`,

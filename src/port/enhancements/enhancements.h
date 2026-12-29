@@ -140,6 +140,10 @@ int Port_Enh_LatestMemory(PortEnhMemoryView* out); // 0 when the screen is not s
 // What the summary bars show, published by the battle each frame it draws its HUD (battle_enhancements.c, game thread)
 // and drawn by summary_bars.cpp beside the game's picture (render thread). Strings are UTF-8.
 typedef struct PortEnhBattleView {
+#ifdef __ANDROID__
+    uint8_t dsKoChoice;
+    uint8_t dsPP[4], dsParty[HU_SIDE_MAX]; // card -> 1-based position in the brought team
+#endif
     hu_side sides[2]; // 0 = the left trainer (1P), 1 = the right one
     char names[2][HU_SIDE_MAX][PORT_ENH_TEXT];
     char moves[2][HU_SIDE_MAX][HU_CARD_MOVES][PORT_ENH_TEXT];

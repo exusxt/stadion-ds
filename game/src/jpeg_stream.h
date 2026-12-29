@@ -71,6 +71,9 @@ typedef struct unk_func_80003680_sp300 {
     /* 0x0C */ u8* huffman_table;
     /* 0x10 */ u8* start_of_frame;
     /* 0x14 */ u8* start_of_scan;
+#ifdef __ANDROID__
+    const u8* streamEnd; // PORT: immediately after the JPEG end marker
+#endif
 } unk_func_80003680_sp300; // size = 0x18
 
 typedef struct unk_func_80003680_sp90 {

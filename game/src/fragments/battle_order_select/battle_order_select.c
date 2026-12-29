@@ -1399,6 +1399,13 @@ s32 BattleMenu_UpdateOrderSelect(s32 fade_mode) {
     GeoRender_AdvanceFrameCounter();
     BgStage_DrawFrame();
 
+#ifdef __ANDROID__
+    // PORT: With an HD pack, refresh the static UI instead of relying on both
+    // framebuffers retaining the same party grid after the initial two draws.
+    if (Port_OrderSelectNeedsRedraw() && sFullRedrawFrames == 0) {
+        sFullRedrawFrames = 1;
+    }
+#endif
     if (sFullRedrawFrames != 0) {
         BattleMenu_DrawBottomActionButtons();
     }

@@ -1,0 +1,56 @@
+# Stadion DS for Android
+
+Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, settings and saves are separate. The Java namespace remains unchanged for SDL and JNI. Use the launcher to import copies of your own files.
+
+## Build and test
+
+Follow [Building](BUILDING.md) for JDK 21, SDK 36, NDK 29.0.14206865 and CMake 3.31.6. Initialize the pinned submodules. From the repository root run
+
+```sh
+(cd android && ./gradlew --max-workers=4 assembleDebug)
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Repeat without clean for incremental builds. Gradle uses its own native build directory. The first run downloads dependencies. Keep the same signing key between installs.
+
+From the Android home page select **Enhancements** below Graphics and Sound. This opens the same seven categories as the desktop launcher. Swipe up or down on the list, use the D-pad or drag the scrollbar. Gestures starting on a custom Stat Exp slider adjust its value.
+
+During battle, tap a reserve Pokémon twice within three seconds to switch. A different reserve becomes the new selection. Moves and pre-battle team selection still take one tap.
+
+**Enhancements → Quality of Life → Mew & Mewtwo** is off by default. It adds just the missing pair to each rental list at the cup’s rental level. Duplicate, level and total level checks remain in effect. Leave the separate Enter any Pokémon cheat off to keep those checks.
+
+**Enhancements → Quality of Life → Switch after KO** is off by default. In single-player trainer battles the option offers a free switch when only the CPU needs to replace a fainted Pokémon and you have a healthy reserve. The battle and selection timers pause while you decide. The game waits for both choices. Choose B to stay or A to open the normal party menu. There B selects slot 3 in larger parties and L returns to the question. The usual two-tap confirmation applies on the lower screen. The separate Shift battle rule remains available when this option is off.
+
+Open **Tools → Stadion DS**. The second display is on by default. HD textures and recording are off. Settings apply at game start.
+
+- Test a single player battle against the CPU with summary bars both on and off. Check the six picks, L undo, four moves, PP, switches, status and HP timing against the top HUD. Try closing and reopening the lid. The first available Android presentation display shows the panel for player one. Outside supported battle screens the panel shows a clock, elapsed session time and ROM, HD and capture status. The pack size counts indexed keys. Replacements count successful GPU upload substitutions, including repeats. New files counts successful capture writes in this run.
+- Follow the [Stadium4x guide](../tools/stadium4x/README.md) to build a pack for the exact ROM. Test with and without a pack, including a different region. Import copies the file into private app storage. Old HTC packs are incompatible.
+- Optional capture records original Fast3D uploads before replacement. New files are limited to 512 MiB and 30,000 distinct keys per run. Recording uses synchronous storage and can cause stutter. A German capture can be copied with
+
+```sh
+adb pull /sdcard/Android/data/io.github.exusxt.stadionds/files/Stadium4x-Capture/6
+```
+
+The ROM exporter uses Stadion segment tables and archive indices plus Stadium4x geometry, with explicit German offsets and localized menu ordering. The upstream decomp media exporter needs a matching decomp build and has gaps for dynamic menus and scene models. A decoded image does not guarantee a Fast3D match. Capture adds exact rendered crops, palette variants and dynamic textures for visited scenes. V3 indexes menu and portrait strips against full images. extra.json describes decompressed bank sizes, offsets, formats, dimensions, expected Fast3D keys and localized slots, plus per-version fragment bases. Only fixed localized slots in unique international banks bypass the key check. Font banks follow Font_LoadSet and Font_LoadAuxTexture (144 cells with widths internationally, 256 without widths in Japan). Japanese support is partial and unverified. No completeness guarantee is possible from a single playthrough.
+
+## Integration and upstream updates
+
+The Android-only CMake adapter generates a build-tree copy of Fast3D's interpreter at configure time. Review UploadTimed and TextureUploadScope after a libultraship change. DS hashes width and height in little endian and decoded RGBA8 with transparent RGB zeroed. The high word is CRC32 of dimensions followed by pixels, the low word Adler32 of pixels. SDS4 v1 stores a magic, version, ROM enum and count followed by 24-byte entries (64-bit key and 32-bit original width, height, absolute offset and length) and independent zlib-compressed 4× RGBA8 images. The updated builder also indexes JPEG tiles by compressed stream and row-major MCU number. The Android decoder associates each decoded 16×16 tile with this alternate key. Direct RGBA matches take priority, including user captures. A failed lookup falls back to original pixels. To update an international project run builder option 4 and the listed update workflows (06–09) before rebuilding with option 3. Preserve enum ordering or bump the format version.
+
+Keep origin pointing at exusxt/stadion-ds and upstream at team-hippodrome/stadion. Start from a clean, committed fork branch. Review changes in a temporary branch before merging back.
+
+```sh
+git fetch upstream
+git switch -c sync/stadion-update main
+git merge upstream/main
+git submodule update --init --recursive
+python3 tools/check_port_decls.py
+python3 tools/check_rules.py
+python3 tools/test_rom_layouts.py
+python3 tools/test_launcher_text.py
+python3 tools/test_launcher_directory.py
+```
+
+Review ROM tables and hashes, HUD structures, input hooks, SDL activity lifecycle and Fast3D. Rebuild and repeat the device checks. Keep game sources and submodules at upstream revisions.
+
+Upstream workflows are retained. checks.yml runs source checks. android.yml is reusable and derives its version code from commit time. launcher.yml includes Android debug builds. build.yml, release.yml and nightly.yml cover multiple platforms. update-libultraship.yml can propose dependency upgrades. Avoid stock publication jobs for this fork. The upstream signing scripts expect the original certificate. Use a separate fork key and Android-only publishing process before a public release.

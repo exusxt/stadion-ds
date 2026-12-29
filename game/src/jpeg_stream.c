@@ -49,6 +49,9 @@ void Jpeg_ParseStreamMarkers(unk_func_80003680_sp300* arg0, u8* arg1) {
                     break;
 
                 case JPEG_MARKER_END_OF_IMAGE:
+#ifdef __ANDROID__
+                    arg0->streamEnd = arg1;
+#endif
                     var_s2 = 0;
                     break;
 
@@ -198,6 +201,10 @@ s32 Jpeg_DecodeImage(uintptr_t addr, s32 arg1, u8* arg2) {
         }
     }
 
+#ifdef __ANDROID__
+    // PORT: index the actual decoded RGBA5551 tiles before the compressed file is freed.
+    Port_IndexJpegTiles(arg2, sp300.streamEnd - arg2, (const u8*)(addr - var_s2), var_s2 / 0x200);
+#endif
     return var_s2;
 }
 

@@ -1,3 +1,4 @@
+#include "../ds/panel.h"
 // Two enhancements on the battle's command menus (hippodrome-utils docs/specs), both on by default. Compiled with the
 // game code: they read the battle structs and draw with the battle HUD's own panels, font and sounds.
 //
@@ -557,12 +558,43 @@ static s32 OrderLegal(ActivePokemon* a, ActivePokemon* foe, s32 s, s32 at_menu) 
     return 1;
 }
 
+#ifdef __ANDROID__
+static u16 sDsPressed[2], sDsDown[2];
+#endif
+
 void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* foe, float elapsed) {
     s32 s;
     hu_order_queue* q;
     Controller* c;
     hu_oq_action act;
 
+#ifdef __ANDROID__
+    if (StadionDsVisible() && QueueAllowed(a, foe) && SideOf(a) == 0 && a->state.controller) {
+        Controller* pad = a->state.controller;
+        if (!pad->buttonPressed) {
+            int koChoice = foe->state.replacementState == 0x10 && a->state.replacementState != 0x10 &&
+                           Port_KoChoiceEnabled() && PortRule_ShiftOffersSwitch(a, foe);
+            int action = StadionDsAction(a->state.selectedCommandOption, a->state.rosterIndex, koChoice);
+            u16 bits = 0;
+            if (action == 1) bits = BTN_A;
+            if (action == 2) bits = BTN_B;
+            if (action >= 10 && action < 14 && MoveLegal(a, action - 10)) bits = kMoveButton[action - 10];
+            if (action >= 20 && action < 26 && SwitchLegal(a, action - 20)) {
+                int slot = action - 20;
+                bits = TeamOf(a)->numberOfPokemonBrought < 4 ? kSwitch3[slot % 3] : kSwitch6[slot];
+            }
+            if (koChoice && action == 26) bits = BTN_B;
+            if (koChoice && action == 27) bits = BTN_A;
+            if (koChoice && action == 28) bits = BTN_L;
+            if (bits) {
+                sDsPressed[0] = bits;
+                sDsDown[0] = bits & ~pad->buttonDown;
+                pad->buttonPressed |= bits;
+                pad->buttonDown |= bits;
+            }
+        }
+    }
+#endif
     if (!Port_Enh_OrderQueueEnabled() || !QueueAllowed(a, foe) || a->state.controller == NULL) {
         return;
     }
@@ -581,7 +613,11 @@ void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* f
         return;
     }
     if (foe->state.replacementState == 0x10) {
-        return; // the other side sends in a replacement: this side's menu is not up, the turn is not over yet
+        if (Port_KoChoiceEnabled() && PortRule_ShiftOffersSwitch(a, foe)) {
+            Drop(s, "optional switch after KO");
+            sLive[s] = 1; // keep the queue closed during the replacement prompt
+        }
+        return;
     }
     if (!sLive[s]) {
         // the moves have played out and this side's command menu comes up
@@ -650,6 +686,13 @@ void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* f
 }
 
 void PortEnh_PlayerCommandEnd(struct ActivePokemon* a) {
+#ifdef __ANDROID__
+    if (sDsPressed[0] && a && a->state.controller && SideOf(a) == 0) {
+        a->state.controller->buttonPressed &= ~sDsPressed[0];
+        a->state.controller->buttonDown &= ~sDsDown[0];
+        sDsPressed[0] = sDsDown[0] = 0;
+    }
+#endif
     s32 s;
     if (!sQueueInit || a == NULL || a->state.controller == NULL) {
         return;
@@ -929,6 +972,20 @@ void PortEnh_BattleMenusFrame(void) {
 
 // Drawn last, over the Pokémon's portraits: the window can reach the other side's.
 void PortEnh_BattleOverPortraits(void) {
+    if (sBattleScene.scene && sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION &&
+        sActivePokemon[0] && sActivePokemon[1] && Port_KoChoiceEnabled()) {
+        const s32 side = sActivePokemon[0]->state.replacementState == 0x10;
+        ActivePokemon* player = sActivePokemon[side];
+        ActivePokemon* cpu = sActivePokemon[!side];
+        if (cpu->state.replacementState == 0x10 && player->state.replacementState != 0x10 &&
+            player->state.selectedCommandOption == 0 && PortRule_ShiftOffersSwitch(player, cpu)) {
+            MenuWindow(PortOf(player), 32, 108, 256, 20);
+            Font_BeginTranslucentTextRendering();
+            Font_SetActive(1, 0);
+            Font_Printf(40, 113, "%s", Port_TextPortString("PORT_KO_CHOICE"));
+            Font_EndTexturedTextRendering();
+        }
+    }
     if (Port_Enh_MoveDescriptionsEnabled()) {
         MoveDescriptionFrame();
     }

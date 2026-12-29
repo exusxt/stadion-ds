@@ -1,3 +1,4 @@
+#include "ds/panel.h"
 #include "pad_assign.h"
 #include "launcher_reliability.h"
 #include "launcher_files.h"
@@ -827,6 +828,9 @@ void LatchPads(uint64_t tick) {
         memcpy(p, gPadSnapshot, sizeof p);
         memcpy(face, gFaceSnapshot, sizeof face);
     }
+#ifdef __ANDROID__
+    p[0].button |= StadionDsSelection();
+#endif
     // Debug aid: PORT_AUTOSTART=<period in ms> taps Start (A as well with PORT_AUTOA) every period after 8 s.
     static const char* autoStart = getenv("PORT_AUTOSTART");
     if (autoStart != nullptr) {

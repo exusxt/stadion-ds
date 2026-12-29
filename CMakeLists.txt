@@ -120,6 +120,7 @@ if(ANDROID)
   set_target_properties(stadion PROPERTIES OUTPUT_NAME main)
   target_link_libraries(stadion PRIVATE android log EGL)
   target_sources(stadion PRIVATE src/port/pacing_android.cpp)
+  include(cmake/StadionDS.cmake)
   # bind the library's own symbols inside it: the N64 addresses in src/port/generated/abs_syms.S are absolute symbols,
   # which must stay fixed numbers rather than go through the dynamic loader (which would relocate them)
   target_link_options(stadion PRIVATE -Wl,-Bsymbolic)

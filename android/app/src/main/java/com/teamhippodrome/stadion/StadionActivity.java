@@ -8,6 +8,18 @@ import org.libsdl.app.SDLActivity;
 
 // The game is libmain.so (the repository's CMakeLists.txt); SDL itself is libSDL3.so.
 public class StadionActivity extends SDLActivity {
+    private final BattlePanel.Displays displays = new BattlePanel.Displays(this);
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!mBrokenLibraries) displays.start();
+    }
+
+    @Override protected void onPause() {
+        displays.stop();
+        super.onPause();
+    }
+
     @Override
     public void setOrientationBis(int w, int h, boolean resizable, String hint) {
         // SDL requests FULL_USER for a resizable window without an orientation hint.

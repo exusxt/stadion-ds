@@ -12,7 +12,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.teamhippodrome.stadion"
+        applicationId = "io.github.exusxt.stadionds"
         minSdk = 29
         targetSdk = 36
         versionCode = (project.findProperty("portVersionCode") ?: "1").toInteger()
