@@ -54,3 +54,19 @@ python3 tools/test_launcher_directory.py
 Review ROM tables and hashes, HUD structures, input hooks, SDL activity lifecycle and Fast3D. Rebuild and repeat the device checks. Keep game sources and submodules at upstream revisions.
 
 Upstream workflows are retained. checks.yml runs source checks. android.yml is reusable and derives its version code from commit time. launcher.yml includes Android debug builds. build.yml, release.yml and nightly.yml cover multiple platforms. update-libultraship.yml can propose dependency upgrades. Avoid stock publication jobs for this fork. The upstream signing scripts expect the original certificate. Use a separate fork key and Android-only publishing process before a public release.
+
+## Recompa releases
+
+Keep the root [recompa.json](../recompa.json) in sync with the playable dumps in
+[src/port/rom_check.h](../src/port/rom_check.h). Each accepted entry is an alternative
+for one required ROM. Check the manifest before publishing from the repository root.
+
+```sh
+pipx run check-jsonschema --schemafile https://recompa.app/schema/recompa.json recompa.json
+```
+
+Release builds include the file as `assets/recompa.json`. Sign with the same Stadion DS
+release key and publish a regular GitHub release with the APK. For easier metadata
+updates, also attach the root file alongside the APK in the release command or run
+`gh release upload "$TAG" recompa.json` with the published tag. Keep the GitHub topic
+`recompa` on the fork. The Android file picker handles the prepared .z64 file.

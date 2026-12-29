@@ -63,3 +63,22 @@ androidComponents {
         variant.packaging.jniLibs.keepDebugSymbols.add("**/libmain.so")
     }
 }
+
+// Keep local and CI releases discoverable even without a separate release asset.
+abstract class StageRecompaAssets extends DefaultTask {
+    @InputFile abstract RegularFileProperty getManifestFile()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+
+    @TaskAction void stage() {
+        outputDir.file("recompa.json").get().asFile.bytes = manifestFile.get().asFile.bytes
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        def stage = tasks.register("stageRecompaAssets", StageRecompaAssets) {
+            manifestFile.set(new File(repo, "recompa.json"))
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(stage, { it.outputDir })
+    }
+}
