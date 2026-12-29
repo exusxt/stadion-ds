@@ -6,17 +6,28 @@ Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/st
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.1.1
+## Download v0.1.2
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.1/Stadion-DS-v0.1.1.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x V3 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.1/Stadion-DS-Builder-Windows-v3.zip) | Build your own HD pack on Windows. |
-| [Stadium4x V3 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.1/Stadion-DS-Builder-Linux-v3.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-v0.1.2_Stadion-v0.1.1-14c3af7.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.1) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.2) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
+
+**Updating from v0.1.1?** Install the new APK over your existing copy. Keep your current HD pack if it already contains the base artwork. The new renderer can use it without another upscale or manual recording.
+
+## What's new in v0.1.2
+
+- **HD mode selection.** All four island backgrounds support HD replacements, including the night transition and GB Tower upgrades. The renderer can load a complete image or assemble it from 300 HD tiles.
+- **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
+- **Texture caching.** The renderer keeps two backgrounds and up to 8 MiB of recolored images in memory. Exact pack entries take priority over generated variants.
+- **Stadium4x Builder V4.** The builder now extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese Pokémon Stadium 2 ROM.
+- **Independent versioning.** Stadion DS v0.1.2 (Android versionCode 2) is based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK now includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
@@ -33,9 +44,9 @@ Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM]
 2. Choose **1** and select the exact ROM you play on Android. Open the generated project in `C:\Stadium4x` or `~/Stadium4x`. Run each non-empty workflow **01–04** in chaiNNer. Keep the output names, transparency and 4× scale.
 3. Choose **3** in the builder and copy the resulting `.sds4` to your device. In the launcher, select the matching ROM first. Open **Tools → Stadion DS → Import .sds4 pack**, select the file, enable HD textures and start the game.
 
-Already have a project? Choose **4** with the original ROM, run only the listed update workflows and rebuild with **3**.
+**Updating an existing project to V4?** Choose **4** with the original ROM, run only the listed update workflows and rebuild with **3**. This adds the new artwork to existing Japanese projects.
 
-The builder was tested with US, German, French, Spanish and Italian ROMs. Japanese extraction is partial and unverified. Unmatched graphics, including some runtime color variants, keep their original resolution. [Optional capture](tools/stadium4x/README.md) can fill gaps. No ROMs or texture packs are bundled. Legacy `.htc` packs are incompatible.
+ROM extraction was tested with US, German, French, Spanish, Italian and Japanese dumps. Some Japanese menus and the final Japanese model bank remain unsupported. Unmatched graphics keep their original resolution. [Optional capture](tools/stadium4x/README.md) can fill gaps. No ROMs or texture packs are bundled. Legacy `.htc` packs are incompatible.
 
 ---
 
