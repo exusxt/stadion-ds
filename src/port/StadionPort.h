@@ -241,6 +241,19 @@ void* Port_FragmentCallable(void* entry);
 void Port_LogAlloc(void* p, int n, void* caller);
 void Port_LogF2L(float mf[4][4], void* m);
 void Port_TraceState(int state);
+// Texture packs (texture_pack.cpp): what the game does to a picture between the ROM and the renderer, so the pack's
+// copy of it is still found. No-ops without a pack.
+// PackTintBegin / End: around recolouring w x h texels in place (func_80018C40, PokeIcon_AdjustImageColors), of 2 or 4
+// bytes each; End gets what Begin returned (0: nothing to do) and the game's own colour function for RGBA8888.
+// PackPaletteBegin / End: the same around recolouring a palette; End once for each CI texture (siz 0 or 1) that may
+// use it. PackJpeg: a JPEG stream and the 16 x 16 RGBA5551 blocks decoded from it (Jpeg_DecodeImage).
+typedef uint32_t (*PortTintFn)(uint32_t rgba, uint32_t variant);
+uint64_t Port_PackTintBegin(const void* texels, int w, int h, int count, int bytes);
+void Port_PackTintEnd(uint64_t original, const void* texels, int w, int h, int bytes, uint32_t variant, PortTintFn tint);
+int Port_PackPaletteBegin(const void* palette, int colors);
+void Port_PackPaletteEnd(const void* indices, int w, int h, int count, int siz, const void* palette, int colors,
+                         uint32_t variant, PortTintFn tint);
+void Port_PackJpeg(const uint8_t* jpeg, const void* blocks, int count);
 void Port_TraceJpeg(const char* what, int a, int b, int c);
 // Camera log (PORT_CAMLOG): the game frame number, and frames since the current move animation started.
 unsigned long long Port_CamlogGameFrameNo(void);

@@ -15,6 +15,7 @@
 // moves the focus, A presses, B goes back) as well as by touch.
 #include "launcher.h"
 #include "launcher_files.h"
+#include "texture_pack.h"
 #include "gb_cart_art.h"
 #include "launcher_reliability.h"
 #include "gb_jp_save.h"
@@ -633,16 +634,17 @@ SDL_Window* MainWindow() {
 
 // The file dialogs' filters (two each: the kind of file, then all files). SDL reads them while a dialog is open, which
 // may be after the call that opened it: they are only written when the next one opens (one dialog at a time, Pick).
-enum class FileKind { Rom, Save, GbRom, GbSave };
+enum class FileKind { Rom, Save, GbRom, GbSave, TexturePack };
 const SDL_DialogFileFilter* FileFilter(FileKind kind) {
-    static std::string sNames[4][2];
-    static SDL_DialogFileFilter sFilters[4][2];
+    static std::string sNames[5][2];
+    static SDL_DialogFileFilter sFilters[5][2];
     static const struct {
         const char *name, *pattern;
-    } kKinds[4] = { { "FILTER_N64_ROM", "z64" },
+    } kKinds[5] = { { "FILTER_N64_ROM", "z64" },
                     { "FILTER_N64_SAVE", "flash;fla;sra;sav;bin" },
                     { "FILTER_GB_ROM", "gb;gbc" },
-                    { "FILTER_GB_SAVE", "sav" } };
+                    { "FILTER_GB_SAVE", "sav" },
+                    { "FILTER_TEXTURE_PACK", "sds4" } };
     const int k = (int)kind;
     sNames[k][0] = Tr(kKinds[k].name);
     sNames[k][1] = Tr("FILTER_ALL");
@@ -1403,6 +1405,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         mChanged = ApplyPick();
+        TexturePackPicked();
         ApplyFirstRunGraphics();
         // the language prompt opens as soon as a valid Stadium ROM is loaded (as in Diaulos), once per ROM path
         if (s.rom != mPromptCheckedRom) {
@@ -2792,6 +2795,51 @@ class LauncherWindow : public Ship::GuiWindow {
         return clicked;
     }
 
+    static std::string TexturePackFile() {
+        return Port::ResolveLauncherPath(CVarGetString("gPort.TexturePack.File", ""),
+                                         fs::u8path(Ship::Context::GetAppDirectoryPath()));
+    }
+
+    // What is in a pack (nullptr: it cannot be read), read again when the file changes
+    const Port::TexturePackInfo* InspectTexturePack(const std::string& file) {
+        std::error_code ec;
+        const auto time = fs::last_write_time(fs::u8path(file), ec);
+        if (file != mTexturePackSeen || time != mTexturePackTime) {
+            mTexturePackSeen = file;
+            mTexturePackTime = time;
+            mTexturePackInfo = {};
+            mTexturePackReadable = Port::ReadTexturePackInfo(file, mTexturePackInfo);
+        }
+        return mTexturePackReadable ? &mTexturePackInfo : nullptr;
+    }
+
+    // A file was picked as the texture pack: used if it is one
+    void TexturePackPicked() {
+        if (mTexturePackPick.empty()) return;
+        const std::string file = std::exchange(mTexturePackPick, "");
+        const auto directory = fs::u8path(Ship::Context::GetAppDirectoryPath());
+        std::string unused = file; // (Android)
+        Port::TexturePackInfo info;
+        if (Port::ReadTexturePackInfo(file, info)) {
+            unused = TexturePackFile();
+            CVarSetString("gPort.TexturePack.File", Port::StoreLauncherPath(file, directory).c_str());
+            CVarSetInteger("gPort.TexturePack.Enabled", 1);
+        } else {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("IMPORT_FILE_FAILED").c_str(),
+                                     Tr("GRAPHICS_TEXTURES_BAD").c_str(), MainWindow());
+        }
+#if defined(__ANDROID__)
+        // a pack is hundreds of megabytes, and what is picked here is the app's own copy (ImportPicked)
+        const fs::path copy = fs::u8path(unused);
+        if (!unused.empty() && unused != TexturePackFile() &&
+            copy.parent_path().parent_path() == fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("imported"))) {
+            std::error_code ec;
+            fs::remove(copy, ec);
+            fs::remove(copy.parent_path(), ec);
+        }
+#endif
+    }
+
     void GraphicsPanel(float x, float y, float w, float h) {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2803,8 +2851,8 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
 
-        const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 37;
-        float ry = y + 58;
+        const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 33;
+        float ry = y + 53;
         const float choiceW = tx - cx - 14;
         auto label = [&](const std::string& name, const std::string& hint) {
             Text(lx, ry + 5, name, gFonts.body, Theme::text, cx - lx - 8);
@@ -2902,6 +2950,25 @@ class LauncherWindow : public Ship::GuiWindow {
             label(Tr("GRAPHICS_SPEED"), Tr("GRAPHICS_SPEED_HINT"));
             int c = onOff("skip", skip);
             if (c >= 0) CVarSetInteger("gPort.FrameSkip", c == 0 ? 1 : 0);
+        }
+        ry += pitch;
+        // HD texture pack (texture_pack.h). Turning it on without a pack asks for one.
+        {
+            const std::string file = TexturePackFile();
+            const Port::TexturePackInfo* pack = file.empty() ? nullptr : InspectTexturePack(file);
+            const bool on = pack != nullptr && CVarGetInteger("gPort.TexturePack.Enabled", 0) != 0;
+            label(Tr("GRAPHICS_TEXTURES"),
+                  file.empty()      ? Tr("GRAPHICS_TEXTURES_HINT")
+                  : pack == nullptr ? Tr("GRAPHICS_TEXTURES_GONE", { FileName(file) })
+                                    : Tr(pack->romVersion == sCheckedRomVersion || s.rom.empty() ? "GRAPHICS_TEXTURES_PACK"
+                                                                                                 : "GRAPHICS_TEXTURES_OTHER",
+                                         { std::to_string(pack->textures), ReleaseLabel((PortRomVersion)pack->romVersion) }));
+            int c = onOff("textures", on);
+            if (c == 0 && pack == nullptr) Pick(&mTexturePackPick, false, FileKind::TexturePack, file);
+            else if (c >= 0) CVarSetInteger("gPort.TexturePack.Enabled", c == 0 ? 1 : 0);
+            if (Button(file.empty() ? Tr("ADD") : Tr("CHANGE"), cx + 2 * 64 + 2 * 4 + 8, ry, 94, 26)) {
+                Pick(&mTexturePackPick, false, FileKind::TexturePack, file);
+            }
         }
 
         // presets: lit when the settings match one (Display is not part of them). Recommended is picked for this
@@ -4219,6 +4286,11 @@ class LauncherWindow : public Ship::GuiWindow {
     std::shared_ptr<Ship::Window> mWindow;
     bool mControls = false; // the controls panel instead of the player cards
     bool mGraphics = false; // the graphics panel instead of the player cards
+    std::string mTexturePackPick; // the file just picked (TexturePackPicked)
+    std::string mTexturePackSeen; // InspectTexturePack: the file it last read, and what it found
+    fs::file_time_type mTexturePackTime{};
+    Port::TexturePackInfo mTexturePackInfo;
+    bool mTexturePackReadable = false;
     Port::GpuFacts mGpu;     // the graphics chip (Recommended)
     bool mGpuKnown = false;
     Port::GraphicsPick mPick;

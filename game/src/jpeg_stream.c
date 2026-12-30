@@ -198,6 +198,7 @@ s32 Jpeg_DecodeImage(uintptr_t addr, s32 arg1, u8* arg2) {
         }
     }
 
+    Port_PackJpeg(arg2, (const void*)(addr - var_s2), var_s2 / 0x200); // PORT: texture packs
     return var_s2;
 }
 

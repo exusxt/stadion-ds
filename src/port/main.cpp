@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "rom_check.h"
 #include "rom_version.h"
+#include "texture_pack.h"
 #include "interp.h"
 #include "pacing.h"
 #include <algorithm>
@@ -532,6 +533,7 @@ static int RunGame(int argc, char** argv) {
             return 1;
         }
     }
+    Port::StartTexturePack();
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
     // the other releases the player provided beside it (restored content: Gallery, Nidoqueen, Jynx)
     Port::LoadRestoredContent();

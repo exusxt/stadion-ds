@@ -97,6 +97,7 @@ FILTER_N64_SAVE,N64 cartridge save,Partida de cartucho de N64,N64カートリッ
 FILTER_N64_SAVE_FLA,N64 save (.fla),Partida de N64 (.fla),N64のセーブ (.fla),Save de N64 (.fla),N64-Speicherstand (.fla),N64 세이브 (.fla),Sauvegarde N64 (.fla),Salvataggio N64 (.fla),
 FILTER_GB_ROM,Game Boy ROM,ROM de Game Boy,ゲームボーイのROM,ROM de Game Boy,Game-Boy-ROM,게임보이 ROM,ROM Game Boy,ROM Game Boy,
 FILTER_GB_SAVE,Game Boy save (.sav),Partida de Game Boy (.sav),ゲームボーイのセーブ (.sav),Save de Game Boy (.sav),Game-Boy-Speicherstand (.sav),게임보이 세이브 (.sav),Sauvegarde Game Boy (.sav),Salvataggio Game Boy (.sav),
+FILTER_TEXTURE_PACK,Stadium4x texture pack (.sds4),Paquete de texturas Stadium4x (.sds4),Stadium4xテクスチャパック (.sds4),Pacote de texturas Stadium4x (.sds4),Stadium4x-Texturpaket (.sds4),Stadium4x 텍스처 팩 (.sds4),Pack de textures Stadium4x (.sds4),Pacchetto di texture Stadium4x (.sds4),
 FILTER_REPORT,Diagnostic report (.txt),Informe de diagnóstico (.txt),レポート (.txt),Relatório de diagnóstico (.txt),Diagnosebericht (.txt),진단 보고서 (.txt),Rapport de diagnostic (.txt),Rapporto di diagnostica (.txt),
 CHECK_ERROR,Error: {0},Error: {0},エラー：{0},Erro: {0},Fehler: {0},오류: {0},Erreur : {0},Errore: {0},
 CHECK_NOTICE,Notice: {0},Aviso: {0},お知らせ：{0},Aviso: {0},Hinweis: {0},알림: {0},Remarque : {0},Avviso: {0},
@@ -350,6 +351,44 @@ Spiel zu verlangsamen.","게임이 느려지는 대신
 일부 프레임을 생략합니다.","Saute des images plutôt que
 de ralentir le jeu.","Salta fotogrammi invece di
 rallentare il gioco.",
+GRAPHICS_TEXTURES,HD textures,Texturas HD,HDテクスチャ,Texturas HD,HD-Texturen,HD 텍스처,Textures HD,Texture HD,
+GRAPHICS_TEXTURES_HINT,"A Stadium4x pack (.sds4) that you
+built from your ROM.","Un paquete Stadium4x (.sds4)
+creado a partir de tu ROM.","自分のROMから作成した
+Stadium4xパック（.sds4）です。","Um pacote Stadium4x (.sds4)
+criado a partir da sua ROM.","Ein Stadium4x-Paket (.sds4),
+aus deiner ROM erstellt.","직접 가진 ROM으로 만든
+Stadium4x 팩(.sds4)입니다.","Un pack Stadium4x (.sds4)
+créé à partir de votre ROM.","Un pacchetto Stadium4x (.sds4)
+creato dalla tua ROM.",
+GRAPHICS_TEXTURES_PACK,"{0} textures.
+Read when the game starts.","{0} texturas.
+Se cargan al iniciar el juego.","テクスチャ{0}枚。
+ゲーム開始時に読み込みます。","{0} texturas.
+Carregadas ao iniciar o jogo.","{0} Texturen.
+Werden beim Spielstart geladen.","텍스처 {0}개.
+게임을 시작할 때 읽습니다.","{0} textures.
+Lues au lancement du jeu.","{0} texture.
+Lette all'avvio del gioco.",{0}: how many
+GRAPHICS_TEXTURES_OTHER,"{0} textures, built from another
+ROM ({1}): some will not match.","{0} texturas, creadas con otra ROM
+({1}): algunas no coincidirán.","テクスチャ{0}枚。別のROM（{1}）用の
+ため、一部は使われません。","{0} texturas, criadas com outra ROM
+({1}): algumas não vão coincidir.","{0} Texturen, aus einer anderen ROM
+({1}): Einige passen nicht.","텍스처 {0}개. 다른 ROM({1})으로
+만들어 일부는 맞지 않습니다.","{0} textures, créées avec une autre
+ROM ({1}) : certaines manqueront.","{0} texture, create da un'altra ROM
+({1}): alcune non corrisponderanno.",{0}: how many; {1}: the ROM's release
+GRAPHICS_TEXTURES_GONE,"Cannot read {0}.
+The game's own textures are used.","No se puede leer {0}.
+Se usan las texturas del juego.","{0}を読み込めません。
+ゲーム本来のテクスチャを使います。","Não foi possível ler {0}.
+As texturas do jogo são usadas.","{0} ist nicht lesbar.
+Die Texturen des Spiels werden benutzt.","{0}을(를) 읽을 수 없습니다.
+게임의 원래 텍스처를 사용합니다.","Impossible de lire {0}.
+Les textures du jeu sont utilisées.","Impossibile leggere {0}.
+Si usano le texture del gioco.",{0}: the file
+GRAPHICS_TEXTURES_BAD,This is not a complete Stadium4x texture pack (.sds4). Older .htc packs cannot be used.,Este archivo no es un paquete de texturas Stadium4x (.sds4) completo. Los paquetes .htc antiguos no se pueden usar.,完全なStadium4xテクスチャパック（.sds4）ではありません。以前の.htc形式のパックは使えません。,Este arquivo não é um pacote de texturas Stadium4x (.sds4) completo. Os pacotes .htc antigos não podem ser usados.,Das ist kein vollständiges Stadium4x-Texturpaket (.sds4). Ältere .htc-Pakete können nicht benutzt werden.,완전한 Stadium4x 텍스처 팩(.sds4)이 아닙니다. 예전 .htc 팩은 사용할 수 없습니다.,Ce fichier n'est pas un pack de textures Stadium4x (.sds4) complet. Les anciens packs .htc ne sont pas utilisables.,Questo file non è un pacchetto di texture Stadium4x (.sds4) completo. I vecchi pacchetti .htc non si possono usare.,
 GRAPHICS_PRESET,Preset:,Ajuste:,設定例：,Padrão:,Vorgabe:,프리셋:,Profil :,Profilo:,
 GRAPHICS_RECOMMENDED,Recommended,Recomendado,おすすめ,Recomendado,Empfohlen,추천,Recommandé,Consigliato,
 GRAPHICS_LOW_POWER,Low-power,Bajo consumo,低負荷,Econômico,Sparsam,저사양,Économe,Leggero,

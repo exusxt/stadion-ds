@@ -27,6 +27,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Widescreen support.
 - High internal resolutions, up to 2160p or your window's full size.
 - Anti-aliasing.
+- HD texture packs built from your own ROM with [Stadium4x](docs/USAGE.md#hd-texture-packs).
 - Frame interpolation for smooth motion.
 - DirectX 11, OpenGL, Metal and Vulkan renderers.
 - A launcher that checks your ROM and save files, imports existing N64 saves and backs them up automatically.

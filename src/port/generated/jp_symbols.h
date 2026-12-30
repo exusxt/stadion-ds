@@ -2560,6 +2560,7 @@
 #define ClefairyGame_WaitRoundStart ClefairyGame_WaitRoundStart_cp2j
 #define Color_AdjustRGB5551 Color_AdjustRGB5551_cp2j
 #define Color_AdjustRGBA8 Color_AdjustRGBA8_cp2j
+#define Color_AdjustRGBA8Raw Color_AdjustRGBA8Raw_cp2j
 #define Color_HSVInterpolate Color_HSVInterpolate_cp2j
 #define Color_HSVToRGB Color_HSVToRGB_cp2j
 #define Color_HSVToRGB5551 Color_HSVToRGB5551_cp2j
