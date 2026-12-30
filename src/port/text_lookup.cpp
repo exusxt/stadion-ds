@@ -386,6 +386,121 @@ void ReadFonts() {
     }
 }
 
+// A Latin letter of Unifont's for the small font sets (10 and 12 pixels tall), the ROM font's size and 7 pixels apart as
+// its letters are: its six columns in five pixels (the library keeps the letter's shape, so they get four, and a W reads
+// as an H). Its dark edge is on the right, above and below only: on the left it would cover the letter before, which
+// many screens set closer still. false: not a letter of eight columns.
+bool SmallLetter(uint32_t cp, int height, hu_glyph* out) {
+    constexpr int kSource = 18, kInk = 2; // the bitmap with a clear row and column all round; the first stroke's pixel
+    hu_glyph bits{};
+    if (!hu_unifont_glyph(gUnifont, cp, kSource, HU_GLYPH_PLAIN, &bits)) {
+        return false;
+    }
+    if (bits.draw_width != 10) {
+        hu_glyph_free(&bits);
+        return false;
+    }
+    constexpr double kAcross = 6.0 / 5.0;
+    const int tall = (height * 9 + 4) / 8;
+    const double down = (double)kSource / tall;
+    const int width = 9;
+    std::vector<int> ink((size_t)(width * height));
+    for (int y = 0; y < height; y++) {
+        const double y0 = (y + (tall - height + 1) / 2) * down, y1 = y0 + down;
+        for (int x = 0; x < width; x++) {
+            const double x0 = 2 + (x - kInk) * kAcross, x1 = x0 + kAcross;
+            double covered = 0;
+            for (int sy = std::max(0, (int)y0); sy < kSource && sy < y1; sy++) {
+                for (int sx = std::max(0, (int)std::floor(x0)); sx < bits.draw_width && sx < x1; sx++) {
+                    if ((bits.tex[sy * bits.tex_width + sx] & 0xF) != 0) {
+                        covered += (std::min(y1, sy + 1.0) - std::max(y0, (double)sy)) *
+                                   (std::min(x1, sx + 1.0) - std::max(x0, (double)sx));
+                    }
+                }
+            }
+            // (thin strokes made up for, as the library's small text)
+            ink[y * width + x] = std::min(15, (int)std::lround(covered / (kAcross * down) * 1.6 * 15));
+        }
+    }
+    hu_glyph_free(&bits);
+    out->height = height;
+    out->draw_width = width;
+    out->tex_width = 16;
+    out->advance = 7;
+    out->tex = (unsigned char*)calloc((size_t)(out->tex_width * height), 1); // (hu_glyph_free frees it)
+    if (out->tex == nullptr) {
+        return false;
+    }
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            const int a = ink[y * width + x];
+            int under = a;
+            for (int sy = std::max(0, y - 1); sy <= std::min(height - 1, y + 1); sy++) {
+                for (int sx = std::max(0, x - 1); sx <= x; sx++) {
+                    if (ink[sy * width + sx] >= 3) under = 15;
+                }
+            }
+            out->tex[y * out->tex_width + x] = under == 0 ? 0 : (unsigned char)((a * 15 / under) << 4 | under);
+        }
+    }
+    return true;
+}
+
+// A wide character's glyph, built on first use; nullptr when no font has it.
+const hu_glyph* Glyph(uint32_t wide_index, int height, hu_glyph_style style) {
+    if (wide_index >= gWide.size() || height < 1 || height > HU_GLYPH_MAX_HEIGHT) {
+        return nullptr;
+    }
+    ReadFonts();
+    // beside the Japanese ROM's own bold, round kana Pop's kanji look alike; Unifont's thin strokes do not
+    const bool pop =
+        CVarGetInteger("gPort.TextFont", Port::LoadedRomVersion() == PORT_ROM_JP ? 1 : 0) == 1 && gPop != nullptr;
+    // Unifont's 16 rows and its outline are squeezed into `height`. Latin letters lose strokes to that (an M reads as
+    // an N in the 16-pixel set), so where whole texts are in it, its rows alone fill the height, as large as the ROM
+    // font's letters: built 18/16 as tall, and the outline's rows cut off.
+    const bool full = Port::TextInPortFont();
+    const int tall = std::min((height * 9 + 4) / 8, HU_GLYPH_MAX_HEIGHT);
+    const uint64_t key = ((uint64_t)wide_index << 16) | ((uint64_t)height << 4) | ((uint64_t)style << 2) |
+                         (full ? 2 : 0) | (pop ? 1 : 0);
+    auto it = gGlyphs.find(key);
+    if (it == gGlyphs.end()) {
+        const uint32_t cp = gWide[wide_index];
+        std::unique_ptr<hu_glyph, void (*)(hu_glyph*)> g(new hu_glyph{}, [](hu_glyph* x) {
+            hu_glyph_free(x);
+            delete x;
+        });
+        int ok = 0;
+        if (pop && hu_pop_has(gPop, cp)) {
+            ok = hu_pop_glyph(gPop, cp, height, style, g.get());
+        }
+        if (!ok && gUnifont != nullptr && full && style == HU_GLYPH_EDGED) {
+            ok = SmallLetter(cp, height, g.get());
+        }
+        if (!ok && gUnifont != nullptr) {
+            ok = hu_unifont_glyph(gUnifont, cp, full ? tall : height, style, g.get());
+            if (ok && full) {
+                memmove(g->tex, g->tex + g->tex_width * ((tall - height + 1) / 2), (size_t)g->tex_width * height);
+                g->height = height;
+            }
+        }
+        if (!ok && gPop != nullptr && hu_pop_has(gPop, cp)) {
+            ok = hu_pop_glyph(gPop, cp, height, style, g.get());
+        }
+        if (ok && full && height >= HU_GLYPH_OUTLINE_MIN_HEIGHT && g->draw_width < height) { // (not a square character)
+            // as close as the next letter's outline leaves this one's last stroke alone: lines stay near the ROM font's
+            // widths. (The game moves back by 2 pixels after each letter.)
+            g->advance = height / 2 + (height <= 24 ? 1 : 0);
+        } else if (ok && full && height < HU_GLYPH_OUTLINE_MIN_HEIGHT) { // (Pop's small letters touch at their own widths)
+            g->advance = std::max(g->advance, 7);
+        }
+        if (!ok) {
+            g.reset();
+        }
+        it = gGlyphs.emplace(key, std::move(g)).first;
+    }
+    return it->second.get();
+}
+
 std::string Upper(const std::string& s) {
     // ASCII and Latin-1 letters (the options screen's values are capitals, like the ROM's)
     std::string out;
@@ -456,6 +571,10 @@ std::string TextTargetLanguage() {
     return lang;
 }
 
+bool TextInPortFont() {
+    return Port::LoadedRomVersion() != PORT_ROM_JP && Chosen() == "pt";
+}
+
 std::string NameCharacters(const std::string& lang) {
     ReadTable();
     std::string all;
@@ -505,51 +624,62 @@ uint32_t Port_TextWideCodePoint(uint32_t wide_index) {
     return wide_index < gWide.size() ? gWide[wide_index] : 0;
 }
 
+int Port_TextFontCode(int code) {
+    // the ROM font draws pictures at '#' (a down arrow), ¥ (the Pokémon dollar), 1/4 (PK) and 1/2 (MN)
+    if (code == '#' || code == 0xA5 || code == 0xBC || code == 0xBD || !Port::TextInPortFont()) {
+        return -1;
+    }
+    return WideCode(code == 0xBE ? 0x2640 : code == 0xA9 ? 0x2642 : (uint32_t)code); // (the font's ♀ and ♂)
+}
+
 int Port_TextGlyph(uint32_t wide_index, int height, PortTextGlyph* out) {
-    if (wide_index >= gWide.size() || height < 1 || height > HU_GLYPH_MAX_HEIGHT || out == nullptr) {
+    // small text edged (a 1 px dark edge, as Diaulos), which keeps dense kanji readable where bold fills them in
+    // (beside the Japanese ROM's own small kana, which have no edge, plain as they are)
+    const hu_glyph* g = out == nullptr ? nullptr
+                                       : Glyph(wide_index, height,
+                                               hu_glyph_style_for(height, Port::LoadedRomVersion() == PORT_ROM_JP
+                                                                              ? HU_GLYPH_PLAIN
+                                                                              : HU_GLYPH_EDGED));
+    if (g == nullptr) {
         return 0;
     }
-    ReadFonts();
-    // beside the Japanese ROM's own bold, round kana Pop's kanji look alike; Unifont's thin strokes do not
-    const bool pop =
-        CVarGetInteger("gPort.TextFont", Port::LoadedRomVersion() == PORT_ROM_JP ? 1 : 0) == 1 && gPop != nullptr;
-    const uint64_t key = ((uint64_t)wide_index << 16) | ((uint64_t)height << 1) | (pop ? 1 : 0);
-    auto it = gGlyphs.find(key);
-    if (it == gGlyphs.end()) {
-        const uint32_t cp = gWide[wide_index];
-        // small text edged (a 1 px dark edge, as Diaulos), which keeps dense kanji readable where bold fills them in
-        // (beside the Japanese ROM's own small kana, which have no edge, plain as they are)
-        const hu_glyph_style style = hu_glyph_style_for(
-            height, Port::LoadedRomVersion() == PORT_ROM_JP ? HU_GLYPH_PLAIN : HU_GLYPH_EDGED);
-        std::unique_ptr<hu_glyph, void (*)(hu_glyph*)> g(new hu_glyph{}, [](hu_glyph* x) {
-            hu_glyph_free(x);
-            delete x;
-        });
-        int ok = 0;
-        if (pop && hu_pop_has(gPop, cp)) {
-            ok = hu_pop_glyph(gPop, cp, height, style, g.get());
-        }
-        if (!ok && gUnifont != nullptr) {
-            ok = hu_unifont_glyph(gUnifont, cp, height, style, g.get());
-        }
-        if (!ok && gPop != nullptr && hu_pop_has(gPop, cp)) {
-            ok = hu_pop_glyph(gPop, cp, height, style, g.get());
-        }
-        if (!ok) {
-            g.reset();
-        }
-        it = gGlyphs.emplace(key, std::move(g)).first;
-    }
-    if (!it->second) {
-        return 0;
-    }
-    const hu_glyph& g = *it->second;
-    out->tex = g.tex;
-    out->tex_width = g.tex_width;
-    out->draw_width = g.draw_width;
-    out->advance = g.advance;
-    out->height = g.height;
+    out->tex = g->tex;
+    out->tex_width = g->tex_width;
+    out->draw_width = g->draw_width;
+    out->advance = g->advance;
+    out->height = g->height;
     return 1;
+}
+
+const uint8_t* Port_TextGlyphCell(uint32_t wide_index) {
+    constexpr int kSize = 16;
+    static std::unordered_map<uint32_t, std::vector<uint8_t>> sCells;
+    auto it = sCells.find(wide_index);
+    if (it == sCells.end()) {
+        std::vector<uint8_t> cell;
+        const hu_glyph* g = Glyph(wide_index, kSize, HU_GLYPH_BOLD);
+        if (g != nullptr && g->draw_width > 14) { // (the cells overlap a little)
+            g = Glyph(wide_index, 14, HU_GLYPH_PLAIN);
+        }
+        if (g != nullptr) {
+            const int left = (kSize - g->draw_width) / 2, top = (kSize - g->height) / 2;
+            const auto alpha = [&](int x, int y) {
+                x -= left;
+                y -= top;
+                return x >= 0 && y >= 0 && x < g->draw_width && y < g->height ? g->tex[y * g->tex_width + x] & 0xF : 0;
+            };
+            cell.resize(kSize * kSize);
+            for (int y = 0; y < kSize; y++) {
+                for (int x = 0; x < kSize; x++) { // engraved, as the ROM's: dark, with light on the lower right
+                    const int dark = alpha(x, y), light = alpha(x - 1, y - 1) * 2 / 3;
+                    const int both = std::max(dark, light);
+                    cell[y * kSize + x] = both == 0 ? 0 : (uint8_t)(((both - dark) * 15 / both) << 4 | both);
+                }
+            }
+        }
+        it = sCells.emplace(wide_index, std::move(cell)).first;
+    }
+    return it->second.empty() ? nullptr : it->second.data();
 }
 
 const char* Port_TextLanguageLabel(void) {

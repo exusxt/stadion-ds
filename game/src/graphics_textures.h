@@ -63,6 +63,7 @@ s16 Font_DrawChar(s16 arg0, s16 arg1, s16 arg2);
 // byte (1-0xFF) or FONT_WIDE_CODE | a wide character's index (0 at the end), drawn and measured like the ROM font's.
 #define FONT_WIDE_CODE 0x10000
 s32 Font_NextCode(const u8** text);
+s32 Font_PortCode(s32 chr);
 s16 Font_DrawCode(s16 x, s16 y, s32 code);
 s32 Font_CodeAdvance(FontSet* font_set, s32 set_index, s32 code);
 char* String_CopyBytesAndAdvance(char* buffer, const char* data, size_t size);
