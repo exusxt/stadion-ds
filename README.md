@@ -6,6 +6,9 @@
 
 Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion) for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
 
+> [!IMPORTANT]
+> **Playing on a single screen?** We recommend [the original Stadion project](https://github.com/team-hippodrome/stadion). Stadion DS is designed for dual-screen handhelds such as the AYN Thor.
+
 [![Stadion DS gameplay on the AYN Thor showing both screens](https://i.ytimg.com/vi/eVmzkqltE8s/hqdefault.jpg)](https://youtu.be/eVmzkqltE8s)
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
