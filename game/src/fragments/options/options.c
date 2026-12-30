@@ -23,19 +23,27 @@ static char** sOptionsText;
 #endif
 static s16 sSelectedOption;
 static u16 sPendingSoundSettings;
-// PORT: the text-language row (src/port/text_lookup.cpp) and the subtitles row (src/port/announcer.cpp) between VOICE
-// and DELETE SAVED DATA, so the rows are SOUND, VOICE, LANGUAGE, SUBTITLES, DELETE SAVED DATA, QUIT; the choices apply
-// on QUIT like the sound settings.
+// PORT: the text-language and move names rows (src/port/text_lookup.cpp) and the subtitles row (src/port/announcer.cpp)
+// between VOICE and DELETE SAVED DATA, so the rows are SOUND, VOICE, LANGUAGE, MOVE NAMES (only while the language is
+// Portuguese), SUBTITLES, DELETE SAVED DATA, QUIT; the choices apply on QUIT like the sound settings.
 #define OPTIONS_ROW_LANGUAGE 2
-#define OPTIONS_ROW_SUBTITLES 3
-#define OPTIONS_ROW_DELETE 4
-#define OPTIONS_ROW_QUIT 5
-#define OPTIONS_ROW_COUNT 6
+#define OPTIONS_ROW_MOVE_NAMES 3
+#define OPTIONS_ROW_SUBTITLES 4
+#define OPTIONS_ROW_DELETE 5
+#define OPTIONS_ROW_QUIT 6
+#define OPTIONS_ROW_COUNT 7
 static s32 sPendingTextLanguage;
+static s32 sPendingEnglishMoves;
 static s32 sPendingSubtitles;
 
-// PORT: two rows taller for the text-language and subtitles rows (was * 22)
-#define OPTIONS_MAIN_PANEL_HEIGHT(step) (((step)*30) + 10)
+// PORT: how much further down the rows after LANGUAGE are, for the move names row
+#define OPTIONS_MOVE_NAMES_HEIGHT (Port_MoveNamesOptionShown(sPendingTextLanguage) ? 32 : 0)
+// PORT: a row's place below the first
+#define OPTIONS_ROW_Y(row) \
+    (((row) > OPTIONS_ROW_MOVE_NAMES) ? ((((row)-1) * 32) + OPTIONS_MOVE_NAMES_HEIGHT) : ((row)*32))
+
+// PORT: two rows taller for the text-language and subtitles rows (was * 22), three with the move names row
+#define OPTIONS_MAIN_PANEL_HEIGHT(step) (((step) * (30 + (OPTIONS_MOVE_NAMES_HEIGHT / 8))) + 10)
 #define OPTIONS_ERASE_PROMPT_HEIGHT(step) (((step)*17) + 2)
 #define OPTIONS_ERASE_COMPLETE_HEIGHT(step) ((step)*9)
 
@@ -103,21 +111,40 @@ void Options_DrawValueCapsule(s16 x, s16 y) {
     Gfx_DrawTexturedRectClipped(x + 0x10, y, 88, 28, 0, 0, 0, 0x400, 0);
 }
 
-/* PORT: the text-language and subtitles rows of the panel at y. */
-static void Options_DrawPortRows(s16 y) {
-    // a long value in a smaller size, so it stays inside its capsule
+/* PORT: a port row's value, centred in its capsule: a long one in a smaller size, so it stays inside. */
+static void Options_DrawPortValue(s16 y, const char* text) {
     static const s32 kSizes[] = { 0x10, 8, 4 };
     static const s32 kRaise[] = { 0, 2, 4 };
-    const char* text;
     s32 size = 0;
 
+    while (size < 2 && Font_MeasureTextExtent(kSizes[size], OPTIONS_LETTER_SPACING, "%s", text) > 128) {
+        size++;
+    }
+    Font_SetActive(kSizes[size], OPTIONS_LETTER_SPACING);
+    Font_Printf(420 - (Font_MeasureTextExtent(kSizes[size], OPTIONS_LETTER_SPACING, "%s", text) / 2), y + kRaise[size],
+                "%s", text);
+    Font_SetActive(0x10, OPTIONS_LETTER_SPACING);
+}
+
+/* PORT: the text-language, move names and subtitles rows of the panel at y. */
+static void Options_DrawPortRows(s16 y) {
+    const char* text;
+
+    y += 49;
     Gfx_SetEnvColor(0xFF, 0xFF, (sSelectedOption == OPTIONS_ROW_LANGUAGE) ? 0 : 0xFF, 0xFF);
-    Font_Printf(187, y + 113, "%s", Port_TextLanguageLabel());
+    Font_Printf(187, y + OPTIONS_ROW_Y(OPTIONS_ROW_LANGUAGE), "%s", Port_TextLanguageLabel());
     text = Port_TextLanguageName(sPendingTextLanguage);
-    Font_Printf(420 - (Font_MeasureTextExtent(0x10, OPTIONS_LETTER_SPACING, "%s", text) / 2), y + 113, "%s", text);
+    Font_Printf(420 - (Font_MeasureTextExtent(0x10, OPTIONS_LETTER_SPACING, "%s", text) / 2),
+                y + OPTIONS_ROW_Y(OPTIONS_ROW_LANGUAGE), "%s", text);
+
+    if (Port_MoveNamesOptionShown(sPendingTextLanguage)) {
+        Gfx_SetEnvColor(0xFF, 0xFF, (sSelectedOption == OPTIONS_ROW_MOVE_NAMES) ? 0 : 0xFF, 0xFF);
+        Font_Printf(187, y + 96, "%s", Port_MoveNamesOptionLabel());
+        Options_DrawPortValue(y + 96, Port_MoveNamesOptionValue(sPendingEnglishMoves));
+    }
 
     Gfx_SetEnvColor(0xFF, 0xFF, (sSelectedOption == OPTIONS_ROW_SUBTITLES) ? 0 : 0xFF, 0xFF);
-    Font_Printf(187, y + 145, "%s", Port_SubtitlesOptionLabel());
+    Font_Printf(187, y + OPTIONS_ROW_Y(OPTIONS_ROW_SUBTITLES), "%s", Port_SubtitlesOptionLabel());
     // off and on are the game's own words (the VOICE row's), "non-native only" the port's
     if (sPendingSubtitles == PORT_SUBTITLES_NON_NATIVE) {
         text = Port_SubtitlesOptionValue(sPendingSubtitles);
@@ -125,13 +152,7 @@ static void Options_DrawPortRows(s16 y) {
         text = JP_INTL(sAnnouncerNames[sPendingSubtitles == PORT_SUBTITLES_OFF],
                        Text_GetString(NULL, 0, sOptionsText, (sPendingSubtitles == PORT_SUBTITLES_OFF) ? 3 : 2));
     }
-    while (size < 2 && Font_MeasureTextExtent(kSizes[size], OPTIONS_LETTER_SPACING, "%s", text) > 128) {
-        size++;
-    }
-    Font_SetActive(kSizes[size], OPTIONS_LETTER_SPACING);
-    Font_Printf(420 - (Font_MeasureTextExtent(kSizes[size], OPTIONS_LETTER_SPACING, "%s", text) / 2),
-                y + 145 + kRaise[size], "%s", text);
-    Font_SetActive(0x10, OPTIONS_LETTER_SPACING);
+    Options_DrawPortValue(y + OPTIONS_ROW_Y(OPTIONS_ROW_SUBTITLES), text);
 }
 
 /* Draws the expanding options panel, showing its rows and optional cursor when fully open. */
@@ -153,10 +174,10 @@ void Options_DrawMainPanel(s16 opening_progress, s32 show_cursor) {
 #endif
 
             Options_DrawFilledPanel(144, y + 7, 352, 0x20, 0x3C, 0x3C, 0xA0, 0xFF); // #3C3CA0
-            Options_DrawFilledPanel(144, y + 39, 352, 204, 0x1E, 0x1E, 0x64, 0xFF); // #1E1E64 (PORT: was 140)
+            Options_DrawFilledPanel(144, y + 39, 352, 204 + OPTIONS_MOVE_NAMES_HEIGHT, 0x1E, 0x1E, 0x64, 0xFF); // #1E1E64 (PORT: was 140)
 
             if (show_cursor != 0) {
-                Ui_DrawAnimatedTextureMarker(149, y + (sSelectedOption * 32) + 49);
+                Ui_DrawAnimatedTextureMarker(149, y + OPTIONS_ROW_Y(sSelectedOption) + 49);
             }
 
             gSPDisplayList(gDisplayListHead++, gUiEnvTintTextureDL);
@@ -165,6 +186,9 @@ void Options_DrawMainPanel(s16 opening_progress, s32 show_cursor) {
             Options_DrawValueCapsule(360, y + 80);
             Options_DrawValueCapsule(360, y + 112);
             Options_DrawValueCapsule(360, y + 144);
+            if (OPTIONS_MOVE_NAMES_HEIGHT != 0) {
+                Options_DrawValueCapsule(360, y + 176);
+            }
 
             gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
 
@@ -188,11 +212,11 @@ void Options_DrawMainPanel(s16 opening_progress, s32 show_cursor) {
 
             Gfx_SetEnvColor(0xFF, 0xFF, (sSelectedOption == OPTIONS_ROW_DELETE) ? 0 : 0xFF, 0xFF);
             // "Clear save data" (PORT: two rows lower, as "Exit")
-            Font_Printf(187, y + 177, "セーブデータをクリア");
+            Font_Printf(187, y + 49 + OPTIONS_ROW_Y(OPTIONS_ROW_DELETE), "セーブデータをクリア");
 
             Gfx_SetEnvColor(0xFF, 0xFF, (sSelectedOption == OPTIONS_ROW_QUIT) ? 0 : 0xFF, 0xFF);
             // "Exit"
-            Font_Printf(187, y + 209, "おわり");
+            Font_Printf(187, y + 49 + OPTIONS_ROW_Y(OPTIONS_ROW_QUIT), "おわり");
 #else
             Font_BeginTranslucentTextRendering();
             Font_SetActive(0x10, 0);
@@ -230,7 +254,7 @@ void Options_DrawMainPanel(s16 opening_progress, s32 show_cursor) {
             }
 
             Gfx_SetEnvColor(0xFF, 0xFF, text_blue, 0xFF);
-            Font_Printf(187, y + 177, Text_GetString(NULL, 0, sOptionsText, 7));
+            Font_Printf(187, y + 49 + OPTIONS_ROW_Y(OPTIONS_ROW_DELETE), Text_GetString(NULL, 0, sOptionsText, 7));
 
             if (sSelectedOption == OPTIONS_ROW_QUIT) {
                 text_blue = 0;
@@ -239,7 +263,7 @@ void Options_DrawMainPanel(s16 opening_progress, s32 show_cursor) {
             }
 
             Gfx_SetEnvColor(0xFF, 0xFF, text_blue, 0xFF);
-            Font_Printf(187, y + 209, Text_GetString(NULL, 0, sOptionsText, 8));
+            Font_Printf(187, y + 49 + OPTIONS_ROW_Y(OPTIONS_ROW_QUIT), Text_GetString(NULL, 0, sOptionsText, 8));
 #endif
             Font_EndTexturedTextRendering();
         }
@@ -487,6 +511,11 @@ s16 Options_HandleSelection(void) {
             sPendingTextLanguage = (sPendingTextLanguage + 1) % Port_TextLanguageCount();
             break;
 
+        case OPTIONS_ROW_MOVE_NAMES:
+            Audio_PlaySoundEffectById(SFX_MENU_CONFIRM);
+            sPendingEnglishMoves ^= 0x1;
+            break;
+
         case OPTIONS_ROW_SUBTITLES:
             Audio_PlaySoundEffectById(SFX_MENU_CONFIRM);
             sPendingSubtitles = (sPendingSubtitles + 1) % 3;
@@ -506,6 +535,9 @@ s16 Options_HandleSelection(void) {
             if (sPendingTextLanguage != Port_TextLanguageChoice()) {
                 Port_TextLanguageSet(sPendingTextLanguage);
             }
+            if (sPendingEnglishMoves != Port_MoveNamesEnglish()) {
+                Port_MoveNamesSetEnglish(sPendingEnglishMoves);
+            }
             if (sPendingSubtitles != Port_SubtitlesSetting()) {
                 Port_SubtitlesSetSetting(sPendingSubtitles);
             }
@@ -514,6 +546,13 @@ s16 Options_HandleSelection(void) {
     }
 
     return should_exit;
+}
+
+/* PORT: steps the cursor on by `step` rows, and past the move names row when it is not shown. */
+static void Options_MoveCursor(s32 step) {
+    do {
+        sSelectedOption = (sSelectedOption + step) % OPTIONS_ROW_COUNT;
+    } while ((sSelectedOption == OPTIONS_ROW_MOVE_NAMES) && !Port_MoveNamesOptionShown(sPendingTextLanguage));
 }
 
 /* Runs the menu's fades, panel animation, navigation, and apply/cancel input. */
@@ -535,10 +574,10 @@ void Options_RunMenu(void) {
     while (exit_reason == 0) {
         Controller_PollInputs();
         if (BTN_IS_PRESSED(gPlayer1Controller, BTN_DUP)) {
-            sSelectedOption = (sSelectedOption + OPTIONS_ROW_COUNT - 1) % OPTIONS_ROW_COUNT;
+            Options_MoveCursor(OPTIONS_ROW_COUNT - 1);
             Audio_PlaySoundEffectById(SFX_MENU_SCROLL);
         } else if (BTN_IS_PRESSED(gPlayer1Controller, BTN_DDOWN)) {
-            sSelectedOption = (sSelectedOption + 1) % OPTIONS_ROW_COUNT;
+            Options_MoveCursor(1);
             Audio_PlaySoundEffectById(SFX_MENU_SCROLL);
         } else if ((sSelectedOption == OPTIONS_ROW_LANGUAGE) &&
                    (BTN_IS_PRESSED(gPlayer1Controller, BTN_DLEFT) || BTN_IS_PRESSED(gPlayer1Controller, BTN_DRIGHT))) {
@@ -547,6 +586,11 @@ void Options_RunMenu(void) {
 
             sPendingTextLanguage = (sPendingTextLanguage + (BTN_IS_PRESSED(gPlayer1Controller, BTN_DLEFT) ? count - 1 : 1)) %
                                    count;
+            Audio_PlaySoundEffectById(SFX_MENU_SCROLL);
+        } else if ((sSelectedOption == OPTIONS_ROW_MOVE_NAMES) &&
+                   (BTN_IS_PRESSED(gPlayer1Controller, BTN_DLEFT) || BTN_IS_PRESSED(gPlayer1Controller, BTN_DRIGHT))) {
+            // PORT: Portuguese or English
+            sPendingEnglishMoves ^= 0x1;
             Audio_PlaySoundEffectById(SFX_MENU_SCROLL);
         } else if ((sSelectedOption == OPTIONS_ROW_SUBTITLES) &&
                    (BTN_IS_PRESSED(gPlayer1Controller, BTN_DLEFT) || BTN_IS_PRESSED(gPlayer1Controller, BTN_DRIGHT))) {
@@ -597,6 +641,7 @@ s32 Options_Main(UNUSED s32 arg0, UNUSED s32 arg1) {
     Save_EnsureAllBanksLoaded();
     Save_GetOptionsField02(&sPendingSoundSettings);
     sPendingTextLanguage = Port_TextLanguageChoice();
+    sPendingEnglishMoves = Port_MoveNamesEnglish();
     sPendingSubtitles = Port_SubtitlesSetting();
     sSelectedOption = 0;
     StageContext_Activate(stage);

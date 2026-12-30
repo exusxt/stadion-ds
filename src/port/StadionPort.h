@@ -398,6 +398,14 @@ int Port_TextLanguageCount(void);
 const char* Port_TextLanguageName(int choice);
 int Port_TextLanguageChoice(void);
 void Port_TextLanguageSet(int choice);
+// The options screen's move names row, shown while the language chosen there (Port_TextLanguageName's choice) is
+// Portuguese only: whether its text keeps the moves' English names (gPort.EnglishMoveNames). There is no official
+// Portuguese translation, and some players prefer the names they know.
+int Port_MoveNamesOptionShown(int language);
+int Port_MoveNamesEnglish(void);
+void Port_MoveNamesSetEnglish(int english);
+const char* Port_MoveNamesOptionLabel(void);
+const char* Port_MoveNamesOptionValue(int english);
 // The port's own string `id` (translation/port.csv) in the chosen text language, or the ROM's language when none is
 // chosen, in the game's encoding (as Port_TextLookup's); English when that cell is empty, `id` when there is none.
 const char* Port_TextPortString(const char* id);

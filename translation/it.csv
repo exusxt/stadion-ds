@@ -7990,7 +7990,7 @@ T20_029,5929cadb5107526fc984e27b98fea6d7,0077114F,Level of opposing Pokémon,Niv
 T20_030,3c1470a008e66593be62c8ff439a1c49,0077116D,One to four players can take part,Pueden participar de uno a cuatro jugadores,1～4人で遊べる,Podem participar de um a quatro jogadores,Ein bis vier Spieler können teilnehmen,1~4명이 참가할 수 있다,De un à quatre joueurs peuvent participer,
 T20_031,36c33e693dc7b0740fdb975d7240b0d5,0077119C,Set the number of Pokémon you want,Indica el número de Pokémon deseado,使うポケモンの数を決める,Indique o número de Pokémon desejado,Gib die gewünschte Pokémon-Zahl an,원하는 포켓몬 수를 정하자,Indique le nombre de Pokémon voulu,
 T20_032,68425223ef5e6ac5fbaa0fbec3a55467,007711C3,MEWTWO is the sole opponent,El único rival es MEWTWO,相手はミュウツーだけ,O único adversário é MEWTWO,Der einzige Gegner: MEWTU,상대는 뮤츠뿐,Le seul adversaire est MEWTWO,
-T20_033,e0c71d2e86040f8f4a6774f2a6d65fac,007711DF,Your last Pokémon can't use SELF-DESTRUCT,El último Pokémon no puede usar AUTODESTRUCCIÓN,最後の1匹はじばくを使えない,O último Pokémon não pode usar AUTODESTRUIÇÃO,Letztes Pokémon darf nicht FINALE nutzen,마지막 포켓몬은 자폭을 쓸 수 없다,Le dernier Pokémon ne peut pas utiliser DESTRUCTION,
+T20_033,e0c71d2e86040f8f4a6774f2a6d65fac,007711DF,Your last Pokémon can't use SELF-DESTRUCT,El último Pokémon no puede usar AUTODESTRUCCIÓN,最後の1匹はじばくを使えない,O último Pokémon não pode usar AUTODESTRUIR,Letztes Pokémon darf nicht FINALE nutzen,마지막 포켓몬은 자폭을 쓸 수 없다,Le dernier Pokémon ne peut pas utiliser DESTRUCTION,
 T20_034,11374998614cd11759d83442023ea257,0077120E,Battle with the chosen lineup,Combate con la formación elegida,選んだチームで対戦,Batalha da formação escolhida,Kampf mit dem gewählten Team,고른 팀으로 배틀,Combat de l'équipe choisie,
 T20_035,1fd19ddc6f98d5cd60d74180096417d7,0077122C,"Choose six Pokémon before entering battle.
 You can't choose identical Pokémon.","Antes de combatir, elige seis Pokémon.
@@ -8266,7 +8266,7 @@ Pokémon is defeated.","Si tu último Pokémon usa AUTODESTRUCCIÓN o
 EXPLOSIÓN, perderás aunque el último Pokémon
 rival quede derrotado.","最後の1匹がじばくかだいばくはつを
 使うと、相手の最後の1匹を
-倒しても負けになる。","Se o seu último Pokémon usar AUTODESTRUIÇÃO
+倒しても負けになる。","Se o seu último Pokémon usar AUTODESTRUIR
 ou EXPLOSÃO, você perde mesmo que o último
 Pokémon adversário seja derrotado.","Setzt dein letztes Pokémon FINALE oder
 EXPLOSION ein, verlierst du, auch wenn das

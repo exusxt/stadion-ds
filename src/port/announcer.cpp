@@ -278,7 +278,7 @@ const char* Port_SubtitleText(void) {
     snprintf(id, sizeof id, "SUBTITLE_ANNOUNCER_%s_%03X", RegionName(region), key);
     // (language, id) -> the cell in the game's encoding; kept for the run, so the pointers stay valid
     static std::map<std::string, std::string> sCache;
-    const std::string cacheKey = Port::PortStringTargetLanguage() + '\n' + id;
+    const std::string cacheKey = Port::PortStringTargetLanguage() + (Port_MoveNamesEnglish() ? "\n" : "\n\n") + id;
     auto it = sCache.find(cacheKey);
     if (it == sCache.end()) {
         std::string cell;
@@ -288,6 +288,9 @@ const char* Port_SubtitleText(void) {
             auto c = row->second.find(lang);
             if (c != row->second.end()) {
                 cell = c->second;
+                if (lang == "pt") {
+                    cell = Port::EnglishMovesInSubtitle(cell, row->second.at("en"));
+                }
             }
             if (Port::PortStringTargetLanguage() == "kana" && Port::PortText(id, "kana") != id) {
                 cell = Port::PortText(id, "kana"); // in kana (port_kana.csv)
@@ -298,8 +301,8 @@ const char* Port_SubtitleText(void) {
     return it->second.empty() ? nullptr : it->second.c_str();
 }
 
-// The options screen's subtitles row (game/src/fragments/options/options.c): its label and values, in capitals like
-// the screen's own rows, in the game's encoding.
+// The options screen's move names and subtitles rows (game/src/fragments/options/options.c): their labels and values, in
+// capitals like the screen's own rows, in the game's encoding.
 static const char* OptionText(const char* id) {
     static std::map<std::string, std::string> sCache; // kept for the run: pointers stay valid
     const std::string lang = Port::PortStringTargetLanguage();
@@ -309,6 +312,14 @@ static const char* OptionText(const char* id) {
         it = sCache.emplace(key, Port::TextEncode(Port::TextUpper(Port::PortText(id, lang)))).first;
     }
     return it->second.c_str();
+}
+
+const char* Port_MoveNamesOptionLabel(void) {
+    return OptionText("OPTIONS_TEXT_MOVE_NAMES");
+}
+
+const char* Port_MoveNamesOptionValue(int english) {
+    return OptionText(english ? "LANGUAGE_NAME_EN" : "LANGUAGE_NAME_PT");
 }
 
 const char* Port_SubtitlesOptionLabel(void) {
