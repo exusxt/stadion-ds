@@ -979,3 +979,11 @@ u32 Color_AdjustRGBA8(u32 arg0, arg1_func_80010CA8 arg1) {
 
     return PORT_BE32(arg.rgba);
 }
+
+// PORT: the same for the texture packs' pictures (PortTintFn, StadionPort.h)
+u32 Color_AdjustRGBA8Raw(u32 rgba, u32 variant) {
+    arg1_func_80010CA8 v;
+
+    v.raw = variant;
+    return Color_AdjustRGBA8(rgba, v);
+}

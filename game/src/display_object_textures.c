@@ -29,15 +29,21 @@ void func_80018C40(unk_D_86002F34* arg0, arg1_func_80010CA8 arg1) {
         for (i = 0; t != NULL && i < arg0->unk_24; i++, t += 0xC) {
             u8* tex = (u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(t + 8)));
             s32 n = (s16)((t[6] << 8) | t[7]);
+            // PORT: texture packs
+            const s32 w = (t[2] << 8) | t[3], h = (t[4] << 8) | t[5];
+            const s32 bytes = t[1] == unk_D_86002F34_018_GFX_TYPE_2 ? 2 : t[1] == unk_D_86002F34_018_GFX_TYPE_3 ? 4 : 0;
+            const u8* texels = tex;
+            u64 packed;
             if (t[0] != 0 || tex == NULL || (uintptr_t)tex < 0x100000000ULL) {
                 continue;
             }
             if (PortEnh_IsGlitch(arg1.raw)) { // Missingno Rental (src/port/enhancements/gags.c): its textures are type 2
                 if (t[1] == unk_D_86002F34_018_GFX_TYPE_2) {
-                    PortEnh_GlitchTexels(tex, (t[2] << 8) | t[3], (t[4] << 8) | t[5]);
+                    PortEnh_GlitchTexels(tex, w, h);
                 }
                 continue;
             }
+            packed = Port_PackTintBegin(texels, w, h, n, bytes);
             if (t[1] == unk_D_86002F34_018_GFX_TYPE_2) {
                 for (j = 0; j < n; j++, tex += 2) {
                     u16 v = Color_AdjustRGB5551((u16)((tex[0] << 8) | tex[1]), arg1);
@@ -53,17 +59,29 @@ void func_80018C40(unk_D_86002F34* arg0, arg1_func_80010CA8 arg1) {
                     tex[3] = v;
                 }
             }
+            Port_PackTintEnd(packed, texels, w, h, bytes, arg1.raw, Color_AdjustRGBA8Raw);
         }
         for (i = 0; c != NULL && i < arg0->unk_25 && !PortEnh_IsGlitch(arg1.raw); i++, c += 0xC) {
             u8* tex = (u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(c + 4)));
             s32 n = (s32)PORT_BE32(*(const u32*)c);
+            const u8* palette = tex; // PORT: texture packs
+            s32 packed;
             if (tex == NULL || (uintptr_t)tex < 0x100000000ULL) {
                 continue;
             }
+            packed = Port_PackPaletteBegin(palette, n);
             for (j = 0; j < n; j++, tex += 2) {
                 u16 v = Color_AdjustRGB5551((u16)((tex[0] << 8) | tex[1]), arg1);
                 tex[0] = v >> 8;
                 tex[1] = v;
+            }
+            t = (const u8*)Util_ConvertAddrToVirtAddr((uintptr_t)var_s2);
+            for (j = 0; packed && t != NULL && j < arg0->unk_24; j++, t += 0xC) {
+                const u8* indices = (const u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(t + 8)));
+                if (t[0] == G_IM_FMT_CI && (uintptr_t)indices >= 0x100000000ULL) {
+                    Port_PackPaletteEnd(indices, (t[2] << 8) | t[3], (t[4] << 8) | t[5], (s16)((t[6] << 8) | t[7]), t[1],
+                                        palette, n, arg1.raw, Color_AdjustRGBA8Raw);
+                }
             }
         }
         return;

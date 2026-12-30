@@ -205,8 +205,11 @@ void PokeIcon_AdjustImageColors(u16* arg0, s32 a1, arg1_func_80010CA8 arg2) {
 
 void PokeIcon_AdjustImageColorBuffer(DepthBuffer* arg0, arg1_func_80010CA8 arg1) {
     s32 size = arg0->width * arg0->height;
+    // PORT: texture packs
+    const u64 packed = Port_PackTintBegin(arg0->img_p, arg0->width, arg0->height, size, 2);
 
     PokeIcon_AdjustImageColors(arg0->img_p, size, arg1);
+    Port_PackTintEnd(packed, arg0->img_p, arg0->width, arg0->height, 2, arg1.raw, Color_AdjustRGBA8Raw);
 }
 
 void PokeIcon_RenderSlot(unk_func_8001A024* arg0, s32 arg1) {
@@ -488,5 +491,10 @@ void PokeIcon_LoadModelTextureForMon(u16* arg0, s32 arg1, BattleMon* arg2) {
         PortEnh_GlitchTexels((u8*)arg0, 40, 40);
         return;
     }
-    PokeIcon_AdjustImageColors(arg0, 0x640, sp1C);
+    {
+        const u64 packed = Port_PackTintBegin(arg0, 40, 40, 0x640, 2); // PORT: texture packs
+
+        PokeIcon_AdjustImageColors(arg0, 0x640, sp1C);
+        Port_PackTintEnd(packed, arg0, 40, 40, 2, sp1C.raw, Color_AdjustRGBA8Raw);
+    }
 }

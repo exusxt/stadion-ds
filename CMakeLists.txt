@@ -101,6 +101,7 @@ set(PORT_MAIN_SOURCES
   src/port/nintendo_cup.cpp
   src/port/announcer.cpp
   src/port/shader_warmup.cpp
+  src/port/texture_pack.cpp
   src/port/touch_controls.cpp
   src/port/pad_assign.cpp
   src/port/xcheck.cpp
