@@ -4,8 +4,20 @@
 extern "C" {
 #endif
 enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16 };
+// One immutable, localized catalog per game process. Indexed by National Dex number.
+typedef struct {
+    char names[152][64], types[15][32];
+    unsigned icons[152];
+    unsigned char stats[152][5], typing[152][2], chart[15][15];
+} DsCatalog;
+void StadionDsPublishCatalog(const DsCatalog* catalog);
+#ifdef VERSION_JP
+#define StadionDsLoadCatalog StadionDsLoadCatalogJp
+#endif
+void StadionDsLoadCatalog(void);
 int StadionDsOptions(void);
 void StadionDsInitPanel(void);
+int StadionDsPanelEnabled(void);
 int StadionDsVisible(void);
 int StadionDsAction(int menu, int member, int koChoice);
 unsigned StadionDsSelection(void);

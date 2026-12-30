@@ -2,6 +2,17 @@
 
 Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, settings and saves are separate. The Java namespace remains unchanged for SDL and JNI. Use the launcher to import copies of your own files.
 
+## Second-screen Pokédex (v0.1.4)
+
+Enable the second display under **Tools → Stadion DS** and launch a supported ROM. Once the game has loaded its names, the lower display has three tabs. **Home** becomes **Battle** during team selection and battles. Tap it to return to the original controls. Opening a reference tab does not pause the game or its timers.
+
+- **Pokédex** lists all 151 species with their game icons. Tap the search field, enter part of a name or number on the lower display, then tap **Results**. Use **×** to clear the filter. Try 025, 25 or a localized name. The keyboard includes additional pages for Japanese characters.
+- Tap an entry to see its types, base HP, Attack, Defense, Speed and Special, plus incoming damage multipliers for all 15 types. Arrows browse in Pokédex order.
+- In a supported battle, tap **Follow VS** to track the active opponent by species even if it has a nickname. Turn it off or browse manually to stop following. The Pokédex shows species data only.
+- **Type chart** lets you select a type and switch between attacking and defending. The chart and entries use the original Stadium Gen I data. Optional rule changes and temporary battle effects can produce different live matchups in Battle Panel Plus.
+
+For a device check, try a search outside battle, inspect Electric against Water/Flying (4×) and Ground (0×), then follow a CPU switch. Return to Battle and verify touch targets, switch confirmation and hold-for-details.
+
 ## Battle Panel Plus (v0.1.3)
 
 Enable the second display under **Tools → Stadion DS**. Open **Battle Panel Plus** there and choose any combination of the following options before starting a game. All five default to off.

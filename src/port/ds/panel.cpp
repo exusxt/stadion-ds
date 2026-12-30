@@ -36,6 +36,7 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0);
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
+int StadionDsPanelEnabled() { return enabled == 1; }
 int StadionDsVisible() { return visible.load() && enabled == 1; }
 
 unsigned StadionDsSelection() {
@@ -73,6 +74,29 @@ int StadionDsAction(int menu, int member, int koChoice) {
 }
 
 #define DS_JNI(name) Java_com_teamhippodrome_stadion_BattlePanel_##name
+static std::string catalog;
+void StadionDsPublishCatalog(const DsCatalog* dex) {
+    using Json = nlohmann::json;
+    Json entries = Json::array({nullptr});
+    for (int id = 1; id <= 151; ++id) {
+        entries.push_back({dex->names[id], dex->icons[id], dex->typing[id][0],
+                           dex->typing[id][1], dex->stats[id]});
+    }
+    Json types = Json::array();
+    for (const auto& name : dex->types) types.push_back(name);
+    auto bytes = Json({entries, types, dex->chart}).dump(-1, ' ', false, Json::error_handler_t::replace);
+    std::lock_guard<std::mutex> guard(lock);
+    catalog.swap(bytes);
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(catalog)(JNIEnv* env, jclass) {
+    std::lock_guard<std::mutex> guard(lock);
+    if (catalog.empty()) return nullptr;
+    auto result = env->NewByteArray(catalog.size());
+    if (result) env->SetByteArrayRegion(result, 0, catalog.size(), reinterpret_cast<const jbyte*>(catalog.data()));
+    return result;
+}
+
 extern "C" JNIEXPORT jintArray JNICALL DS_JNI(stats)(JNIEnv* env, jclass) {
     jint values[5];
     StadionDsStats(values);
@@ -145,16 +169,19 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         }
     }
     nlohmann::json foe = nlohmann::json::array();
-    if (!v.orderSelect && (v.dsOptions & DS_FOE)) {
+    int species = 0;
+    if (!v.orderSelect) {
         for (int i = 0; i < v.sides[1].count; ++i) {
             const auto& c = v.sides[1].cards[i];
             if (!(c.flags & HU_CARD_F_ACTIVE)) continue;
+            species = c.species;
+            if (!(v.dsOptions & DS_FOE)) break;
             foe = {v.names[1][i], c.hp, c.max_hp, c.status, v.dsFoeTypes[0], v.dsFoeTypes[1], i};
             break;
         }
     }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages}).dump(
+                                      v.dsOptions, foe, v.dsStages, species}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/assets/mark.svg with the skew baked into the paths. The controls
+     are transparent cutouts so themed launcher icons retain both shapes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <group android:translateX="12.67" android:translateY="12">
+        <path android:fillColor="#CEFF55" android:fillType="evenOdd"
+            android:pathData="M15.25,9 H37.25 Q40.25,9 39.67,12 L38.11,20 Q37.53,23 34.53,23 H12.53 Q9.53,23 10.11,20 L11.67,12 Q12.25,9 15.25,9 Z
+                M11.95,26 H33.95 Q36.95,26 36.36,29 L35,36 Q34.42,39 31.42,39 H9.42 Q6.42,39 7,36 L8.36,29 Q8.95,26 11.95,26 Z
+                M14.7,28.5 H17.3 V31.2 H20 V33.8 H17.3 V36.5 H14.7 V33.8 H12 V31.2 H14.7 Z
+                M28,33 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0 Z"/>
+    </group>
+</vector>

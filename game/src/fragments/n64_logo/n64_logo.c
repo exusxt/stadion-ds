@@ -1,4 +1,7 @@
 #include "n64_logo.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/save_data.h"
 #include "src/gb_data.h"
 #include "src/ui_graphics.h"
@@ -121,6 +124,9 @@ s32 N64Logo_Main(UNUSED s32 arg0, UNUSED s32 arg1) {
     Text_InitStringTables();
     Text_LoadPlayerLabels();
     Text_LoadNameTable();
+#endif
+#ifdef __ANDROID__
+    StadionDsLoadCatalog(); // name and type tables are now available
 #endif
     Save_GetOptionsField02(&sound_options);
 

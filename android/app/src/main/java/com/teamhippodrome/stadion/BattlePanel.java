@@ -14,6 +14,7 @@ final class BattlePanel extends Presentation {
     private static native int setting();
     private static native int[] stats();
     private static native byte[] snapshot();
+    private static native byte[] catalog();
     private static native void visible(boolean on);
     private static native void press(int code);
     private static native int[] icon(int key);
@@ -79,7 +80,7 @@ final class BattlePanel extends Presentation {
         setContentView(new Board(getContext()));
     }
 
-    private static final class Board extends View implements Runnable {
+    static final class Board extends View implements Runnable {
         private static final int TEXT=0xffe6e9ee, DIM=0xffa4afbe, CARD=0xff1a1f27, GOLD=0xfff0b429;
         private static final int[] TYPES={0xb7b8a4,0xe56448,0xb6abff,0xd18edb,0xe6bc79,0xcbbb74,
             0xa9ce42,0x998ad2,0xaabbd1,0xff8848,0x67abff,0x80ce68,0xffd452,0xff77a3,
@@ -106,7 +107,20 @@ final class BattlePanel extends Presentation {
         }
         private static final String[] ROM = {"US 1.0","US 1.1","US 1.2","EU 1.0","EU 1.1","FR","DE","ES","IT","JP"};
         private static final long started = SystemClock.elapsedRealtime();
-        private long nextTick;
+        private long nextTick, nextCatalog;
+        private Pokedex dex;
+        private boolean dexTouch;
+
+        int typeColor(int type) { return 0xff000000 | TYPES[type]; }
+
+        void picture(Canvas c, int key, float left, float mid, float size) {
+            Bitmap bmp=icons.get(key);
+            if (bmp==null && key!=0) {
+                int[] px=icon(key);
+                if (px!=null) icons.put(key,bmp=Bitmap.createBitmap(px,40,40,Bitmap.Config.ARGB_8888));
+            }
+            if (bmp!=null) c.drawBitmap(bmp,null,new RectF(left,mid-size/2,left+size,mid+size/2),p);
+        }
         private int[] info = {-1,0,0,0,0};
 
         Board(Context ctx) {
@@ -139,6 +153,23 @@ final class BattlePanel extends Presentation {
                 invalidate();
             }
             long now = SystemClock.elapsedRealtime();
+            if (dex==null && now>=nextCatalog) {
+                nextCatalog=now+1000;
+                byte[] bytes=catalog();
+                if (bytes!=null) {
+                    info=stats();
+                    try {
+                        dex=new Pokedex(this,new JSONArray(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)),info[0]);
+                        cancelTouch();
+                        confirmation.clear();
+                        invalidate();
+                    } catch (JSONException invalid) {
+                        android.util.Log.e("StadionDS","Invalid Pokédex data",invalid);
+                        nextCatalog=Long.MAX_VALUE;
+                    }
+                }
+            }
+            if (dex!=null) dex.opponent(data==null?0:data.optInt(7));
             if (confirmation.expire(now)) invalidate();
             if (data == null && now >= nextTick) {
                 info = stats();
@@ -147,7 +178,7 @@ final class BattlePanel extends Presentation {
             } else if (data != null) nextTick = 0;
             postDelayed(this, data == null ? 180 : 50);
         }
-        private void label(Canvas c, String text, float x, float y, float w, float size, int color) {
+        void label(Canvas c, String text, float x, float y, float w, float size, int color) {
             p.setTextSize(size);
             p.setColor(color);
             float width = p.measureText(text);
@@ -305,6 +336,12 @@ final class BattlePanel extends Presentation {
             Arrays.fill(hits,null);
             c.drawColor(0xff12161d);
             c.scale(getWidth()/800f,getHeight()/600f);
+            if (dex!=null) {
+                dex.draw(c,data!=null);
+                if (dex.open()) return;
+                c.clipRect(0,0,800,Pokedex.HEIGHT);
+                c.scale(1,Pokedex.HEIGHT/600f);
+            }
             if (data==null) { idle(c); return; }
             boolean pick=data.optBoolean(0);
             JSONArray team=data.optJSONArray(1), moves=data.optJSONArray(2);
@@ -322,13 +359,7 @@ final class BattlePanel extends Presentation {
                 int action = a.optInt(7);
                 boolean armed = confirmation.armed(action);
                 box(c,new RectF(x,y,x+378,y+h-10),action,armed||a.optBoolean(5)||(pick&&a.optBoolean(8)));
-                int key=a.optInt(6);
-                Bitmap bmp=icons.get(key);
-                if (bmp==null && key!=0) {
-                    int[] px=icon(key);
-                    if (px!=null) icons.put(key,bmp=Bitmap.createBitmap(px,40,40,Bitmap.Config.ARGB_8888));
-                }
-                if (bmp!=null) c.drawBitmap(bmp,null,new RectF(x+8,mid-size/2,x+8+size,mid+size/2),p);
+                picture(c,a.optInt(6),x+8,mid,size);
                 label(c,a.optString(0),x+90,mid-15,182,24,TEXT);
                 label(c,pick?PICK[i]:"Lv. "+a.optInt(1),x+289,mid-15,78,20,GOLD);
                 if (armed) {
@@ -382,10 +413,30 @@ final class BattlePanel extends Presentation {
         }
         private int hit(MotionEvent e) {
             for(int i=1;i<hits.length;i++) if(hits[i]!=null && hits[i].contains(
-                    e.getX()*800/getWidth(),e.getY()*600/getHeight())) return i;
+                    e.getX()*800/getWidth(),e.getY()*600/getHeight()*(dex==null?1f:600f/Pokedex.HEIGHT))) return i;
             return 0;
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
+            // Route the entire gesture to one surface, even if it crosses the tab bar.
+            float x=e.getX()*800/getWidth(), y=e.getY()*600/getHeight();
+            if (e.getActionMasked()==MotionEvent.ACTION_DOWN) {
+                dexTouch=dex!=null && (dex.open() || y>=Pokedex.HEIGHT);
+                if (dexTouch) {
+                    cancelTouch();
+                    confirmation.clear();
+                }
+            }
+            if (dexTouch) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: dex.start(x,y); break;
+                    case MotionEvent.ACTION_MOVE: dex.move(x,y); break;
+                    case MotionEvent.ACTION_UP: dex.finish(x,y); dexTouch=false; break;
+                    case MotionEvent.ACTION_POINTER_DOWN:
+                    case MotionEvent.ACTION_CANCEL: dex.cancel(); break;
+                }
+                invalidate();
+                return true;
+            }
             switch(e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     down=hit(e);

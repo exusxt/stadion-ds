@@ -661,6 +661,43 @@ static void PanelTypeName(u8 type, char* out) {
     if (table) Port_TextToUtf8(Text_GetString(NULL, 0, table, PokemonType_ToDisplayIndex(type)), out, PORT_ENH_TEXT);
 }
 
+// Compact Gen I order, excluding the unused Bird slot. Use the original
+// chart even when optional battle rules temporarily alter type matchups.
+static int DexType(u8 type) {
+    int t = HuType(type);
+    return t > HU_TYPE_STEEL ? t - 1 : t;
+}
+
+void StadionDsLoadCatalog(void) {
+    static DsCatalog dex;
+    static int loaded;
+    static const u8 types[] = {0,1,2,3,4,5,7,8,20,21,22,23,24,25,26};
+    if (loaded || !StadionDsPanelEnabled()) return;
+    for (int i = 0; i < 15; ++i) {
+        PanelTypeName(types[i], dex.types[i]);
+        memset(dex.chart[i], 10, 15);
+    }
+    for (const u8* row = sTypeEffects; row[0] != 0xff; row += 3) {
+        int a = DexType(row[0]), d = DexType(row[1]);
+        if (a < 15 && d < 15) dex.chart[a][d] = row[2];
+    }
+    for (int id = 1; id <= 151; ++id) {
+        const SpeciesData* mon = &gSpeciesData[id-1];
+        char name[64];
+        Port_TextToUtf8(Text_CopySpeciesName(name, id), dex.names[id], sizeof dex.names[id]);
+        dex.icons[id] = PortEnh_SpeciesIcon(id);
+        dex.typing[id][0] = DexType(mon->type1);
+        dex.typing[id][1] = DexType(mon->type2);
+        dex.stats[id][0] = mon->baseHitPoints;
+        dex.stats[id][1] = mon->baseAttack;
+        dex.stats[id][2] = mon->baseDefense;
+        dex.stats[id][3] = mon->baseSpeed;
+        dex.stats[id][4] = mon->baseSpecial;
+    }
+    StadionDsPublishCatalog(&dex);
+    loaded = 1;
+}
+
 // Only the game thread touches battle memory or ROM string tables. Never
 // inspect the incoming opponent while the HUD still shows the outgoing one.
 static void PanelPlus(PortEnhBattleView* v) {
@@ -796,7 +833,10 @@ static void Publish(void) {
         }
     }
 #ifdef __ANDROID__
-    if (sViewer == 0 && PublishForPanel()) PanelPlus(&v);
+    if (sViewer == 0 && PublishForPanel()) {
+        if (!sOrderSelect) StadionDsLoadCatalog(); // direct battle boot skips the logo
+        PanelPlus(&v);
+    }
 #endif
     Port_Enh_PublishBattle(&v);
 }

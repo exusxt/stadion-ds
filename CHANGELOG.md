@@ -1,5 +1,13 @@
 # Stadion DS changelog
 
+## 0.1.4
+
+Android versionCode 4 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).
+
+- Browse all 151 Pokémon on the lower screen. Search by localized name or number with a touch keyboard, check base stats and defensive matchups, or follow the visible opponent in battle.
+- Explore the original 15-type Stadium chart from either the attacking or defending side.
+- Use the Stadion DS website mark for the adaptive Android launcher icon, including round and themed icons.
+
 ## 0.1.3
 
 Android versionCode 3 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).
