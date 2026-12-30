@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stadion DS — Pokémon Stadium on two screens</title>
+<meta name="description" content="Play Pokémon Stadium on Android with touch battle controls on a second screen. Download Stadion DS, watch gameplay on the AYN Thor and build your own HD textures.">
+<meta name="theme-color" content="#f6f5ef">
+<meta property="og:title" content="Stadion DS for Android">
+<meta property="og:description" content="Two screens. One battle. See the dual-screen Android fork of Stadion in action on the AYN Thor.">
+<meta property="og:image" content="https://exusxt.github.io/stadion-ds/assets/thor.png">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/site.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="star" viewBox="0 0 48 48"><path d="M24 0Q25 23 48 24Q25 25 24 48Q23 25 0 24Q23 23 24 0" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<header><nav class="wrap" aria-label="Main">
+<a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="39" height="39">Stadion DS</a>
+<div class="links"><a href="#controls">Features</a><a href="#textures">HD textures</a><a href="#faq">FAQ</a></div>
+<a class="git" href="https://github.com/exusxt/stadion-ds">GitHub <svg><use href="#out"/></svg></a>
+</nav></header>
+<main id="home">
+<div class="hero wrap">
+<section class="intro">
+<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.1.2</div>
+<h1>Stadion <em>DS</em></h1>
+<h2>Two screens. <br>One battle.</h2>
+<p>Keep the action on top and your team at your fingertips. Play Pokémon Stadium on Android with a touch panel built for the AYN Thor.</p>
+<div class="actions">
+<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-v0.1.2_Stadion-v0.1.1-14c3af7.apk"><svg><use href="#down"/></svg>Download APK</a>
+<a class="play" href="https://youtu.be/eVmzkqltE8s"><span>▶</span>Watch gameplay</a>
+</div>
+<p class="spec">Android 10+ · ARM64 · <a href="#setup">Your own ROM required</a></p>
+</section>
+<div class="showcase">
+<div class="halo"></div><div class="orbit"></div>
+<svg class="star big"><use href="#star"/></svg><svg class="star small"><use href="#star"/></svg>
+<div class="console" aria-hidden="true">
+<div class="lid"><i></i><div class="top"><img src="assets/thor.png" alt="" fetchpriority="high"></div></div>
+<div class="hinge"></div>
+<div class="deck">
+<div class="left"><div class="stick"></div><div class="pad"></div><div class="grill"></div></div>
+<div class="bottom"><img src="assets/thor.png" alt=""></div>
+<div class="right"><div class="keys"><b>X</b><b>Y</b><b>A</b><b>B</b></div><div class="stick"></div><div class="grill"></div></div>
+</div>
+</div>
+<a href="assets/thor.png" id="expand" aria-label="View full dual-screen screenshot"><svg><use href="#zoom"/></svg>View screens</a>
+</div>
+</div>
+<div class="strip"><div class="wrap"><span>01 / Battle view</span><svg><use href="#star"/></svg><span>02 / Touch controls</span><svg><use href="#star"/></svg><span>03 / 4× textures</span></div></div>
+<section class="wrap block" id="controls">
+<div class="eyebrow">On the handheld</div><h2>Battle your way.</h2>
+<div class="features">
+<article><div class="featureArt"><div class="bars"><span>1P</span><span>HP <i></i></span><span>PP <i></i></span></div></div><h3>Tap to battle</h3><p>Choose your team and moves on the lower screen. Follow HP, PP and status as the battle unfolds. Tap a reserve twice to confirm a switch.</p></article>
+<article><div class="featureArt"><strong class="swap">⇄</strong></div><h3>Switch after a KO</h3><p>When the CPU needs a replacement, pause the timers and decide. Press B to stay or A to choose a healthy reserve in eligible trainer battles.</p></article>
+<article><div class="featureArt"><div class="numbers"><b>#150</b><b>#151</b></div></div><h3>Rent Mewtwo &amp; Mew</h3><p>Add both to the rental pool while keeping cup limits. Find this and the switch option under Enhancements → Quality of Life. Both start off.</p></article>
+</div>
+</section>
+<section class="dark" id="textures"><div class="wrap block split">
+<div><div class="eyebrow">Stadium4x Builder / V4</div><h2>Your ROM.<br><em>4× textures.</em></h2>
+<p>Build a pack from your own cartridge dump. The renderer keeps individual Pokémon colors and supports all four island backgrounds, including the night transition.</p>
+<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.2/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
+<div class="guide"><ol>
+<li><h3>Export the artwork</h3>Extract the builder. Run Stadium4x.cmd on Windows or <code>bash Stadium4x.sh</code> on Linux. Choose 1 and select the ROM you play.</li>
+<li><h3>Upscale in chaiNNer</h3>Install <a href="https://github.com/chaiNNer-org/chaiNNer/releases/tag/v0.26.1">chaiNNer 0.26.1</a> and its PyTorch dependency. Run the non-empty workflows 01–04.</li>
+<li><h3>Import on Android</h3>Choose 3 in the builder. Copy the .sds4 file to your device. Select the matching ROM, then import the pack in Tools → Stadion DS and enable HD textures.</li>
+</ol><a class="more" href="https://github.com/exusxt/stadion-ds/tree/main/tools/stadium4x">Full builder guide <svg><use href="#out"/></svg></a></div>
+</div></section>
+<section class="wrap block split" id="faq"><div><div class="eyebrow">Getting started</div><h2>Quick answers.</h2></div>
+<div>
+<details id="setup" open><summary>How do I start playing?</summary><p>Install the signed APK, open Stadion DS and tap Add. Select your own 32 MiB big-endian .z64 file. No games or HD packs are bundled. <a href="https://github.com/exusxt/stadion-ds/blob/main/docs/USAGE.md#1-verify-your-rom">Check the supported ROMs</a>.</p></details>
+<details><summary>Can I play on one screen?</summary><p>Yes. Turn off the second display in Tools → Stadion DS before starting the game. The panel is enabled by default on supported dual-screen devices.</p></details>
+<details><summary>Can I keep the original Stadion installed?</summary><p>Yes. The two apps have separate settings, saves and imported files. To update Stadion DS, install its new APK over the previous version.</p></details>
+<details><summary>Will my HD pack still work?</summary><p>Keep your existing .sds4 pack for the same ROM. Missing artwork uses the original resolution. To add V4 artwork to a Japanese project, run option 4 and the listed workflows, then rebuild with option 3. Japanese coverage is partial. Legacy .htc files are incompatible.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.1.2">Release notes ↗</a></div></footer>
+<dialog aria-label="AYN Thor gameplay screenshot"><button aria-label="Close screenshot" autofocus>×</button><img src="assets/thor.png" alt="Mewtwo battling on the upper screen with team HP and four moves on the lower touch panel"></dialog>
+</body></html>
