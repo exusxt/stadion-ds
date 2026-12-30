@@ -2,6 +2,18 @@
 
 Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, settings and saves are separate. The Java namespace remains unchanged for SDL and JNI. Use the launcher to import copies of your own files.
 
+## Battle Panel Plus (v0.1.3)
+
+Enable the second display under **Tools → Stadion DS**. Open **Battle Panel Plus** there and choose any combination of the following options before starting a game. All five default to off.
+
+- **Hold for move details** — hold a move until the description appears. Release to dismiss. A short tap still attacks. You can inspect a move at zero PP.
+- **Type effectiveness** — during command selection, regular damaging moves show 0× (immune), ¼×, ½×, 1×, 2× or 4× using the current battle rules. This is a type matchup only. Status moves and special damage formulas have no badge.
+- **Opponent info** — the header shows the active opponent’s name, types, HP bar and status. No opposing bench, moves or numeric HP are shown.
+- **Animate HP bars** — smooth transitions follow the HP values already published by the HUD. A new opponent starts at its own HP.
+- **Stat changes** — during command selection, nonzero stages appear under 1P and VS in attack, defense, speed, special, accuracy and evasion order.
+
+On a handheld, test a long press followed by a short tap, switching with two taps, a stat change, a KO and a new opponent. Check the original layout again with all five options disabled.
+
 ## Build and test
 
 Follow [Building](BUILDING.md) for JDK 21, SDK 36, NDK 29.0.14206865 and CMake 3.31.6. Initialize the pinned submodules. From the repository root run

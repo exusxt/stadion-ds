@@ -1656,7 +1656,7 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
 #ifdef __ANDROID__
-    bool mDS = false;
+    bool mDS = false, mDSPlus = false;
     std::string mDSPick;
 #endif
     std::string mToolsStatus;
@@ -1787,14 +1787,27 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
 #ifdef __ANDROID__
         if (mDS) {
-            Heading(x, y, w, "Stadion DS", "Stadium4x", 130, 108);
-            if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) mDS = false;
+            Heading(x, y, w, mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus ? "" : "Stadium4x", 130, 108);
+            if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) {
+                if (mDSPlus) mDSPlus = false;
+                else mDS = false;
+                return;
+            }
             const auto row = [&](const char* key, const std::string& label, float pos, int initial) {
                 Text(x+18, y+pos+6, label, gFonts.body, Theme::text, w-300);
                 const int picked = Choice(key, OnOff(), CVarGetInteger(key, initial) ? 0 : 1,
                                           x+w-270, y+pos, 90, 246);
                 if (picked >= 0) { CVarSetInteger(key, picked == 0); CVarSave(); }
             };
+            if (mDSPlus) {
+                row("gDS.Details", Tr("DS_DETAILS"), 60, 0);
+                row("gDS.Matchup", Tr("DS_MATCHUP"), 108, 0);
+                row("gDS.Foe", Tr("DS_FOE"), 156, 0);
+                row("gDS.Animate", Tr("DS_HP"), 204, 0);
+                row("gDS.Stages", Tr("DS_STAGES"), 252, 0);
+                return;
+            }
+            if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
             row("gDS.Panel", Tr("DS_PANEL"), 64, 1);
             row("gDS.HD", Tr("DS_TEXTURES"), 114, 0);
             row("gDS.Capture", Tr("DS_CAPTURE"), 164, 0);

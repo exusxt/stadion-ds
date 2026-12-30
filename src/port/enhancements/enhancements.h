@@ -141,7 +141,10 @@ int Port_Enh_LatestMemory(PortEnhMemoryView* out); // 0 when the screen is not s
 // and drawn by summary_bars.cpp beside the game's picture (render thread). Strings are UTF-8.
 typedef struct PortEnhBattleView {
 #ifdef __ANDROID__
-    uint8_t dsKoChoice;
+    uint8_t dsKoChoice, dsOptions;
+    int8_t dsStages[2][6], dsQuarter[4]; // -1 when no meaningful matchup
+    int dsPower[4], dsAccuracy[4];
+    char dsDescription[4][512], dsType[4][PORT_ENH_TEXT], dsFoeTypes[2][PORT_ENH_TEXT];
     uint8_t dsPP[4], dsParty[HU_SIDE_MAX]; // card -> 1-based position in the brought team
 #endif
     hu_side sides[2]; // 0 = the left trainer (1P), 1 = the right one

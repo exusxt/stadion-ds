@@ -120,7 +120,7 @@ final class BattlePanel extends Presentation {
         }
         @Override protected void onDetachedFromWindow() {
             confirmation.clear();
-            down = 0;
+            cancelTouch();
             removeCallbacks(this);
             visible(false);
             super.onDetachedFromWindow();
@@ -130,11 +130,12 @@ final class BattlePanel extends Presentation {
             if (!Arrays.equals(next, last)) {
                 // Never confirm against another roster or a changed battle state.
                 confirmation.clear();
-                down = 0;
+                cancelTouch();
                 if (next != null && last == null) info = stats();
                 last = next;
                 try { data = next == null ? null : new JSONArray(new String(next, java.nio.charset.StandardCharsets.UTF_8)); }
                 catch (JSONException invalid) { data = null; }
+                if (data == null || data.optBoolean(0)) Arrays.fill(bars,null);
                 invalidate();
             }
             long now = SystemClock.elapsedRealtime();
@@ -198,6 +199,108 @@ final class BattlePanel extends Presentation {
             label(c,id<0?"—":Integer.toString(info[4]),442,520,285,40,TEXT);
         }
 
+        private final PanelPlus.Bar[] bars = new PanelPlus.Bar[7];
+        private int detail = -1;
+        private final Runnable inspect = () -> {
+            if (down < 10 || down > 13) return;
+            detail = down - 10;
+            confirmation.clear();
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            invalidate();
+        };
+
+        private void cancelTouch() {
+            removeCallbacks(inspect);
+            detail = -1;
+            down = 0;
+        }
+
+        private boolean option(int flag) {
+            return data != null && !data.optBoolean(0) && (data.optInt(4) & flag) != 0;
+        }
+
+        private void health(Canvas c, int slot, JSONArray card, int hp, int max, float x, float y, float width) {
+            float goal = Math.min(1,hp/(float)Math.max(1,max)), shown = goal;
+            if (option(PanelPlus.ANIMATE)) {
+                if (bars[slot] == null) bars[slot] = new PanelPlus.Bar();
+                String key = card.optString(0)+"/"+card.optInt(6)+"/"+max;
+                shown = bars[slot].update(key,goal,SystemClock.uptimeMillis());
+                if (Math.abs(shown-goal) > .0001f) postInvalidateOnAnimation();
+            }
+            p.setColor(0xff394657);
+            c.drawRoundRect(x,y,x+width,y+9,4,4,p);
+            p.setColor(shown>.5?0xff45c36a:shown>.2?GOLD:0xffe5484d);
+            c.drawRoundRect(x,y,x+width*shown,y+9,4,4,p);
+        }
+
+        private String stages(int side) {
+            if (!option(PanelPlus.STAGES)) return "";
+            JSONArray values = data.optJSONArray(6).optJSONArray(side);
+            String[] names = info[0]==6 ? new String[]{"ANG","VER","INI","SPE","GEN","FLU"}
+                                      : new String[]{"ATK","DEF","SPE","SPC","ACC","EVA"};
+            StringBuilder result = new StringBuilder();
+            for (int i=0;i<6;i++) {
+                int n = values.optInt(i);
+                if (n != 0) result.append(names[i]).append(n>0?"+":"").append(n).append("  ");
+            }
+            return result.toString();
+        }
+
+        private float header(Canvas c) {
+            JSONArray foe = data.optJSONArray(5);
+            label(c,"1P",20,34,56,24,GOLD);
+            if (option(PanelPlus.FOE) && foe.length()>0) {
+                String type = foe.optString(4);
+                if (!foe.optString(5).isEmpty()) type += " / "+foe.optString(5);
+                label(c,"VS",82,34,42,19,DIM);
+                label(c,foe.optString(0),130,34,187,23,TEXT);
+                label(c,type,326,34,190,19,GOLD);
+                health(c,6,foe,foe.optInt(1),foe.optInt(2),528,29,181);
+                int status = foe.optInt(3);
+                if (status>0 && status<STATUS.length) label(c,STATUS[status],720,34,62,18,GOLD);
+            } else {
+                bars[6] = null;
+                label(c,"STADION  DS",82,34,280,22,TEXT);
+            }
+            String own = stages(0), other = stages(1);
+            if (own.isEmpty() && other.isEmpty()) return 68;
+            if (!own.isEmpty()) label(c,"1P   "+own,20,73,370,19,0xff54d68a);
+            if (!other.isEmpty()) label(c,"VS   "+other,414,73,365,19,GOLD);
+            return 101;
+        }
+
+        private void description(Canvas c, JSONArray move) {
+            c.drawColor(0xb0000000);
+            box(c,new RectF(44,76,756,524),0,false);
+            label(c,move.optString(0),76,131,447,34,TEXT);
+            label(c,move.optString(4),535,131,189,25,GOLD);
+            int power = move.optInt(5);
+            String[] fields;
+            switch (info[0]) {
+                case 5: fields = new String[]{"Puissance","Précision"}; break;
+                case 6: fields = new String[]{"Stärke","Genauigkeit"}; break;
+                case 7: fields = new String[]{"Potencia","Precisión"}; break;
+                case 8: fields = new String[]{"Potenza","Precisione"}; break;
+                case 9: fields = new String[]{"威力","命中率"}; break;
+                default: fields = new String[]{"Power","Accuracy"};
+            }
+            label(c,fields[0]+"  "+(power>=2?power:"—"),76,201,275,24,DIM);
+            label(c,fields[1]+"  "+move.optInt(6)+"%",376,201,350,24,DIM);
+            android.text.TextPaint text = new android.text.TextPaint(p);
+            text.setColor(TEXT);
+            String body = move.optString(7).replace('\n',' ');
+            android.text.StaticLayout layout;
+            int size = 27;
+            do {
+                text.setTextSize(size--);
+                layout = android.text.StaticLayout.Builder.obtain(body,0,body.length(),text,644).build();
+            } while (layout.getHeight()>240 && size>12);
+            c.save();
+            c.translate(76,248);
+            layout.draw(c);
+            c.restore();
+        }
+
         @Override protected void onDraw(Canvas c) {
             Arrays.fill(hits,null);
             c.drawColor(0xff12161d);
@@ -205,17 +308,16 @@ final class BattlePanel extends Presentation {
             if (data==null) { idle(c); return; }
             boolean pick=data.optBoolean(0);
             JSONArray team=data.optJSONArray(1), moves=data.optJSONArray(2);
-            label(c,"1P",20,34,56,24,GOLD);
-            label(c,"STADION  DS",82,34,280,22,TEXT);
+            float top = header(c);
             if (pick) {
                 box(c,new RectF(656,10,784,57),36,false);
                 label(c,"L   ↶",688,34,84,24,TEXT);
             }
             int rows=pick ? 3 : Math.max(3,team.length());
-            float h=510f/rows;
+            float h=(578-top)/rows;
             for(int i=0;i<team.length();i++) {
                 JSONArray a=team.optJSONArray(i);
-                float x=16+(pick ? i%2*390 : 0), y=68+(pick ? i/2 : i)*h;
+                float x=16+(pick ? i%2*390 : 0), y=top+(pick ? i/2 : i)*h;
                 float mid=y+(h-10)/2, size=Math.min(74,h*.67f);
                 int action = a.optInt(7);
                 boolean armed = confirmation.armed(action);
@@ -234,10 +336,7 @@ final class BattlePanel extends Presentation {
                     continue;
                 }
                 int hp=a.optInt(2),max=a.optInt(3),status=a.optInt(4);
-                float fraction=Math.min(1,hp/(float)Math.max(1,max));
-                p.setColor(0xff394657);c.drawRoundRect(x+90,mid+12,x+230,mid+21,4,4,p);
-                p.setColor(fraction>.5?0xff45c36a:fraction>.2?GOLD:0xffe5484d);
-                c.drawRoundRect(x+90,mid+12,x+90+140*fraction,mid+21,4,4,p);
+                health(c,i,a,hp,max,x+90,mid+12,140);
                 label(c,hp+"/"+max+(status>0&&status<STATUS.length?" "+STATUS[status]:""),x+239,mid+16,128,19,DIM);
             }
             if (data.optInt(3) != 0) {
@@ -268,13 +367,18 @@ final class BattlePanel extends Presentation {
                 JSONArray a=moves.optJSONArray(k);
                 String name=a.optString(0);
                 if(name.isEmpty()) continue;
-                float y=68+k*127.5f;
+                float step=(578-top)/4, y=top+k*step;
                 int color=0xff000000|TYPES[Math.min(TYPES.length-1,a.optInt(2))];
-                box(c,new RectF(406,y,784,y+117),a.optInt(1)>0?10+k:0,false);
+                box(c,new RectF(406,y,784,y+step-10),a.optInt(1)>0 || option(PanelPlus.DETAILS)?10+k:0,false);
                 label(c,KEYS[k],428,y+33,80,21,color);
+                if (option(PanelPlus.MATCHUP)) {
+                    int q=a.optInt(3,-1);
+                    label(c,PanelPlus.matchup(q),545,y+33,96,23,q>4?0xff54d68a:q<4?0xffff9269:DIM);
+                }
                 label(c,a.optInt(1)+" PP",661,y+33,106,20,DIM);
                 label(c,name,428,y+80,336,29,TEXT);
             }
+            if (detail>=0 && detail<moves.length()) description(c,moves.optJSONArray(detail));
         }
         private int hit(MotionEvent e) {
             for(int i=1;i<hits.length;i++) if(hits[i]!=null && hits[i].contains(
@@ -283,9 +387,17 @@ final class BattlePanel extends Presentation {
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch(e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: down=hit(e);break;
+                case MotionEvent.ACTION_DOWN:
+                    down=hit(e);
+                    if (down>=10 && down<=13 && option(PanelPlus.DETAILS))
+                        postDelayed(inspect, ViewConfiguration.getLongPressTimeout());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (down != hit(e)) { cancelTouch(); confirmation.clear(); }
+                    break;
                 case MotionEvent.ACTION_UP:
-                    if (down != 0 && down == hit(e)) {
+                    if (detail<0 && down != 0 && down == hit(e) &&
+                            (down<10 || down>13 || data.optJSONArray(2).optJSONArray(down-10).optInt(1)>0)) {
                         boolean send = confirmation.accept(down, SystemClock.elapsedRealtime());
                         if (down >= 20 && down <= 25) {
                             performHapticFeedback(send ? HapticFeedbackConstants.VIRTUAL_KEY
@@ -293,8 +405,9 @@ final class BattlePanel extends Presentation {
                         }
                         if (send) press(down);
                     } else confirmation.clear();
-                    down=0;break;
-                case MotionEvent.ACTION_CANCEL: confirmation.clear(); down=0;break;
+                    cancelTouch();break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_CANCEL: confirmation.clear(); cancelTouch();break;
             }
             invalidate();
             return true;

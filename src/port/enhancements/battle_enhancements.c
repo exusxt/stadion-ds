@@ -28,6 +28,7 @@
 #include "src/memory.h"
 #include "src/matrix.h"
 #include "src/text_system.h"
+#include "src/status_icons.h"
 #include "fragments/battle_engine/battle_engine.h"
 
 #include "StadionPort.h"
@@ -654,6 +655,60 @@ static int PublishForPanel(void) {
 #endif
 }
 
+#ifdef __ANDROID__
+static void PanelTypeName(u8 type, char* out) {
+    char** table = Text_GetStringTable(0x26);
+    if (table) Port_TextToUtf8(Text_GetString(NULL, 0, table, PokemonType_ToDisplayIndex(type)), out, PORT_ENH_TEXT);
+}
+
+// Only the game thread touches battle memory or ROM string tables. Never
+// inspect the incoming opponent while the HUD still shows the outgoing one.
+static void PanelPlus(PortEnhBattleView* v) {
+    int flags = v->dsOptions = StadionDsOptions();
+    BattleMonRuntime* foe = NULL;
+    int s, k;
+    memset(v->dsQuarter, -1, sizeof(v->dsQuarter));
+    if (sOrderSelect || !(flags & (DS_DETAILS | DS_MATCHUP | DS_FOE | DS_STAGES))) return;
+    for (s = 1; s >= 0; --s) {
+        int i = CardOf(s, 0);
+        BattleMonRuntime* rt = &sActivePokemon[s]->state.runtime;
+        if (i < 0 || i >= sSides[s].count || !(sSides[s].cards[i].flags & HU_CARD_F_ACTIVE) ||
+            !RuntimeIsCard(s, i, rt)) continue;
+        int choosing = sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION;
+        if (choosing && (flags & DS_STAGES)) {
+            for (k = 0; k < 6; ++k) {
+                int n = rt->statChanges[k];
+                if (n >= 1 && n <= 13) v->dsStages[s][k] = n - 7;
+            }
+        }
+        if (s == 1) {
+            if (choosing && sSides[s].cards[i].hp) foe = rt;
+            if (flags & DS_FOE) {
+                PanelTypeName(rt->types[0], v->dsFoeTypes[0]);
+                if (rt->types[1] != rt->types[0]) PanelTypeName(rt->types[1], v->dsFoeTypes[1]);
+            }
+            continue;
+        }
+        for (k = 0; k < 4; ++k) {
+            int move = sSides[s].cards[i].moves[k];
+            if (move < 1 || move > STRUGGLE) continue;
+            int type = gMoveData[move - 1].type;
+            int power = PortRule_MovePower(move, gMoveData[move - 1].power, NULL);
+            if (flags & DS_DETAILS) {
+                char** desc = Text_GetStringTable(0xB);
+                if (desc) Port_TextToUtf8(Text_GetString(NULL, 0, desc, move - 1),
+                                          v->dsDescription[k], sizeof(v->dsDescription[k]));
+                PanelTypeName(type, v->dsType[k]);
+                v->dsPower[k] = power;
+                v->dsAccuracy[k] = ((gMoveData[move - 1].accuracy * 100 / 255 + 2) / 5) * 5;
+            }
+            if ((flags & DS_MATCHUP) && foe && power >= 2)
+                v->dsQuarter[k] = (int)(4 * Battle_GetTypeEffectiveness(type, foe));
+        }
+    }
+}
+#endif
+
 static void Publish(void) {
     static PortEnhBattleView v;
     char** move_names = Text_GetStringTable(0x25);
@@ -740,6 +795,9 @@ static void Publish(void) {
             }
         }
     }
+#ifdef __ANDROID__
+    if (sViewer == 0 && PublishForPanel()) PanelPlus(&v);
+#endif
     Port_Enh_PublishBattle(&v);
 }
 

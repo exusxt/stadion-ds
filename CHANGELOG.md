@@ -1,5 +1,13 @@
 # Stadion DS changelog
 
+## 0.1.3
+
+Android versionCode 3 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).
+
+- Battle Panel Plus adds five independent options under **Tools → Stadion DS → Battle Panel Plus**, all off by default.
+- Hold a move for its ROM description, type, base power and accuracy. Release to dismiss without attacking.
+- See type matchups and stat stages during command selection, the active opponent’s name, types, HP bar and status, and animated HP bars on the lower display.
+
 ## 0.1.2
 
 Android versionCode 2 · Based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7).

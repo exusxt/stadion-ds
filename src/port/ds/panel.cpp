@@ -26,7 +26,16 @@ constexpr unsigned picks[] = {0x4000, 2, 8, 0x8000, 4, 1, 0x20};
 }
 
 static std::atomic<int> enabled{-1};
-void StadionDsInitPanel() { enabled = CVarGetInteger("gDS.Panel", 1) != 0; }
+static std::atomic<int> options{0};
+int StadionDsOptions() { return options.load(); }
+void StadionDsInitPanel() {
+    options = (CVarGetInteger("gDS.Details", 0) ? DS_DETAILS : 0) |
+              (CVarGetInteger("gDS.Matchup", 0) ? DS_MATCHUP : 0) |
+              (CVarGetInteger("gDS.Foe", 0) ? DS_FOE : 0) |
+              (CVarGetInteger("gDS.Animate", 0) ? DS_ANIMATE : 0) |
+              (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0);
+    enabled = CVarGetInteger("gDS.Panel", 1) != 0;
+}
 int StadionDsVisible() { return visible.load() && enabled == 1; }
 
 unsigned StadionDsSelection() {
@@ -131,10 +140,21 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
                         v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
         if (active && !v.orderSelect && !v.dsKoChoice) {
             for (int k = 0; k < 4; ++k)
-                moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k]});
+                moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k],
+                                 v.dsQuarter[k], v.dsType[k], v.dsPower[k], v.dsAccuracy[k], v.dsDescription[k]});
         }
     }
-    const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice}).dump(
+    nlohmann::json foe = nlohmann::json::array();
+    if (!v.orderSelect && (v.dsOptions & DS_FOE)) {
+        for (int i = 0; i < v.sides[1].count; ++i) {
+            const auto& c = v.sides[1].cards[i];
+            if (!(c.flags & HU_CARD_F_ACTIVE)) continue;
+            foe = {v.names[1][i], c.hp, c.max_hp, c.status, v.dsFoeTypes[0], v.dsFoeTypes[1], i};
+            break;
+        }
+    }
+    const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
+                                      v.dsOptions, foe, v.dsStages}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),
