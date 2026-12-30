@@ -10,6 +10,8 @@ Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/st
 
 ## Download v0.1.5
 
+You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.5, use the signed APK below.
+
 | Download | Use |
 | --- | --- |
 | [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-v0.1.5_Stadion-v0.1.1-14c3af7.apk) | Install on Android 10 or newer (ARM64). |
