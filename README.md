@@ -2,27 +2,45 @@
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
-Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion) for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, or play on one screen with the panel disabled. HD textures are optional.
+Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion) for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
 
 [![Stadion DS gameplay on the AYN Thor showing both screens](https://i.ytimg.com/vi/eVmzkqltE8s/hqdefault.jpg)](https://youtu.be/eVmzkqltE8s)
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.1.3
+## Download v0.1.4
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.3/Stadion-DS-v0.1.3_Stadion-v0.1.1-14c3af7.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.3/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.3/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-v0.1.4_Stadion-v0.1.1-14c3af7.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.3) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.4) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
 **Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
 
-## What's new in v0.1.3 — Battle Panel Plus
+## What's new in v0.1.4
+
+### Second-screen Pokédex and type chart
+
+Enable the second display under **Tools → Stadion DS** and launch your ROM. Once the game loads the Pokémon names, three tabs appear on the lower screen.
+
+- **Home / Battle** returns to the dashboard or touch controls. **The game and battle timers keep running while you browse.**
+- **Pokédex** lists all 151 Pokémon with their in-game icons. Tap the search field, enter part of a localized name or a number such as `25` or `025` on the lower-screen keyboard, then tap **Results**. Tap **×** to clear the filter.
+- **Type chart** lets you select any of the 15 original types. Choose **Attack** to see how that type fares against each defender, or **Defense** to check incoming attacks.
+
+Open an entry to see its types, base HP, Attack, Defense, Speed and Special, plus defensive matchups for both types combined. For example, Electric deals 4× damage against Water/Flying. The Pokédex and chart use the original Stadium Gen I rules. Battle Panel Plus reflects the active battle rules, so custom settings can change its multipliers.
+
+During a supported CPU battle, tap **Follow VS** to track the active opponent by species, even if it has a nickname. Tap again or browse manually to stop following.
+
+### Android launcher icon
+
+The app now uses the green dual-screen icon from the [project website](https://exusxt.github.io/stadion-ds/#pokedex). It adapts to launcher shapes and supports themed icons.
+
+## Battle Panel Plus
 
 Enable the second display under **Tools → Stadion DS**, then open **Battle Panel Plus** before starting the game. All five options are **off by default**. Choose any combination or leave them off to keep the original layout.
 
@@ -42,8 +60,8 @@ All five options were tested on the AYN Thor. [Explore Battle Panel Plus on the 
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** The renderer keeps two backgrounds and up to 8 MiB of recolored images in memory. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese Pokémon Stadium 2 ROM.
-- **Independent versioning.** Stadion DS v0.1.3 (Android versionCode 3) is based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.3/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.1.4 (Android versionCode 4) is based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
