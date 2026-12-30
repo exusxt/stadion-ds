@@ -77,6 +77,13 @@ Portuguese, which have no Stadium release, the port draws the tables' cells for 
 `md5`: species names (`T24`), then `<src>_localized.csv`, then `ROM_` and `T23` rows. Every other language keeps the
 ROM's own names there.
 
+### Fonts
+
+The ROM's font draws every character it has, and the port's font (hippodrome-utils' Unifont) the others: Hangul, for
+example. Portuguese is drawn in the port's font throughout, letters and digits included (`Port_TextFontCode`): the ROM's
+font has no `ã` or `õ`, and a word in two fonts is hard to read. Only the ROM font's pictures (the down arrow at `#`, the
+Pokémon dollar, PK and MN) stay its own.
+
 ## Tools
 
 ```

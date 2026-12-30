@@ -826,6 +826,8 @@ struct FontSet {
     Fonts fonts;
 };
 std::vector<FontSet> gFontSets;
+// CardFont's fonts, one per set, while the text language is drawn in the port's font throughout (Port::TextInPortFont)
+std::vector<ImFont*> gPortFontSets;
 size_t gFontSet = 0; // the one the launcher draws with
 
 // The fonts for text beyond ImGui's built-in Latin-1 (the language prompt, language_prompt.h): hippodrome-utils'
@@ -4407,11 +4409,12 @@ namespace Port {
 // before the launcher (or EnsureGameFonts) has built its fonts.
 ImFont* CardFont(float pixels) {
     if (gFontSets.empty()) return nullptr;
+    const bool portFont = !gPortFontSets.empty() && Port::TextInPortFont();
     const FontSet* best = &gFontSets.front(); // (the smallest: the sets are in increasing order)
     for (const FontSet& set : gFontSets) {
         if (16.0f * set.rasterScale <= pixels * 1.05f && set.rasterScale > best->rasterScale) best = &set;
     }
-    return best->fonts.game;
+    return portFont ? gPortFontSets[(size_t)(best - gFontSets.data())] : best->fonts.game;
 }
 
 void EnsureGameFonts() {
@@ -4433,8 +4436,28 @@ void UpdateGameFonts() {
     sLanguage = language;
     const std::string all = Port::PortTextCharacters({ language }) + Port::NameCharacters(language) +
                             Port::NintendoCupNameCharacters(language);
-    // only what the font lacks: Latin languages mostly need nothing, and the atlas stays as it is
     const bool built = ImGui::GetIO().Fonts->IsBuilt();
+    if (Port::TextInPortFont()) { // letters and digits too: a game font of its own in every set, made once
+        if (!gPortFontSets.empty()) return;
+        static const ImWchar kLatin[] = { 0x0020, 0x00FF, 0 };
+        ExtraFont& face = GameTextInPop(false) ? gPopFont : gUnifont;
+        const char* file = &face == &gPopFont ? "fonts/pop_subset.ttf" : "fonts/unifont_subset.otf";
+        if (face.data.empty() && !LoadExtraFont(face, file)) return; // (the usual game font, then)
+        for (const FontSet& set : gFontSets) {
+            const float pixels = 16 * set.rasterScale;
+            ImFontConfig cfg;
+            cfg.FontDataOwnedByAtlas = false;
+            cfg.PixelSnapH = true;
+            ImFont* font = ImGui::GetIO().Fonts->AddFontFromMemoryTTF(face.data.data(), (int)face.data.size(), pixels,
+                                                                     &cfg, kLatin);
+            MergeGlyphs(font, pixels, all + "\u2640\u2642", GameTextInPop(false));
+            font->Scale = 1.0f / set.rasterScale;
+            gPortFontSets.push_back(font);
+        }
+        if (built) ReloadFontTexture();
+        return;
+    }
+    // only what the font lacks: Latin languages mostly need nothing, and the atlas stays as it is
     ImFont* have = gFontSets.front().fonts.game;
     std::string missing;
     for (const char* c = all.c_str(); *c != '\0';) {

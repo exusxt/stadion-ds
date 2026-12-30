@@ -384,6 +384,12 @@ typedef struct PortTextGlyph {
     int height;
 } PortTextGlyph;
 int Port_TextGlyph(uint32_t wide_index, int height, PortTextGlyph* out);
+// The same glyph in the middle of a 16x16 cell, for letters that are textures of a model (the Hall of Fame's names);
+// NULL when there is none. The texels stay valid.
+const uint8_t* Port_TextGlyphCell(uint32_t wide_index);
+// Portuguese is drawn in the port's font throughout (the ROM font has no ã or õ, and a word in two fonts is hard to
+// read): the wide character that stands for the ROM font's byte `code`, or -1 for the ROM font's own glyph.
+int Port_TextFontCode(int code);
 // The options screen's text-language row (game/src/fragments/options/options.c): its label, the choices (0 is the
 // ROM's own text, then each language translation/<ROM language>.csv has a column for), the current choice, and
 // setting it (saved in the port's settings). Labels are in the game's encoding.
