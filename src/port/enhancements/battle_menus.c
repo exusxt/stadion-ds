@@ -38,6 +38,7 @@
 #include "StadionPort.h"
 #include "enhancements.h"
 #include "battle_enhancements.h"
+#include "ko_preview.h"
 
 #include <hippodrome/move_description.h>
 #include <hippodrome/order_queue.h>
@@ -979,10 +980,16 @@ void PortEnh_BattleOverPortraits(void) {
         ActivePokemon* cpu = sActivePokemon[!side];
         if (cpu->state.replacementState == 0x10 && player->state.replacementState != 0x10 &&
             player->state.selectedCommandOption == 0 && PortRule_ShiftOffersSwitch(player, cpu)) {
-            MenuWindow(PortOf(player), 32, 108, 256, 20);
+            const int next = KoPreviewSpecies(cpu);
+            const int pending = KoPreviewPending(player, cpu);
+            MenuWindow(PortOf(player), 32, next ? 92 : 108, 256, next ? 36 : 20);
             Font_BeginTranslucentTextRendering();
             Font_SetActive(1, 0);
-            Font_Printf(40, 113, "%s", Port_TextPortString("PORT_KO_CHOICE"));
+            if (next) {
+                char name[64];
+                Font_Printf(40, 97, "%s %s", Port_TextPortString("PORT_KO_NEXT"), Text_CopySpeciesName(name, next));
+            }
+            Font_Printf(40, 113, "%s", pending ? "..." : Port_TextPortString("PORT_KO_CHOICE"));
             Font_EndTexturedTextRendering();
         }
     }

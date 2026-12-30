@@ -28,12 +28,12 @@
 <main id="home">
 <div class="hero wrap">
 <section class="intro">
-<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.1.4</div>
+<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.1.5</div>
 <h1>Stadion <em>DS</em></h1>
 <h2>Two screens. <br>One battle.</h2>
 <p>Play Pokémon Stadium on Android. Watch the battle on top while you choose moves, <a href="#pokedex">search the Pokédex</a> or check type matchups on the lower screen.</p>
 <div class="actions">
-<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-v0.1.4_Stadion-v0.1.1-14c3af7.apk"><svg><use href="#down"/></svg>Download APK</a>
+<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-v0.1.5_Stadion-v0.1.1-14c3af7.apk"><svg><use href="#down"/></svg>Download APK</a>
 <a class="play" href="https://youtu.be/eVmzkqltE8s"><span>▶</span>Watch gameplay</a>
 </div>
 <p class="spec">Android 10+ · ARM64 · <a href="#setup">Your own ROM required</a></p>
@@ -56,7 +56,7 @@
 <div class="strip"><div class="wrap"><span>01 / Battle view</span><svg><use href="#star"/></svg><span>02 / Touch controls</span><svg><use href="#star"/></svg><span>03 / 4× textures</span></div></div>
 <section class="wrap block split" id="pokedex" aria-labelledby="dex-title">
 <div>
-<div class="eyebrow">New in v0.1.4</div>
+<div class="eyebrow">Second-screen guide</div>
 <h2 id="dex-title">All 151 in your<br>Pokédex.</h2>
 <p>Enable the second display under <strong>Tools → Stadion DS</strong> and launch your ROM. Once the game loads the Pokémon names, tap <strong>Pokédex</strong> or <strong>Type chart</strong> on the lower screen.</p>
 <p>Tap <strong>Home</strong> or <strong>Battle</strong> to return. The game and battle timers keep running while you browse.</p>
@@ -69,8 +69,33 @@
 <details><summary>Recognize the new app icon</summary><p><img src="assets/mark.svg" width="56" height="56" alt="Green dual-screen handheld">The Android app now uses our website icon. It adapts to round launcher masks and supports themed icons.</p></details>
 </div>
 </section>
+<section class="dark" id="thor-guide" aria-labelledby="thor-title">
+<div class="wrap block">
+<div class="eyebrow">v0.1.5 · AYN Thor</div>
+<h2 id="thor-title">Hear the cry. <em>Compare the stats.</em></h2>
+<p class="thor-note">These screenshots show Stadion DS in German. Tap any image to open it at full size.</p>
+<div class="thor-pair">
+<div class="thor-entry"><a href="assets/thor/entry.png"><img loading="lazy" src="assets/thor/entry.png" alt="Charizard in the German Pokédex with four numbered controls"></a>
+<span aria-hidden="true">1</span><span aria-hidden="true">2</span><span aria-hidden="true">3</span><span aria-hidden="true">4</span>
+</div>
+<ol class="thor-steps">
+<li><strong>♪ Cry · Ruf</strong>Open a Pokédex entry and tap the note beside the portrait to hear the original cry from your ROM. Check voice and master volume if it sounds quiet.</li>
+<li><strong>Auto</strong>Turn this on to hear each new entry, even during battle. Green means enabled. Tap again to switch it off.</li>
+<li><strong>☆ Favorite</strong>Star this Pokémon to keep it on your shortlist across ROM languages.</li>
+<li><strong>Compare · Vergleichen</strong>Pick a second Pokémon. Green highlights the higher base stat for each row.</li>
+</ol></div>
+<div class="thor-grid"><figure><a href="assets/thor/list.png"><img loading="lazy" src="assets/thor/list.png" alt="Find a Pokémon on the AYN Thor"></a><figcaption><strong>Find a Pokémon</strong>Search by name or number. A gold star marks a favorite in the full list.</figcaption></figure>
+<figure><a href="assets/thor/favorites.png"><img loading="lazy" src="assets/thor/favorites.png" alt="Filter favorites on the AYN Thor"></a><figcaption><strong>Filter favorites</strong>Tap the star beside the search field to show only favorites. Tap it again to clear the filter.</figcaption></figure>
+<figure><a href="assets/thor/compare.png"><img loading="lazy" src="assets/thor/compare.png" alt="Read the comparison on the AYN Thor"></a><figcaption><strong>Read the comparison</strong>Read each bar from the center out. Here Charizard beats Caterpie in all five stats.</figcaption></figure>
+<figure><a href="assets/thor/follow.png"><img loading="lazy" src="assets/thor/follow.png" alt="Follow VS on the AYN Thor"></a><figcaption><strong>Follow VS</strong>Tap VS folgen to follow the opposing species during a CPU battle. Battle timers keep running.</figcaption></figure>
+<figure><a href="assets/thor/chart.png"><img loading="lazy" src="assets/thor/chart.png" alt="Check a matchup on the AYN Thor"></a><figcaption><strong>Check a matchup</strong>Pick a type. Attack (Angriff) shows damage dealt. Defense (Abwehr) shows damage received.</figcaption></figure>
+<figure><a href="assets/thor/comfort.png"><img loading="lazy" src="assets/thor/comfort.png" alt="Tools → Stadion DS → Comfort on the AYN Thor"></a><figcaption><strong>Tools → Stadion DS → Comfort</strong>Check for updates or enable daily checks. Back up the active N64 save on the left. Restore a copy on the right.</figcaption></figure>
+<figure><a href="assets/thor/standard.png"><img loading="lazy" src="assets/thor/standard.png" alt="Standard theme on the AYN Thor"></a><figcaption><strong>Standard theme</strong>The default home screen shows session time and texture activity on dark gray cards.</figcaption></figure>
+<figure><a href="assets/thor/oled.png"><img loading="lazy" src="assets/thor/oled.png" alt="OLED theme on the AYN Thor"></a><figcaption><strong>OLED theme</strong>Enable OLED in Comfort for true black and outlined cards. The Pokédex stays available outside battles.</figcaption></figure>
+</div></div></section>
 <section class="wrap block" id="controls">
 <div class="eyebrow">On the handheld</div><h2>Battle your way.</h2>
+<details><summary>See the next opponent after a knockout</summary><p>Under Enhancements → Quality of Life, enable Switch after KO and then Next opponent. Both screens show the CPU’s choice once it is final. Press A to switch or B to stay. If the CPU must wait for your decision, no preview is shown.</p></details>
 <div class="features">
 <article><div class="featureArt"><div class="bars"><span>1P</span><span>HP <i></i></span><span>PP <i></i></span></div></div><h3>Tap to battle</h3><p>Choose your team and moves on the lower screen. Follow HP, PP and status as the battle unfolds. Tap a reserve twice to confirm a switch.</p></article>
 <article><div class="featureArt"><strong class="swap">⇄</strong></div><h3>Switch after a KO</h3><p>When the CPU needs a replacement, pause the timers and decide. Press B to stay or A to choose a healthy reserve in eligible trainer battles.</p></article>
@@ -92,9 +117,9 @@
 </div>
 </div></section>
 <section class="dark" id="textures"><div class="wrap block split">
-<div><div class="eyebrow">Stadium4x Builder V4 / v0.1.4 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
+<div><div class="eyebrow">Stadium4x Builder V4 / v0.1.5 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
 <p>Build a pack from your own cartridge dump. Already using V4? Keep your existing pack for the same ROM. The renderer keeps individual Pokémon colors and supports all four island backgrounds, including the night transition.</p>
-<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
+<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
 <div class="guide"><ol>
 <li><h3>Export the artwork</h3>Extract the builder. Run Stadium4x.cmd on Windows or <code>bash Stadium4x.sh</code> on Linux. Choose 1 and select the ROM you play.</li>
 <li><h3>Upscale in chaiNNer</h3>Install <a href="https://github.com/chaiNNer-org/chaiNNer/releases/tag/v0.26.1">chaiNNer 0.26.1</a> and its PyTorch dependency. Run the non-empty workflows 01–04.</li>
@@ -104,12 +129,12 @@
 <section class="wrap block split" id="faq"><div><div class="eyebrow">Getting started</div><h2>Quick answers.</h2></div>
 <div>
 <details id="setup" open><summary>How do I start playing?</summary><p>Install the signed APK, open Stadion DS and tap Add. Select your own 32 MiB big-endian .z64 file. No games or HD packs are bundled. <a href="https://github.com/exusxt/stadion-ds/blob/main/docs/USAGE.md#1-verify-your-rom">Check the supported ROMs</a>.</p></details>
-<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.4/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
+<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
 <details><summary>Can I play on one screen?</summary><p>Yes. Turn off the second display in Tools → Stadion DS before starting the game. The panel is enabled by default on supported dual-screen devices.</p></details>
 <details><summary>Can I keep the original Stadion installed?</summary><p>Yes. The two apps have separate settings, saves and imported files. To update Stadion DS, install its new APK over the previous version.</p></details>
 <details><summary>Will my HD pack still work?</summary><p>Keep your existing .sds4 pack for the same ROM. Missing artwork uses the original resolution. To add V4 artwork to a Japanese project, run option 4 and the listed workflows, then rebuild with option 3. Japanese coverage is partial. Legacy .htc files are incompatible.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.1.4">Release notes ↗</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.1.5">Release notes ↗</a></div></footer>
 <dialog aria-label="AYN Thor gameplay screenshot"><button aria-label="Close screenshot" autofocus>×</button><img src="assets/thor.png" alt="Mewtwo battling on the upper screen with team HP and four moves on the lower touch panel"></dialog>
 </body></html>

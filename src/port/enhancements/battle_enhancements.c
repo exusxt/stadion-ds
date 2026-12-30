@@ -1,4 +1,7 @@
 #include "../ds/panel.h"
+#ifdef __ANDROID__
+#include "src/gsm_decoder.h"
+#endif
 // The battle's enhancements (hippodrome-utils docs/specs): what runs when a battle starts and on every frame it draws
 // its HUD (StadionPort.h "Enhancements": BattleScene_Init and Battle_RenderHud call these). Compiled with the game
 // code, kept in the port, so game/ holds only decomp code. Each enhancement checks its own setting.
@@ -35,6 +38,7 @@
 #include "rom_version.h"
 #include "enhancements.h"
 #include "battle_enhancements.h"
+#include "ko_preview.h"
 #include "card_models.h"
 
 #include <hippodrome/summary_card.h>
@@ -661,6 +665,33 @@ static void PanelTypeName(u8 type, char* out) {
     if (table) Port_TextToUtf8(Text_GetString(NULL, 0, table, PokemonType_ToDisplayIndex(type)), out, PORT_ENH_TEXT);
 }
 
+#ifndef VERSION_JP
+// Both games use the same GSM bitstream. Decode a private stream without
+// touching the two battle channels, DMA queues or the Pokédex music fades.
+int StadionDsDecodeCry(const u8* data, int length, short* samples, int capacity) {
+    if (length < 12 || memcmp(data, "MORT", 4) != 0) return 0;
+    int frames = ReadBE32(data + 4) >> 16;
+    if (frames <= 0 || frames > capacity / 160) return 0;
+    unk_D_800FCED8 stream = {0};
+    stream.unk_0000.gsm.nrp = 40;
+    int bit = 96;
+    for (int i = 0; i < frames; ++i) {
+        // A frame consumes at most 268 bits, plus up to 31 bits of alignment.
+        int offset = (bit >> 5) * 4;
+        if (offset >= length) return 0;
+        int available = length - offset;
+        stream.unk_25BC = bit & 31;
+        u8* window = (u8*)&stream + offsetof(unk_D_800FCED8, unk_1598);
+        memset(window, 0, 40);
+        memcpy(window, data + offset, available < 40 ? available : 40);
+        Gsm_Decode_Stream(&stream, samples + i * 160);
+        bit = offset * 8 + stream.unk_25BC;
+        if (bit > length * 8) return 0;
+    }
+    return frames * 160;
+}
+#endif
+
 // Compact Gen I order, excluding the unused Bird slot. Use the original
 // chart even when optional battle rules temporarily alter type matchups.
 static int DexType(u8 type) {
@@ -694,6 +725,7 @@ void StadionDsLoadCatalog(void) {
         dex.stats[id][3] = mon->baseSpeed;
         dex.stats[id][4] = mon->baseSpecial;
     }
+    dex.audioBase = Port_RomToRaw((u32)(uintptr_t)gAudioData);
     StadionDsPublishCatalog(&dex);
     loaded = 1;
 }
@@ -759,7 +791,13 @@ static void Publish(void) {
         sActivePokemon[1]->state.replacementState == 0x10 &&
         sActivePokemon[0]->state.replacementState != 0x10 && sActivePokemon[0]->state.selectedCommandOption != 3 &&
         Port_KoChoiceEnabled() && PortRule_ShiftOffersSwitch(sActivePokemon[0], sActivePokemon[1])) {
-        v.dsKoChoice = sActivePokemon[0]->state.selectedCommandOption == 2 ? 2 : 1;
+        v.dsKoChoice = KoPreviewPending(sActivePokemon[0], sActivePokemon[1]) ? 3 :
+                       sActivePokemon[0]->state.selectedCommandOption == 2 ? 2 : 1;
+        const int next = KoPreviewSpecies(sActivePokemon[1]);
+        if (next) {
+            char name[64];
+            Port_TextToUtf8(Text_CopySpeciesName(name, next), v.dsIncoming, sizeof v.dsIncoming);
+        }
     }
 #endif
     for (s = 0; s < 2; s++) {

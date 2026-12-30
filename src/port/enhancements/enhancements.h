@@ -142,6 +142,7 @@ int Port_Enh_LatestMemory(PortEnhMemoryView* out); // 0 when the screen is not s
 typedef struct PortEnhBattleView {
 #ifdef __ANDROID__
     uint8_t dsKoChoice, dsOptions;
+    char dsIncoming[PORT_ENH_TEXT];
     int8_t dsStages[2][6], dsQuarter[4]; // -1 when no meaningful matchup
     int dsPower[4], dsAccuracy[4];
     char dsDescription[4][512], dsType[4][PORT_ENH_TEXT], dsFoeTypes[2][PORT_ENH_TEXT];

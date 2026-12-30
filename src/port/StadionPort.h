@@ -458,6 +458,7 @@ void PortEnh_BattleOverPortraits(void);
 // command phase's frame count, sElapsedOrderSelectionTime) and last.
 void PortEnh_MoveMenuInput(struct ActivePokemon* a);
 int Port_KoChoiceEnabled(void);
+int Port_KoPreviewEnabled(void);
 int Port_MewRentalsEnabled(void);
 void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* foe, float elapsed_frames);
 void PortEnh_PlayerCommandEnd(struct ActivePokemon* a);

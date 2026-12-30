@@ -7,6 +7,7 @@
 #include "moves.h"
 #include "status.h"
 #include "StadionPort.h"
+#include "enhancements/ko_preview.h"
 
 #define SELECTED_COMMAND_NONE 0
 #define SELECTED_COMMAND_FIGHT 1
@@ -1316,6 +1317,7 @@ s32 BattleScene_HandlePlayerForcedActionState(ActivePokemon* pokemon1, ActivePok
         // PORT: A opens the regular party menu. Consume that press here so it
         // cannot also choose slot six. L in the party menu returns to the question.
         if (Port_KoChoiceEnabled()) {
+            if (KoPreviewPending(pokemon1, pokemon2)) return 1;
             if (state1->selectedCommandOption == 2) {
                 BattleScene_HandlePlayerPartySelection(pokemon1);
                 return 1;

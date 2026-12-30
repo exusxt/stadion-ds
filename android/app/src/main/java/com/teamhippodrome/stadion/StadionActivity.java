@@ -9,6 +9,7 @@ import org.libsdl.app.SDLActivity;
 // The game is libmain.so (the repository's CMakeLists.txt); SDL itself is libSDL3.so.
 public class StadionActivity extends SDLActivity {
     private final BattlePanel.Displays displays = new BattlePanel.Displays(this);
+    public void checkDsRelease(boolean automatic) { ReleaseCheck.start(getApplicationContext(), automatic); }
 
     @Override protected void onResume() {
         super.onResume();

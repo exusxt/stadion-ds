@@ -38,10 +38,13 @@ final class DexIndex {
         search("");
     }
 
-    void search(String input) {
+    void search(String input) { search(input,null,0); }
+
+    void search(String input, boolean[] favorites, int exclude) {
         String q = normalize(input);
         count = 0;
         for (int id=1; id<=COUNT; id++) {
+            if (id==exclude || (favorites!=null && !favorites[id])) continue;
             if (numbers[id].startsWith(q) || Integer.toString(id).startsWith(q) || names[id].contains(q))
                 results[count++] = id;
         }

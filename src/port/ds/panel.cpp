@@ -1,6 +1,9 @@
 // The presentation reads the same immutable HUD snapshot as the summary bars.
 // Only the game thread turns a tap into a button in the current command menu.
 #include "panel.h"
+#include "port/rom_version.h"
+#include <vector>
+#include <cstring>
 #include "textures.h"
 #include "port/enhancements/enhancements.h"
 #include <algorithm>
@@ -27,8 +30,11 @@ constexpr unsigned picks[] = {0x4000, 2, 8, 0x8000, 4, 1, 0x20};
 
 static std::atomic<int> enabled{-1};
 static std::atomic<int> options{0};
+static std::atomic<bool> oled{false};
+void StadionDsSetOled(int on) { oled = on != 0; }
 int StadionDsOptions() { return options.load(); }
 void StadionDsInitPanel() {
+    StadionDsSetOled(CVarGetInteger("gDS.Oled", 0));
     options = (CVarGetInteger("gDS.Details", 0) ? DS_DETAILS : 0) |
               (CVarGetInteger("gDS.Matchup", 0) ? DS_MATCHUP : 0) |
               (CVarGetInteger("gDS.Foe", 0) ? DS_FOE : 0) |
@@ -74,6 +80,79 @@ int StadionDsAction(int menu, int member, int koChoice) {
 }
 
 #define DS_JNI(name) Java_com_teamhippodrome_stadion_BattlePanel_##name
+extern "C" JNIEXPORT jboolean JNICALL DS_JNI(oledEnabled)(JNIEnv*, jclass) { return oled.load(); }
+
+namespace {
+std::vector<uint8_t> cries[152];
+std::mutex previewLock;
+std::vector<short> preview;
+uint64_t cursor = 0;
+int sampleRate = 0;
+
+uint32_t Word(const uint8_t* d) {
+    return (uint32_t(d[0])<<24) | (d[1]<<16) | (d[2]<<8) | d[3];
+}
+
+// audio_bank_init.c: region 4, sequence 0, one stream per species.
+// The raw base already accounts for the ROM release and its relocation.
+void LoadCries(uint32_t base) {
+    uint8_t h[12];
+    auto read = [&](uint32_t at) { return Port_RomRead(at,h,sizeof h)==sizeof h; };
+    if (!read(base+16) || Word(h)>=0x2000000) return;
+    uint32_t region = base + Word(h);
+    if (!read(region) || Word(h+4)>=0x2000000) return;
+    uint32_t bank = region + Word(h+4);
+    if (!read(bank) || (Word(h)&65535)<151) return;
+    for (int id=1; id<=151; ++id) {
+        if (!read(bank+4+(id-1)*8)) break;
+        uint32_t offset=Word(h), len=Word(h+4);
+        if (offset>=0x2000000 || len<12 || len>65536) continue;
+        auto& bytes=cries[id];
+        bytes.resize(len);
+        if (Port_RomRead(bank+offset,bytes.data(),len)!=len || std::memcmp(bytes.data(),"MORT",4))
+            bytes.clear();
+    }
+}
+}
+
+extern "C" JNIEXPORT jboolean JNICALL DS_JNI(cry)(JNIEnv*, jclass, jint id) {
+    std::vector<short> pcm;
+    int rate=0;
+    if (id!=0) {
+        if (id<1 || id>151 || cries[id].empty()) return false;
+        const auto& bytes=cries[id];
+        rate=Word(bytes.data()+4)&65535;
+        if (rate<8000 || rate>48000) return false;
+        pcm.resize(160*512);
+        int n=StadionDsDecodeCry(bytes.data(),bytes.size(),pcm.data(),pcm.size());
+        if (!n) return false;
+        pcm.resize(n);
+    }
+    std::lock_guard<std::mutex> guard(previewLock);
+    preview.swap(pcm);
+    cursor=0;
+    sampleRate=rate;
+    return true;
+}
+
+const void* StadionDsMixCry(const void* data, unsigned bytes, int frequency, int gain) {
+    std::unique_lock<std::mutex> guard(previewLock,std::try_to_lock);
+    if (!guard || preview.empty() || frequency<=0) return data;
+    // Mix into a host copy. Neither the game buffer nor its audio timing changes.
+    static thread_local std::vector<short> mixed;
+    mixed.resize(bytes/2);
+    std::memcpy(mixed.data(),data,bytes);
+    for (size_t i=0; i+1<mixed.size(); i+=2) {
+        size_t pos=cursor/frequency;
+        if (pos>=preview.size()) { preview.clear(); break; }
+        int sample=(int(preview[pos])*gain)/65536;
+        for (size_t ch=i; ch<=i+1; ++ch)
+            mixed[ch]=static_cast<short>(std::clamp(mixed[ch]+sample,-32768,32767));
+        cursor+=sampleRate;
+    }
+    return mixed.data();
+}
+
 static std::string catalog;
 void StadionDsPublishCatalog(const DsCatalog* dex) {
     using Json = nlohmann::json;
@@ -86,6 +165,7 @@ void StadionDsPublishCatalog(const DsCatalog* dex) {
     for (const auto& name : dex->types) types.push_back(name);
     auto bytes = Json({entries, types, dex->chart}).dump(-1, ' ', false, Json::error_handler_t::replace);
     std::lock_guard<std::mutex> guard(lock);
+    LoadCries(dex->audioBase);
     catalog.swap(bytes);
 }
 
@@ -114,6 +194,7 @@ extern "C" JNIEXPORT void JNICALL DS_JNI(visible)(JNIEnv*, jclass, jboolean on) 
 extern "C" JNIEXPORT void JNICALL DS_JNI(press)(JNIEnv*, jclass, jint code) {
     PortEnhBattleView v;
     if (!StadionDsVisible() || !Port_Enh_LatestBattle(&v) || v.viewer != 0) return;
+    if (v.dsKoChoice == 3) return; // CPU still deciding
     const bool party = v.dsKoChoice != 1 && code >= 20 && code <= 25;
     const bool command = v.dsKoChoice == 1 ? code == 26 || code == 27
                        : v.dsKoChoice == 2 ? code == 28 : code >= 10 && code <= 13;
@@ -159,7 +240,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         const auto& c = side.cards[i];
         const bool active = c.flags & HU_CARD_F_ACTIVE;
         int action = v.orderSelect ? 30 + i : (!active && c.hp && v.dsParty[i] ? 19 + v.dsParty[i] : 0);
-        if (v.dsKoChoice == 1) action = 0;
+        if (v.dsKoChoice == 1 || v.dsKoChoice == 3) action = 0;
         team.push_back({v.names[0][i], c.level, c.hp, c.max_hp, c.status, active,
                         v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
         if (active && !v.orderSelect && !v.dsKoChoice) {
@@ -181,7 +262,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         }
     }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages, species}).dump(
+                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

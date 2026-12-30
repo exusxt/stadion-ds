@@ -12,6 +12,8 @@ import java.util.Arrays;
 
 final class BattlePanel extends Presentation {
     private static native int setting();
+    private static native boolean oledEnabled();
+    static native boolean cry(int species);
     private static native int[] stats();
     private static native byte[] snapshot();
     private static native byte[] catalog();
@@ -109,7 +111,7 @@ final class BattlePanel extends Presentation {
         private static final long started = SystemClock.elapsedRealtime();
         private long nextTick, nextCatalog;
         private Pokedex dex;
-        private boolean dexTouch;
+        private boolean dexTouch, oled;
 
         int typeColor(int type) { return 0xff000000 | TYPES[type]; }
 
@@ -136,6 +138,7 @@ final class BattlePanel extends Presentation {
             confirmation.clear();
             cancelTouch();
             removeCallbacks(this);
+            cry(0);
             visible(false);
             super.onDetachedFromWindow();
         }
@@ -153,6 +156,11 @@ final class BattlePanel extends Presentation {
                 invalidate();
             }
             long now = SystemClock.elapsedRealtime();
+            boolean theme = oledEnabled();
+            if (oled != theme) {
+                oled = theme;
+                invalidate();
+            }
             if (dex==null && now>=nextCatalog) {
                 nextCatalog=now+1000;
                 byte[] bytes=catalog();
@@ -185,9 +193,24 @@ final class BattlePanel extends Presentation {
             if (width > w) p.setTextSize(size*w/width);
             c.drawText(text,x,y-(p.descent()+p.ascent())/2,p);
         }
+        void surface(Canvas c, float left, float top, float right, float bottom,
+                     int normal, boolean active, boolean pressed) {
+            int fill = pressed ? 0xff374658 : active ? 0xff193b30 : normal;
+            if (oled) fill = pressed ? 0xff203446 : active ? 0xff062117 : Color.BLACK;
+            p.setColor(fill);
+            c.drawRoundRect(left,top,right,bottom,12,12,p);
+            if (oled) {
+                float width = p.getStrokeWidth();
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.5f);
+                p.setColor(pressed ? 0xff89b9e8 : active ? 0xff45c36a : 0xff394657);
+                c.drawRoundRect(left,top,right,bottom,12,12,p);
+                p.setStyle(Paint.Style.FILL);
+                p.setStrokeWidth(width);
+            }
+        }
         private void box(Canvas c, RectF b, int action, boolean active) {
-            p.setColor(action!=0 && down==action ? 0xff374658 : active ? 0xff193b30 : CARD);
-            c.drawRoundRect(b,12,12,p);
+            surface(c,b.left,b.top,b.right,b.bottom,CARD,active,action!=0 && down==action);
             if (action>0) hits[action]=b;
         }
         private void idle(Canvas c) {
@@ -334,7 +357,7 @@ final class BattlePanel extends Presentation {
 
         @Override protected void onDraw(Canvas c) {
             Arrays.fill(hits,null);
-            c.drawColor(0xff12161d);
+            c.drawColor(oled ? Color.BLACK : 0xff12161d);
             c.scale(getWidth()/800f,getHeight()/600f);
             if (dex!=null) {
                 dex.draw(c,data!=null);
@@ -380,7 +403,24 @@ final class BattlePanel extends Presentation {
                     case 9: choices = new String[]{"ポケモンを変えますか？", "続ける", "交代"}; break;
                     default: choices = new String[]{"Switch Pokémon?", "Stay in", "Switch"}; break;
                 }
-                label(c,choices[0],426,140,336,30,TEXT);
+                if (data.optInt(3)==3) {
+                    label(c,"…",426,140,336,30,DIM);
+                    return;
+                }
+                String incoming=data.optString(8);
+                if (!incoming.isEmpty()) {
+                    String prefix;
+                    switch (info[0]) {
+                        case 5: prefix="Adversaire : "; break;
+                        case 6: prefix="Gegner bringt "; break;
+                        case 7: prefix="Rival envía a "; break;
+                        case 8: prefix="Avversario: "; break;
+                        case 9: prefix="あいてのつぎは "; break;
+                        default: prefix="Opponent sends out ";
+                    }
+                    label(c,prefix+incoming,426,121,336,25,GOLD);
+                }
+                label(c,choices[0],426,incoming.isEmpty()?140:164,336,30,TEXT);
                 if (data.optInt(3) == 1) {
                     box(c,new RectF(406,202,784,316),27,true);
                     label(c,"A",428,259,40,28,GOLD);

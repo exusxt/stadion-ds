@@ -83,3 +83,4 @@ PORT_STAT_EVASIVENESS,EVASIVENESS,AGILIDAD,回避率,EVASÃO,FLUCHT-WERT,회피�
 PORT_CARD_SP_ATK,SP. ATK,AT. ESP.,特攻,AT. ESP.,SP.-ANG.,특수공격,ATQ. SPÉ.,ATT. SP.,"Card of a Pokémon before a battle, with the battle rule that splits Special: Sp. Atk, in capitals like the ROM's SPECIAL. Short: it shares a line with a number"
 PORT_CARD_SP_DEF,SP. DEF,DEF. ESP.,特防,DEF. ESP.,SP.-VERT.,특수방어,DÉF. SPÉ.,DIF. SP.,"Card of a Pokémon before a battle, with the battle rule that splits Special: Sp. Def, in capitals like the ROM's SPECIAL. Short: it shares a line with a number"
 PORT_KO_CHOICE,A: Switch   B: Stay in,A: Cambiar   B: Seguir,A：交代　B：続ける,A: Trocar   B: Ficar,A: Wechseln   B: Weiterkämpfen,A: 교체   B: 계속,A : Changer   B : Continuer,A: Cambia   B: Continua,
+PORT_KO_NEXT,Opponent sends out,Rival envía a,相手の次は,Rival envia,Gegner bringt,상대의 다음 포켓몬,Adversaire :,Avversario:,

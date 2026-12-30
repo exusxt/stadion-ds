@@ -69,6 +69,10 @@ extern "C" int Port_MewRentalsEnabled(void) {
     return CVarGetInteger("gEnhancements.MewRentals", 0) != 0;
 }
 
+extern "C" int Port_KoPreviewEnabled(void) {
+    return Port_KoChoiceEnabled() && CVarGetInteger("gEnhancements.KoPreview", 0) != 0;
+}
+
 extern "C" int Port_KoChoiceEnabled(void) {
     return CVarGetInteger("gEnhancements.KoChoice", 0) != 0;
 }

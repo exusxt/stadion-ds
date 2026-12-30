@@ -41,6 +41,15 @@
 #include <libultraship/bridge/consolevariablebridge.h>
 #ifdef __ANDROID__
 #include "ds/textures.h"
+#include "ds/panel.h"
+#include "ds/updates.h"
+
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_ReleaseCheck_completed(
+        JNIEnv* env, jclass, jstring value) {
+    const char* text = env->GetStringUTFChars(value, nullptr);
+    DsUpdates::Complete(text ? text : "-");
+    if (text) env->ReleaseStringUTFChars(value, text);
+}
 #endif
 #include <libultraship/bridge/controllerbridge.h>
 #include <libultraship/bridge/resourcebridge.h>
@@ -557,7 +566,7 @@ std::string ContentDisplayName(const std::string& uri) {
     return name.find('/') == std::string::npos ? name : "";
 }
 
-std::string ImportPicked(const std::string& uri, std::string& error) {
+std::string ImportPicked(const std::string& uri, std::string& error, bool save) {
     if (uri.rfind("content://", 0) != 0) {
         return uri;
     }
@@ -592,8 +601,10 @@ std::string ImportPicked(const std::string& uri, std::string& error) {
     bool copied = in != nullptr && out != nullptr;
     if (copied) {
         char chunk[65536];
-        size_t n;
+        size_t n, total = 0;
         while ((n = SDL_ReadIO(in, chunk, sizeof chunk)) > 0) {
+            total += n;
+            if (save && total > 0x20000) { copied = false; break; }
             if (SDL_WriteIO(out, chunk, n) != n) { copied = false; break; }
         }
         copied = copied && SDL_GetIOStatus(in) == SDL_IO_STATUS_EOF;
@@ -614,7 +625,9 @@ void PickCallback(void*, const char* const* files, int) {
     std::string picked = files != nullptr && files[0] != nullptr ? files[0] : "";
     std::string error;
 #if defined(__ANDROID__)
-    picked = ImportPicked(picked, error);
+    bool save;
+    { std::lock_guard<std::mutex> guard(gPickLock); save = gPickStadiumSave; }
+    picked = ImportPicked(picked, error, save);
 #endif
     std::lock_guard<std::mutex> g(gPickLock);
     gPickResult = picked;
@@ -1411,6 +1424,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         mChanged = ApplyPick();
 #ifdef __ANDROID__
+        ComfortResults(s);
         if (!mDSPick.empty()) {
             PortRomVersion version = PORT_ROM_VERSION_COUNT;
             if (Port::CheckRomDumpFile(s.rom, &version).empty() && StadionDsCheckPack(mDSPick.c_str(), version)) {
@@ -1656,8 +1670,61 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
 #ifdef __ANDROID__
-    bool mDS = false, mDSPlus = false;
-    std::string mDSPick;
+    bool mDS = false, mDSPlus = false, mComfort = false;
+    std::string mDSPick, mRestore, mRestoreRom;
+
+    bool ConfirmDs(const std::string& title, const std::string& message, const std::string& accept) {
+        const auto cancel = Tr("CANCEL");
+        const SDL_MessageBoxButtonData buttons[] = {
+            {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, cancel.c_str()}, {0, 1, accept.c_str()}};
+        SDL_MessageBoxData dialog{};
+        dialog.window = MainWindow();
+        dialog.title = title.c_str();
+        dialog.message = message.c_str();
+        dialog.buttons = buttons;
+        dialog.numbuttons = 2;
+        int choice = 0;
+        return SDL_ShowMessageBox(&dialog, &choice) && choice == 1;
+    }
+
+    void ComfortResults(State& s) {
+        if (!mRestore.empty()) {
+            // ImportStadiumSave validated the selected region and wrote a separate
+            // working copy. Only change the active path after explicit confirmation.
+            const auto title = Tr("DS_RESTORE");
+            if (s.rom != mRestoreRom || !CheckRom(s.rom).empty()) {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), Tr("MSG_ROM_NONE").c_str(), MainWindow());
+            } else if (ConfirmDs(title, RomLabel() + "\n" + Tr("DS_USE_COPY", { FileName(mRestore) }), title)) {
+                s.Save() = mRestore;
+                Store(s);
+                mCheckFresh = false;
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title.c_str(),
+                    Tr("DS_RESTORED", {FileName(mRestore)}).c_str(), MainWindow());
+            }
+            if (mRestore != s.Save()) {
+                std::error_code ec;
+                fs::remove(fs::u8path(mRestore), ec); // only our unselected new copy
+            }
+            mRestore.clear();
+        }
+        if (!DsUpdates::ready || gPickTarget || !gPickExportSource.empty()) return;
+        std::string result;
+        {
+            std::lock_guard<std::mutex> guard(DsUpdates::mutex);
+            result.swap(DsUpdates::result);
+            DsUpdates::ready = false;
+            DsUpdates::busy = false;
+        }
+        if (result.empty()) {
+            if (!DsUpdates::silent) DsUpdates::Start(false);
+        } else if (result[0] == 'v') {
+            if (ConfirmDs("Stadion DS", Tr("DS_NEW", {result}), "GitHub"))
+                SDL_OpenURL(("https://github.com/exusxt/stadion-ds/releases/tag/" + result).c_str());
+        } else if (!DsUpdates::silent) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Stadion DS",
+                Tr(result == "=" ? "DS_CURRENT" : "DS_OFFLINE").c_str(), MainWindow());
+        }
+    }
 #endif
     std::string mToolsStatus;
     bool mToolsTestOpened = false, mTools = false;
@@ -1787,9 +1854,10 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
 #ifdef __ANDROID__
         if (mDS) {
-            Heading(x, y, w, mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus ? "" : "Stadium4x", 130, 108);
+            Heading(x, y, w, mComfort ? Tr("DS_COMFORT") : mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus || mComfort ? "" : "Stadium4x", 130, 108);
             if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) {
-                if (mDSPlus) mDSPlus = false;
+                if (mComfort) mComfort = false;
+                else if (mDSPlus) mDSPlus = false;
                 else mDS = false;
                 return;
             }
@@ -1799,6 +1867,30 @@ class LauncherWindow : public Ship::GuiWindow {
                                           x+w-270, y+pos, 90, 246);
                 if (picked >= 0) { CVarSetInteger(key, picked == 0); CVarSave(); }
             };
+            if (mComfort) {
+                row("gDS.AutoUpdate", Tr("DS_AUTO"), 57, 0);
+                if (Button(DsUpdates::busy ? Tr("DS_WAIT") : Tr("DS_CHECK"), x+18, y+98, 330, 34))
+                    DsUpdates::Start(false);
+                row("gDS.Oled", Tr("DS_OLED"), 148, 0);
+                StadionDsSetOled(CVarGetInteger("gDS.Oled", 0));
+                Section(x+18, y+202, w-36, Tr("TOOLS_SAVE"));
+                const auto problem = CheckRom(s.rom);
+                const auto line = problem.empty() ? RomLabel() + "  /  " + FileName(s.Save()) : problem;
+                Text(x+18, y+235, Shortened(line, w-44, gFonts.body), gFonts.body, Theme::dim);
+                ImGui::BeginDisabled(!problem.empty());
+                if (Button(Tr("DS_BACKUP"), x+18, y+278, 325, 40)) {
+                    std::string path, error;
+                    if (Port::ExportStadiumSave(fs::u8path(s.Save()), directory, path, error)) OfferExport(path);
+                    else SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("EXPORT_FAILED").c_str(),
+                                                  TrMessage(error).c_str(), MainWindow());
+                }
+                if (Button(Tr("DS_RESTORE"), x+362, y+278, 325, 40)) {
+                    mRestoreRom = s.rom;
+                    Pick(&mRestore, false, FileKind::Save, "", true, SaveKind(s));
+                }
+                ImGui::EndDisabled();
+                return;
+            }
             if (mDSPlus) {
                 row("gDS.Details", Tr("DS_DETAILS"), 60, 0);
                 row("gDS.Matchup", Tr("DS_MATCHUP"), 108, 0);
@@ -1807,6 +1899,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 row("gDS.Stages", Tr("DS_STAGES"), 252, 0);
                 return;
             }
+            if (Button(Tr("DS_COMFORT"), x+335, y+218, 240, 34)) mComfort = true;
             if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
             row("gDS.Panel", Tr("DS_PANEL"), 64, 1);
             row("gDS.HD", Tr("DS_TEXTURES"), 114, 0);
@@ -3315,6 +3408,15 @@ class LauncherWindow : public Ship::GuiWindow {
         c = row(Tr("ENH_KO_CHOICE"), "ko-choice", Tr("ENH_KO_CHOICE_HINT"), Port_KoChoiceEnabled() != 0);
         if (c >= 0) {
             CVarSetInteger("gEnhancements.KoChoice", c == 0);
+            if (c != 0) CVarSetInteger("gEnhancements.KoPreview", 0);
+            CVarSave();
+        }
+        const bool canPreview = Port_KoChoiceEnabled() != 0;
+        ImGui::BeginDisabled(!canPreview);
+        c = row(Tr("ENH_KO_PREVIEW"), "ko-preview", Tr("ENH_KO_PREVIEW_HINT"), Port_KoPreviewEnabled() != 0);
+        ImGui::EndDisabled();
+        if (canPreview && c >= 0) {
+            CVarSetInteger("gEnhancements.KoPreview", c == 0);
             CVarSave();
         }
         c = row(Tr("ENH_MEW_RENTALS"), "mew-rentals", Tr("ENH_MEW_RENTALS_HINT"), Port_MewRentalsEnabled() != 0);
@@ -4579,6 +4681,9 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
         if (getenv("PORT_TEST_UNKNOWN_PAD") != nullptr) Port::AttachTestPad();
         static const char* scriptPath = getenv("PORT_LAUNCHER_SCRIPT");
         std::vector<ScriptStep> script = scriptPath != nullptr ? LoadScript(scriptPath) : std::vector<ScriptStep>{};
+#ifdef __ANDROID__
+        if (CVarGetInteger("gDS.AutoUpdate", 0)) DsUpdates::Start(true);
+#endif
         for (int frame = 0; !play && !quit && !restart && window->IsRunning(); frame++) {
             window->HandleEvents();
             Port::DebugMinimize((unsigned long long)frame); // test hook: PORT_DEBUG_MINIMIZE

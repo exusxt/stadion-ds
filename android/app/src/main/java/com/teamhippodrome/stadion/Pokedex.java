@@ -11,7 +11,7 @@ import org.json.JSONException;
 final class Pokedex {
     static final int HEIGHT=540;
     private static final int TEXT=0xffe6e9ee, GOLD=0xfff0b429, DIM=0xffa4afbe,
-            GREEN=0xff54d68a, CARD=0xff1b222d, ACTIVE=0xff193b30;
+            GREEN=0xff54d68a, CARD=0xff1b222d;
     private static final int HOME=0, LIST=1, ENTRY=2, SEARCH=3, TYPES=4;
     private static final int PAGE=12, KEYS=40;
     private final BattlePanel.Board board;
@@ -22,7 +22,12 @@ final class Pokedex {
     private final String[] labels;
     private final String[] stats;
     private int screen, page, selected=1, opponent, type, keyboard;
-    private boolean defense, follow;
+    private static final int COMPARE=5;
+    private final android.content.SharedPreferences prefs;
+    private final boolean[] favorite=new boolean[152];
+    private boolean defense, follow, favoritesOnly, autoCry;
+    private int comparing, lastCry;
+    private final String compareLabel, cryLabel;
     private String query="";
     private final ArrayList<RectF> buttons=new ArrayList<>();
     private final ArrayList<Runnable> actions=new ArrayList<>();
@@ -30,6 +35,20 @@ final class Pokedex {
 
     Pokedex(BattlePanel.Board board, JSONArray root, int region) throws JSONException {
         this.board=board;
+        prefs=board.getContext().getSharedPreferences("ds-dex",android.content.Context.MODE_PRIVATE);
+        for (int i=1;i<=151;i++) favorite[i]=prefs.getBoolean("star"+i,false);
+        autoCry=prefs.getBoolean("autoCry",false);
+        String[] actionsText;
+        switch (region) {
+            case 5: actionsText=new String[]{"Comparer","Cri"}; break;
+            case 6: actionsText=new String[]{"Vergleichen","Ruf"}; break;
+            case 7: actionsText=new String[]{"Comparar","Grito"}; break;
+            case 8: actionsText=new String[]{"Confronta","Verso"}; break;
+            case 9: actionsText=new String[]{"比較","鳴き声"}; break;
+            default: actionsText=new String[]{"Compare","Cry"};
+        }
+        compareLabel=actionsText[0];
+        cryLabel=actionsText[1];
         JSONArray list=root.getJSONArray(0), names=root.getJSONArray(1), chart=root.getJSONArray(2);
         for (int i=0;i<15;i++) {
             types[i]=names.getString(i);
@@ -61,6 +80,14 @@ final class Pokedex {
     void opponent(int id) {
         opponent=id>0 && id<=151 ? id : 0;
         if (follow && opponent!=0) selected=opponent;
+        syncCry();
+    }
+
+    private void syncCry() {
+        int wanted=screen==ENTRY ? selected : 0;
+        if (wanted==lastCry) return;
+        lastCry=wanted;
+        BattlePanel.cry(autoCry ? wanted : 0);
     }
 
     private void card(Canvas c, float x,float y,float w,float h,int color) {
@@ -76,7 +103,7 @@ final class Pokedex {
         int n=buttons.size();
         buttons.add(new RectF(x,y,x+w,y+h));
         actions.add(action);
-        card(c,x,y,w,h,n==pressed?0xff374658:active?ACTIVE:CARD);
+        board.surface(c,x,y,x+w,y+h,CARD,active,n==pressed);
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(active?GREEN:TEXT);
         p.setTextSize(21);
@@ -97,6 +124,7 @@ final class Pokedex {
         cancel();
         if (n>=0 && hit(x,y)==n) {
             actions.get(n).run();
+            syncCry();
             buttons.clear();
             actions.clear();
         }
@@ -105,38 +133,48 @@ final class Pokedex {
     void draw(Canvas c,boolean battle) {
         buttons.clear();
         actions.clear();
-        button(c,14,542,248,52,labels[battle?1:0],screen==HOME,()->screen=HOME);
+        button(c,14,542,248,52,labels[battle?1:0],screen==HOME,()->{if(comparing!=0){comparing=0;search("");} screen=HOME;});
         button(c,276,542,248,52,"Pokédex",screen!=HOME && screen!=TYPES,()->{
+            if (comparing!=0) { comparing=0; search(""); }
             if (follow && opponent>0) { selected=opponent; screen=ENTRY; }
             else screen=LIST;
         });
-        button(c,538,542,248,52,labels[2],screen==TYPES,()->screen=TYPES);
+        button(c,538,542,248,52,labels[2],screen==TYPES,()->{if(comparing!=0){comparing=0;search("");} screen=TYPES;});
         switch (screen) {
             case LIST: list(c); break;
             case SEARCH: keyboard(c); break;
             case ENTRY: entry(c); break;
             case TYPES: chart(c); break;
+            case COMPARE: comparison(c); break;
         }
     }
 
     private void search(String s) {
         query=s;
         page=0;
-        index.search(s);
+        index.search(s, favoritesOnly ? favorite : null, comparing);
         follow=false;
     }
 
     private void list(Canvas c) {
-        button(c,14,10,395,56,query.isEmpty()?labels[3]:"⌕  "+query,false,()->{keyboard=0;screen=SEARCH;});
+        button(c,14,10,314,56,query.isEmpty()?labels[3]:"⌕  "+query,false,()->{keyboard=0;screen=SEARCH;});
+        button(c,338,10,70,56,favoritesOnly?"★":"☆",favoritesOnly,()->{
+            favoritesOnly=!favoritesOnly;
+            search(query);
+        });
         button(c,418,10,64,56,"×",false,()->search(""));
-        if (opponent>0) button(c,492,10,294,56,labels[9]+" · "+entries[opponent].optString(0),follow,()->{
+        if (comparing!=0) button(c,492,10,294,56,entries[comparing].optString(0)+"  ×",true,()->{
+            selected=comparing; comparing=0; search(""); screen=ENTRY;
+        });
+        else if (opponent>0) button(c,492,10,294,56,labels[9]+" · "+entries[opponent].optString(0),follow,()->{
             follow=true; selected=opponent; screen=ENTRY;
         });
         if (index.count==0) text(c,labels[8],28,240,740,26,DIM);
         for (int i=0;i<PAGE && page*PAGE+i<index.count;i++) {
             int id=index.results[page*PAGE+i];
             int x=14+(i%3)*260, y=78+(i/3)*98;
-            button(c,x,y,252,89,"",false,()->{selected=id;follow=false;screen=ENTRY;});
+            button(c,x,y,252,89,"",false,()->{selected=id;follow=false;screen=comparing==0?ENTRY:COMPARE;});
+            if (favorite[id]) text(c,"★",x+217,y+23,26,21,GOLD);
             board.picture(c,entries[id].optInt(1),x+6,y+44,68);
             text(c,"#"+index.numbers[id],x+80,y+24,154,17,GOLD);
             text(c,entries[id].optString(0),x+80,y+58,164,22,TEXT);
@@ -172,7 +210,19 @@ final class Pokedex {
         if (opponent>0 || follow) button(c,628,10,158,54,labels[9],follow,()->{
             follow=!follow; if (follow && opponent>0) selected=opponent;
         });
-        card(c,14,80,330,218,CARD);
+        board.surface(c,14,80,14+330,80+218,CARD,false,false);
+        button(c,20,86,66,56,favorite[selected]?"★":"☆",favorite[selected],()->{
+            favorite[selected]=!favorite[selected];
+            prefs.edit().putBoolean("star"+selected,favorite[selected]).apply();
+            index.search(query,favoritesOnly?favorite:null,0);
+            page=Math.min(page,Math.max(0,(index.count-1)/PAGE));
+        });
+        button(c,257,86,80,54,"♪ "+cryLabel,false,()->BattlePanel.cry(selected));
+        button(c,257,149,80,54,"Auto",autoCry,()->{
+            autoCry=!autoCry;
+            prefs.edit().putBoolean("autoCry",autoCry).apply();
+            BattlePanel.cry(autoCry?selected:0);
+        });
         board.picture(c,mon.optInt(1),105,164,148);
         text(c,types[a],40,263,132,22,color(a));
         if (b!=a) text(c,types[b],186,263,144,22,color(b));
@@ -183,14 +233,43 @@ final class Pokedex {
             card(c,454,y-6,265*value/255f,12,GREEN);
             text(c,Integer.toString(value),732,y,55,21,TEXT);
         }
-        text(c,"GEN 1   /   "+labels[6],16,324,750,18,GOLD);
+        text(c,"GEN 1   /   "+labels[6],16,324,430,18,GOLD);
+        button(c,477,298,309,44,compareLabel,false,()->{
+            comparing=selected; favoritesOnly=false; search(""); screen=LIST;
+        });
         for (int i=0;i<15;i++) cell(c,i,346,60,index.multiplier(i,a,b),false,null);
+    }
+
+    private void comparison(Canvas c) {
+        button(c,14,10,202,54,"← "+labels[4],false,()->screen=LIST);
+        text(c,compareLabel,277,37,240,23,GOLD);
+        button(c,584,10,202,54,"×",false,()->{comparing=0;search("");screen=ENTRY;});
+        for (int side=0;side<2;side++) {
+            int id=side==0?comparing:selected;
+            JSONArray mon=entries[id];
+            int x=14+side*410, a=mon.optInt(2), b=mon.optInt(3);
+            board.surface(c,x,80,x+362,80+118,CARD,false,false);
+            board.picture(c,mon.optInt(1),x+5,139,97);
+            text(c,mon.optString(0),x+108,118,246,25,TEXT);
+            text(c,types[a]+(a==b?"":" / "+types[b]),x+108,161,246,19,color(a));
+        }
+        for (int i=0;i<5;i++) {
+            int a=entries[comparing].optJSONArray(4).optInt(i), b=entries[selected].optJSONArray(4).optInt(i);
+            int y=239+i*62;
+            text(c,stats[i],366,y,70,22,GOLD);
+            text(c,Integer.toString(a),19,y,56,23,a>b?GREEN:TEXT);
+            text(c,Integer.toString(b),728,y,56,23,b>a?GREEN:TEXT);
+            card(c,79,y-7,255,14,CARD);
+            card(c,464,y-7,255,14,CARD);
+            card(c,334-a,y-7,a,14,a>b?GREEN:DIM);
+            card(c,464,y-7,b,14,b>a?GREEN:DIM);
+        }
     }
 
     private void cell(Canvas c,int i,int top,int step,int q,boolean active,Runnable action) {
         int x=14+(i%5)*156, y=top+(i/5)*step;
         if (action!=null) button(c,x,y,148,step-7,"",active,action);
-        else card(c,x,y,148,step-7,CARD);
+        else board.surface(c,x,y,x+148,y+step-7,CARD,false,false);
         text(c,types[i],x+8,y+(step-7)/2f,85,18,color(i));
         text(c,PanelPlus.matchup(q),x+98,y+(step-7)/2f,45,19,q>4?GREEN:q<4?0xffff9269:DIM);
     }

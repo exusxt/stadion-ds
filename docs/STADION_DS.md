@@ -2,6 +2,18 @@
 
 Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, settings and saves are separate. The Java namespace remains unchanged for SDL and JNI. Use the launcher to import copies of your own files.
 
+## Comfort and Pokédex additions (v0.1.5)
+
+Open **Tools → Stadion DS → Comfort** in the Android launcher.
+
+- **Updates** checks the latest stable release on GitHub. Automatic checks are off by default. When enabled, the launcher checks at most once a day. Confirm to open a newer release in your browser. Installation is manual.
+- **Backup** exports the selected Stadium save as a 128 KiB `.fla` file. Android pre-fills the editable filename `Stadion-DS_YYYY-MM-DD_HH-mm-ss.fla` using local time. Choose a location outside the app in the Android file picker. To restore, select the matching ROM, pick the backup and confirm. The launcher activates a separate imported copy and keeps the previous save. Game Boy saves are separate.
+- **OLED theme** uses a true-black background and outlined cards on the lower screen. Selected controls stay green. The home screen, Pokédex, type chart and battle controls remain visible and interactive without an idle timeout. The theme is off by default and leaves the upper screen unchanged.
+
+In the Pokédex, tap the star on an entry to save a favorite. Use the star filter in the list to search favorites across ROM languages. Tap **Compare** on an entry and select another species to see both sets of base stats. Green highlights the higher value.
+
+Tap the music note for the selected Pokémon's cry from your ROM. **Auto** plays cries when you open entries and is off by default. Check the voice and master volume settings if you hear no sound.
+
 ## Second-screen Pokédex (v0.1.4)
 
 Enable the second display under **Tools → Stadion DS** and launch a supported ROM. Once the game has loaded its names, the lower display has three tabs. **Home** becomes **Battle** during team selection and battles. Tap it to return to the original controls. Opening a reference tab does not pause the game or its timers.
@@ -43,6 +55,8 @@ During battle, tap a reserve Pokémon twice within three seconds to switch. A di
 **Enhancements → Quality of Life → Mew & Mewtwo** is off by default. It adds just the missing pair to each rental list at the cup’s rental level. Duplicate, level and total level checks remain in effect. Leave the separate Enter any Pokémon cheat off to keep those checks.
 
 **Enhancements → Quality of Life → Switch after KO** is off by default. In single-player trainer battles the option offers a free switch when only the CPU needs to replace a fainted Pokémon and you have a healthy reserve. The battle and selection timers pause while you decide. The game waits for both choices. Choose B to stay or A to open the normal party menu. There B selects slot 3 in larger parties and L returns to the question. The usual two-tap confirmation applies on the lower screen. The separate Shift battle rule remains available when this option is off.
+
+**Next opponent** is optional and requires **Switch after KO**. Once the CPU commits to a replacement, both screens show its species before you choose. If a custom AI rule makes the CPU wait for your decision, the prompt appears without a preview. Turning off Switch after KO also clears Next opponent.
 
 Open **Tools → Stadion DS**. The second display is on by default. HD textures and recording are off. Settings apply at game start.
 

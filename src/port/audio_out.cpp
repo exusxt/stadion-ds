@@ -18,6 +18,9 @@
 #include <SDL3/SDL.h>
 #include "web_audio.h" // (web build: an AudioWorklet instead of SDL's audio device)
 #include "sound_settings.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -234,6 +237,9 @@ void Output(const void* data, uint32_t bytes) {
         SDL_SetAudioStreamGain(gStream, gain);
         gGain = gain;
     }
+#ifdef __ANDROID__
+    data = StadionDsMixCry(data, bytes, gFreq, Port_SoundPartGainQ15(PORT_SOUND_VOICES));
+#endif
     SDL_PutAudioStreamData(gStream, data, (int)bytes);
     if (!gPlaying && SDL_GetAudioStreamQueued(gStream) >= gQueueTarget * bytesPerSecond) {
         gPlaying = true;

@@ -1,5 +1,15 @@
 # Stadion DS changelog
 
+## 0.1.5
+
+Android versionCode 5 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).
+
+- Check for stable Stadion DS releases manually or opt into daily checks at launcher startup.
+- Optionally show the CPU’s next Pokémon on both screens before deciding whether to switch after a KO.
+- Back up the active Stadium save and restore a validated copy without overwriting the previous save.
+- Choose an optional true-black OLED theme for the entire lower screen, including the Pokédex and battle controls.
+- Star Pokédex favorites, compare two Pokémon's base stats and play original cries from the loaded ROM manually or automatically.
+
 ## 0.1.4
 
 Android versionCode 4 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).
