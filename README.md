@@ -1,4 +1,4 @@
-# Stadion DS for Android
+# <img src="docs/assets/mark.svg" width="40" height="40" alt="" align="absmiddle"> Stadion DS for Android
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
