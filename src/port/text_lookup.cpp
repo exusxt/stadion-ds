@@ -268,13 +268,143 @@ std::string Chosen() {
     return "";
 }
 
+// Capitals and small letters of ASCII and Latin-1; the UTF-8 stays as long.
+std::string ChangeCase(const std::string& s, bool upper) {
+    std::string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        const size_t at = i;
+        uint32_t cp = NextCodePoint(s, &i);
+        const uint32_t capital = cp & ~0x20u;
+        if ((cp < 0x80 && capital >= 'A' && capital <= 'Z') ||
+            (cp >= 0xC0 && cp <= 0xFE && cp != 0xD7 && cp != 0xDF && cp != 0xF7)) {
+            cp = upper ? capital : cp | 0x20;
+            if (cp >= 0x80) {
+                out += (char)(0xC0 | (cp >> 6));
+                cp = 0x80 | (cp & 0x3F);
+            }
+            out += (char)cp;
+        } else {
+            out += s.substr(at, i - at);
+        }
+    }
+    return out;
+}
+
+// Whether to keep the moves' English names in Portuguese text: there is no official Portuguese translation, and some
+// players know the moves by their English names only (gPort.EnglishMoveNames, the options screen's MOVE NAMES row).
+bool EnglishMoveNames(const std::string& lang) {
+    return lang == "pt" && CVarGetInteger("gPort.EnglishMoveNames", 0) != 0;
+}
+
+constexpr uint32_t kMoveTable = 0x25, kTypeTable = 0x26, kMoveDescriptionTable = 0x0C;
+
+size_t Column(const std::vector<std::string>& head, const char* name) {
+    return (size_t)(std::find(head.begin(), head.end(), name) - head.begin());
+}
+
+struct MoveName {
+    std::string pt, en; // UTF-8, in capitals
+};
+
+// The moves' Portuguese names in a table, with the English ones: the ROM's own when it is in English, else its table's
+// English column. The longest first, so that a name is not taken for a shorter one inside it.
+std::vector<MoveName> MoveNames(const std::vector<std::string>& head, const std::vector<std::vector<std::string>>& rows) {
+    std::unordered_map<std::string, std::string> english; // by id
+    const size_t en = Column(gState.head, "en"), pt = Column(head, "pt");
+    for (const auto& row : gState.rows) {
+        if (row[0].rfind("T25_", 0) != 0) {
+            continue;
+        }
+        if (en < row.size()) {
+            english[row[0]] = row[en];
+        } else if (gState.source == "en" && row.size() > 2) {
+            const size_t at = strtoul(row[2].c_str(), nullptr, 16);
+            if (at != 0 && at < Port::RomSize()) {
+                english[row[0]] = std::string((const char*)Port::RomData() + at,
+                                              strnlen((const char*)Port::RomData() + at, std::min<size_t>(Port::RomSize() - at, 32)));
+            }
+        }
+    }
+    std::vector<MoveName> out;
+    for (const auto& row : rows) {
+        auto name = english.find(row[0]);
+        if (row.size() > pt && !row[pt].empty() && name != english.end() && !name->second.empty()) {
+            out.push_back({ row[pt], name->second });
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const MoveName& a, const MoveName& b) { return a.pt.size() > b.pt.size(); });
+    return out;
+}
+
+// Where `word` is in `text` as whole words, from `from` on; npos when it is not
+size_t FindWords(const std::string& text, const std::string& word, size_t from = 0) {
+    const auto letter = [&](size_t i) { return i < text.size() && ((text[i] & 0x80) != 0 || isalnum((unsigned char)text[i])); };
+    size_t at = text.find(word, from);
+    while (at != std::string::npos && ((at > 0 && letter(at - 1)) || letter(at + word.size()))) {
+        at = text.find(word, at + 1);
+    }
+    return at;
+}
+
+// A Portuguese cell of the ROM's table with the moves in it (always in capitals) under their English names.
+std::string EnglishMovesInCell(std::string text, const std::vector<MoveName>& moves, const std::unordered_set<std::string>& types) {
+    for (size_t at = text.find("\\n"); at != std::string::npos; at = text.find("\\n", at)) {
+        text.replace(at, 2, "\n");
+    }
+    for (const MoveName& move : moves) {
+        if (types.count(move.pt) != 0) {
+            continue; // these texts name the type
+        }
+        std::string flat = text; // a name may go over the end of a line
+        std::replace(flat.begin(), flat.end(), '\n', ' ');
+        for (size_t at = 0; (at = FindWords(flat, move.pt, at)) != std::string::npos;) {
+            static const std::string kPoints = "PONTOS DE "; // a move's PP in the German ROM ("PONTOS DE FORÇA")
+            if (at >= kPoints.size() && flat.compare(at - kPoints.size(), kPoints.size(), kPoints) == 0) {
+                at += move.pt.size();
+                continue;
+            }
+            std::string name = move.en;
+            if (text.find('\n', at) < at + move.pt.size()) {
+                const size_t space = name.find(' ');
+                if (space != std::string::npos) {
+                    name[space] = '\n';
+                } else if (at > 0) {
+                    text[at - 1] = '\n';
+                }
+            }
+            text.replace(at, move.pt.size(), name);
+            flat.replace(at, move.pt.size(), move.en);
+            at += move.en.size();
+        }
+    }
+    return text;
+}
+
 // `lang`'s cells, read on first use.
 const std::unordered_map<uint32_t, std::string>& Load(const std::string& lang) {
-    auto found = gState.cells.find(lang);
+    const bool english_moves = EnglishMoveNames(lang);
+    const std::string key = english_moves ? lang + " with English moves" : lang;
+    auto found = gState.cells.find(key);
     if (found != gState.cells.end()) {
         return found->second;
     }
-    auto& cells = gState.cells[lang];
+    auto& cells = gState.cells[key];
+    std::vector<MoveName> moves;
+    std::unordered_map<std::string, std::string> english;
+    std::unordered_set<std::string> types;
+    if (english_moves) {
+        moves = MoveNames(gState.head, gState.rows);
+        for (const MoveName& move : moves) {
+            english.emplace(move.pt, move.en);
+        }
+        const size_t pt = Column(gState.head, "pt");
+        for (const auto& row : gState.rows) {
+            if (row.size() > pt && row[0].rfind("T26_", 0) == 0) {
+                types.insert(ChangeCase(row[pt], true));
+            }
+        }
+    }
     size_t col = 0;
     for (size_t c = 0; c < gState.head.size(); c++) {
         if (gState.head[c] == lang) {
@@ -290,8 +420,31 @@ const std::unordered_map<uint32_t, std::string>& Load(const std::string& lang) {
         }
         const uint32_t table = (uint32_t)strtoul(row[0].substr(1, 2).c_str(), nullptr, 16);
         const uint32_t index = (uint32_t)strtoul(row[0].substr(4).c_str(), nullptr, 10);
-        cells[Key(table, index)] = Encode(row[col]);
         n++;
+        if (english_moves && table == kMoveTable) {
+            if (auto name = english.find(row[col]); name != english.end()) {
+                // The first letter as a wide character, which is drawn the same: PSYCHIC is also a trainer class in the
+                // ROM's trainer data, and Port_NameText would translate it
+                const int code = WideCode((unsigned char)name->second[0]);
+                cells[Key(table, index)] = std::string{ (char)(PORT_TEXT_WIDE_FIRST + code / kWideTrail),
+                                                        (char)(0x80 | (code % kWideTrail)) } +
+                                           name->second.substr(1);
+                continue;
+            }
+        } else if (english_moves && table == kMoveDescriptionTable) { // a TM's starts with its move's name, on a line
+            const size_t line = row[col].find("\\n");
+            auto name = english.find(row[col].substr(0, line));
+            if (line != std::string::npos && name != english.end()) {
+                cells[Key(table, index)] = Encode(name->second + row[col].substr(line));
+                continue;
+            }
+        } else if (english_moves && (table == 0x0A || table == 0x0B || table == 0x1C || table == 0x1E || table == 0x20)) {
+            // the Pokédex, the moves' descriptions, Surfing Pikachu, the battle's messages and the rules. Not the
+            // minigames' names, the types or the species' categories, which some moves share
+            cells[Key(table, index)] = Encode(EnglishMovesInCell(row[col], moves, types));
+            continue;
+        }
+        cells[Key(table, index)] = Encode(row[col]);
     }
     SDL_Log("[text] %s text from translation/%s.csv: %zu strings, %zu characters outside the ROM font", lang.c_str(),
             gState.source.c_str(), n, gWide.size());
@@ -502,23 +655,7 @@ const hu_glyph* Glyph(uint32_t wide_index, int height, hu_glyph_style style) {
 }
 
 std::string Upper(const std::string& s) {
-    // ASCII and Latin-1 letters (the options screen's values are capitals, like the ROM's)
-    std::string out;
-    size_t i = 0;
-    while (i < s.size()) {
-        const size_t at = i;
-        uint32_t cp = NextCodePoint(s, &i);
-        if (cp >= 'a' && cp <= 'z') {
-            out += (char)(cp - 0x20);
-        } else if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) {
-            cp -= 0x20;
-            out += (char)(0xC0 | (cp >> 6));
-            out += (char)(0x80 | (cp & 0x3F));
-        } else {
-            out += s.substr(at, i - at);
-        }
-    }
-    return out;
+    return ChangeCase(s, true); // (the options screen's values are capitals, like the ROM's)
 }
 
 // the languages the options screen offers: "" (the ROM's own) then the table's columns
@@ -592,6 +729,70 @@ std::string NameCharacters(const std::string& lang) {
         }
     }
     return all;
+}
+
+std::string EnglishMovesInSubtitle(const std::string& pt, const std::string& en) {
+    if (!EnglishMoveNames(Chosen())) {
+        return pt;
+    }
+    static const std::vector<MoveName> sMoves = [] { // in small letters; the subtitles have the English ROM's table's
+        auto rows = ParseCsv(ArchiveText("translation/en.csv"));
+        const std::vector<std::string> head = rows.empty() ? std::vector<std::string>{} : rows[0];
+        auto moves = MoveNames(head, rows);
+        for (MoveName& move : moves) {
+            move.pt = ChangeCase(move.pt, false);
+            move.en = ChangeCase(move.en, false);
+        }
+        return moves;
+    }();
+    // A move's name starts with a capital here ("the substitute absorbed the hit" is not one). The spelling, and the move
+    // when the words fit two, are the English cell's; a few of those lines do not name their move
+    const std::string small = ChangeCase(pt, false);
+    const auto plain = [](const std::string& s, std::vector<size_t>* at) { // without spaces and hyphens
+        std::string out;
+        for (size_t i = 0; i < s.size(); i++) {
+            if (s[i] != ' ' && s[i] != '-') {
+                out += s[i];
+                if (at != nullptr) at->push_back(i);
+            }
+        }
+        return out;
+    };
+    std::vector<size_t> places;
+    const std::string said = plain(ChangeCase(en, false), &places);
+    const MoveName* best = nullptr;
+    size_t bestAt = 0;
+    std::string name;
+    for (const MoveName& move : sMoves) {
+        const size_t at = FindWords(small, move.pt);
+        if (at == std::string::npos || small.compare(at, 2, pt, at, 2) == 0) {
+            continue;
+        }
+        const std::string word = plain(move.en, nullptr);
+        const size_t in = said.find(word);
+        if (in != std::string::npos) {
+            best = &move;
+            bestAt = at;
+            if (isupper((unsigned char)en[places[in]])) { // ("It bites!" has it in another form)
+                name = en.substr(places[in], places[in + word.size() - 1] + 1 - places[in]);
+            }
+            break;
+        }
+        if (best == nullptr) {
+            best = &move;
+            bestAt = at;
+        }
+    }
+    if (best == nullptr) {
+        return pt;
+    }
+    if (name.empty()) {
+        name = best->en;
+        for (size_t i = 0; i < name.size(); i++) {
+            if (i == 0 || name[i - 1] == ' ' || name[i - 1] == '-') name[i] = (char)toupper((unsigned char)name[i]);
+        }
+    }
+    return pt.substr(0, bestAt) + name + pt.substr(bestAt + best->pt.size());
 }
 
 std::string PortStringTargetLanguage() {
@@ -724,6 +925,20 @@ void Port_TextLanguageSet(int choice) {
     CVarSave();
 }
 
+int Port_MoveNamesOptionShown(int language) {
+    const auto choices = Choices();
+    return language >= 0 && language < (int)choices.size() && choices[language] == "pt";
+}
+
+int Port_MoveNamesEnglish(void) {
+    return CVarGetInteger("gPort.EnglishMoveNames", 0) != 0;
+}
+
+void Port_MoveNamesSetEnglish(int english) {
+    CVarSetInteger("gPort.EnglishMoveNames", english != 0);
+    CVarSave();
+}
+
 int Port_TextToUtf8(const char* text, char* out, int size) {
     text = Port_NameText(text);
     // the reverse of Encode: ASCII, the ROM font's own Latin-1 bytes, the font's ♀ / ♂ and the port's wide codes
@@ -789,7 +1004,10 @@ int Port_TextToUtf8(const char* text, char* out, int size) {
 const char* Port_TextPortString(const char* id) {
     // (language, id) -> the cell in the game's encoding; kept for the whole run, so the pointers stay valid
     static std::map<std::string, std::string> sCache;
-    const std::string lang = PortStringLanguage();
+    std::string lang = PortStringLanguage();
+    if (EnglishMoveNames(lang) && strcmp(id, "PORT_MOVE_HEAL_BELL") == 0) {
+        lang = "en";
+    }
     const std::string key = lang + '\n' + id;
     auto it = sCache.find(key);
     if (it == sCache.end()) {

@@ -181,6 +181,12 @@ and OPTIONS has a row for it):
 
 The other columns of `jp.csv` are not used in the game yet.
 
+Portuguese has no official translation, and some players prefer the moves' English names. While PORTUGUÊS is chosen, the
+OPTIONS screen has a MOVE NAMES row for that (`gPort.EnglishMoveNames`, off by default). The moves then have the ROM's own
+names on an English ROM and the `en` column's on the others, also where other cells name a move: the Pokédex, the moves'
+and TMs' descriptions, the battle's messages, the rules and the subtitles. This works by finding the move's name from `T25`
+in the Portuguese cell, so a cell that names a move has to spell it as `T25` does.
+
 ## Announcer subtitles
 
 `subtitles.csv` holds one row per announcer voice line (hippodrome-utils `docs/specs/SUBTITLES.md`):
