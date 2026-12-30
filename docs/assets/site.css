@@ -81,6 +81,10 @@ article:nth-child(3) .featureArt{background:#d6fb8c}
 .bars span:last-child i{background:linear-gradient(to right,#b5a2ff 60%,#505162 60%)}
 .swap{font:900 126px/1 Arial;transform:rotate(-14deg)}
 .numbers{display:flex;gap:5px}.numbers b{font-size:25px}.numbers b+b{transform:rotate(9deg) translateY(10px)}
+#plus{background:#eee9ff}
+#plus details{border-color:#c5b9ec}
+#plus h2,.intro p a{color:var(--purple)}
+.intro p a{text-decoration:underline;text-underline-offset:3px}
 .dark{background:var(--ink);color:white}.dark p,.guide{color:#cccbd6}
 .dark em,.dark .eyebrow,.more{color:var(--lime)}
 .split{grid-template-columns:1fr 1fr;gap:8%}
