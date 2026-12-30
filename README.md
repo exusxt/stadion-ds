@@ -1,5 +1,7 @@
 # <img src="docs/assets/mark.svg" width="40" height="40" alt="" align="absmiddle"> Stadion DS for Android
 
+<a href="https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual"><img src="https://cdn.quiverlauncher.com/v1/badges/pokemon-stadium-stadion-dual/installs.svg" alt="Stadion Dual on Quiver Launcher" width="211" height="26"></a>
+
 [Project website](https://exusxt.github.io/stadion-ds/)
 
 Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion) for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
