@@ -732,11 +732,81 @@ void StadionDsLoadCatalog(void) {
 
 // Only the game thread touches battle memory or ROM string tables. Never
 // inspect the incoming opponent while the HUD still shows the outgoing one.
+// Power 0 and 1 are status moves and special formulas. Dream Eater needs a sleeping target.
+static int RegularDamage(int move) {
+    return move >= 1 && move <= STRUGGLE && move != DREAM_EATER && gMoveData[move - 1].power >= 2;
+}
+
+static u8 OrderLevelCap(void) { // as BattleMenu_PicksExceedLevelCap checks three picks
+    const s32 rule = gSessionContext.ruleCategory;
+    if (PortCheat_EntryFree(sRosters[0][0]->controllerPort)) return 0;
+    if (rule == LEVEL_CAP_CUP || rule == RULE_CATEGORY_NINTENDO_CUP_97) return 155;
+    return rule == RULE_CATEGORY_PETIT_CUP ? 80 : rule == RULE_CATEGORY_PIKA_CUP ? 50 : 0;
+}
+
+// The opponent's six are on the game's own order screen. Its moves are not, so the helper never gets them.
+static void TeamHelper(PortEnhBattleView* v) {
+    int i, k;
+    v->dsTeam = 1;
+    v->dsLevelCap = OrderLevelCap();
+    for (i = 0; i < sSides[0].count; ++i) {
+        for (k = 0; k < 4; ++k) {
+            const int move = sSides[0].cards[i].moves[k];
+            v->dsDamaging[i][k] = RegularDamage(move);
+        }
+    }
+}
+
+// Rates the own Pokémon against the announced one (KoPreviewSpecies), by types under this battle's rules.
+// Of the opponent only the species' types are used, which the announcement gives away.
+static void KoAdvice(PortEnhBattleView* v) {
+    const BattleMonRuntime* rt = &sActivePokemon[0]->state.runtime;
+    const TeamRoster* own = sRosters[0][0];
+    const BattleMon* next = &sActivePokemon[1]->teamRoster->pokemonPicked[sActivePokemon[1]->state.actionChosen];
+    BattleMonRuntime foe = { 0 }, self = { 0 };
+    int p, k, stages = 0;
+    if (sMembers[0] != 1 || own == NULL) return;
+    foe.types[0] = next->type1;
+    foe.types[1] = next->type2;
+    for (p = 0; p < own->numberOfPokemonBrought && p < 6; ++p) {
+        const BattleMon* mon = &own->pokemonPicked[p];
+        const int i = sCardOf[0][0][p];
+        if (i < 0) continue;
+        const int active = i == CardOf(0, 0) && RuntimeIsCard(0, i, rt);
+        self.types[0] = active ? rt->types[0] : mon->type1;
+        self.types[1] = active ? rt->types[1] : mon->type2;
+        int best = 0;
+        for (k = 0; k < 4; ++k) {
+            const int move = active ? rt->moves[k] : mon->moves[k];
+            if (!RegularDamage(move) || !((active ? rt->pp[k] : mon->pp[k]) & 63)) continue;
+            const int q = (int)(4 * Battle_GetTypeEffectiveness(gMoveData[move - 1].type, &foe));
+            if (!best || q > v->dsAttack[i]) {
+                v->dsAttack[i] = q;
+                best = move;
+            }
+        }
+        if (best) { // (a transformed Pokémon's moves are not its card's)
+            char** names = Text_GetStringTable(0x25);
+            if (names) Port_TextToUtf8(Text_GetString(NULL, 0, names, best - 1), v->dsBestMove[i], PORT_ENH_TEXT);
+            v->dsBestType[i] = HuType(gMoveData[best - 1].type);
+        }
+        for (k = 0; k < 2; ++k) {
+            const int q = (int)(4 * Battle_GetTypeEffectiveness(foe.types[k], &self));
+            if (q > v->dsDefense[i]) v->dsDefense[i] = q;
+        }
+    }
+    for (k = 0; k < 6; ++k) if (rt->statChanges[k] >= 1 && rt->statChanges[k] <= 13) stages += rt->statChanges[k] - 7;
+    v->dsRaised = stages > 0;
+    v->dsAdvice = 1;
+}
+
 static void PanelPlus(PortEnhBattleView* v) {
     int flags = v->dsOptions = StadionDsOptions();
     BattleMonRuntime* foe = NULL;
     int s, k;
     memset(v->dsQuarter, -1, sizeof(v->dsQuarter));
+    if (sOrderSelect && (flags & DS_TEAM)) TeamHelper(v);
+    if ((v->dsKoChoice == 1 || v->dsKoChoice == 2) && (flags & DS_TEAM) && KoPreviewSpecies(sActivePokemon[1])) KoAdvice(v);
     if (sOrderSelect || !(flags & (DS_DETAILS | DS_MATCHUP | DS_FOE | DS_STAGES))) return;
     for (s = 1; s >= 0; --s) {
         int i = CardOf(s, 0);

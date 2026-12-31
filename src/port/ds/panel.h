@@ -3,7 +3,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16 };
+enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16, DS_TEAM = 32 };
 // One immutable, localized catalog per game process. Indexed by National Dex number.
 typedef struct {
     char names[152][64], types[15][32];

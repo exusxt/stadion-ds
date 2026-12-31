@@ -41,7 +41,8 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Matchup", 0) ? DS_MATCHUP : 0) |
               (CVarGetInteger("gDS.Foe", 0) ? DS_FOE : 0) |
               (CVarGetInteger("gDS.Animate", 0) ? DS_ANIMATE : 0) |
-              (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0);
+              (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0) |
+              (CVarGetInteger("gDS.Team", 0) ? DS_TEAM : 0);
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
 int StadionDsPanelEnabled() { return enabled == 1; }
@@ -223,6 +224,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
     PortEnhBattleView v;
     if (!StadionDsVisible() || !Port_Enh_LatestBattle(&v) || v.viewer != 0) return nullptr;
     nlohmann::json team = nlohmann::json::array(), moves = nlohmann::json::array();
+    nlohmann::json advice = nlohmann::json::array(); // per team row: attack, defense, best move, its type, stats raised
     const auto& side = v.sides[0];
     // Summary cards follow the original roster. In battle the switch buttons
     // follow pokemonPicked instead. Keep card indices for all data and actions.
@@ -246,6 +248,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         if (v.dsKoChoice == 1 || v.dsKoChoice == 3) action = 0;
         team.push_back({v.names[0][i], c.level, c.hp, c.max_hp, c.status, active,
                         v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
+        if (v.dsAdvice) {
+            advice.push_back({v.dsAttack[i], v.dsDefense[i], v.dsBestMove[i], v.dsBestType[i], active && v.dsRaised});
+        }
         if (active && !v.orderSelect && !v.dsKoChoice) {
             for (int k = 0; k < 4; ++k)
                 moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k],
@@ -264,8 +269,22 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
             break;
         }
     }
+    // Team helper: [how many to pick, level cap, own [species, level, damaging moves], opponent [name, species]]
+    nlohmann::json helper = nlohmann::json::array();
+    if (v.orderSelect && v.dsTeam) {
+        nlohmann::json own = nlohmann::json::array(), foes = nlohmann::json::array();
+        for (int i = 0; i < side.count; ++i) {
+            nlohmann::json attacks = nlohmann::json::array();
+            for (int k = 0; k < 4; ++k)
+                if (v.dsDamaging[i][k]) attacks.push_back(nlohmann::json::array({v.moves[0][i][k], v.moveTypes[0][i][k]}));
+            own.push_back(nlohmann::json::array({side.cards[i].species, side.cards[i].level, attacks}));
+        }
+        for (int i = 0; i < v.sides[1].count; ++i)
+            foes.push_back(nlohmann::json::array({v.names[1][i], v.sides[1].cards[i].species}));
+        helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes});
+    }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming}).dump(
+                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper, advice}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

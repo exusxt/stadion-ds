@@ -1,5 +1,12 @@
 # Stadion DS changelog
 
+## 0.1.8 (unreleased)
+
+Android versionCode 8 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
+
+- Add an optional team helper to Battle Panel Plus. Before a battle against the CPU the lower screen shows both teams with their types, which opponents each of your Pokémon is strong or weak against, and a suggested three. Tap an opponent to see its weaknesses and your best move types against it. It defaults to off.
+- With the team helper, **Switch after KO** and **Next opponent** on, the switch question recommends staying in or switching to one of your reserves, with the reason.
+
 ## 0.1.7
 
 Android versionCode 7 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).

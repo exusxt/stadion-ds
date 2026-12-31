@@ -1966,7 +1966,8 @@ class LauncherWindow : public Ship::GuiWindow {
                 row("gDS.Foe", Tr("DS_FOE"), 156, 0);
                 row("gDS.Animate", Tr("DS_HP"), 204, 0);
                 row("gDS.Stages", Tr("DS_STAGES"), 252, 0);
-                row("gDS.Tools", Tr("DS_TOOLS_TAB"), 300, 0);
+                row("gDS.Team", Tr("DS_TEAM"), 300, 0);
+                row("gDS.Tools", Tr("DS_TOOLS_TAB"), 348, 0);
                 return;
             }
             if (Button(Tr("DS_COMFORT"), x+18, y+218, 240, 34)) mComfort = true;
