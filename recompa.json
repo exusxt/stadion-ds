@@ -8,7 +8,7 @@
   "type": "decomp",
   "upstream": "https://github.com/team-hippodrome/stadion",
   "license": "MIT",
-  "description": "Pokémon Stadium port with touch battle controls, a Pokédex and a type chart on the second screen of handhelds such as the AYN Thor, plus HD texture pack support. Needs your own Nintendo 64 ROM (USA, Europe or Japan).",
+  "description": "Native port of an N64 game with touch battle controls, a Pokédex and a type chart on the second screen of handhelds such as the AYN Thor, plus HD texture pack support. Needs your own ROM (USA, Europe or Japan).",
   "genres": [
     "strategy",
     "rpg"
@@ -18,7 +18,7 @@
   "assets": [
     {
       "id": "rom",
-      "label": "Pokémon Stadium ROM (Nintendo 64, 32 MiB)",
+      "label": "Game ROM (Nintendo 64, 32 MiB)",
       "accepted": [
         {
           "sha1": "ed7bef5a306f88c0a6e96b15e71fee2ef32058f3",

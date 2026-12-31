@@ -1,6 +1,6 @@
 # Stadion DS
 
-Android-only dual-screen fork of [Stadion](https://github.com/team-hippodrome/stadion) (native port of Pokémon Stadium), tested on the AYN Thor. The desktop code comes from upstream: keep fork changes small, inside `#ifdef __ANDROID__` where the file is shared, so upstream merges stay easy.
+Android-only dual-screen fork of [Stadion](https://github.com/team-hippodrome/stadion) (native port of an N64 game), tested on the AYN Thor. The desktop code comes from upstream: keep fork changes small, inside `#ifdef __ANDROID__` where the file is shared, so upstream merges stay easy.
 
 Read only the section you need: `docs/STADION_DS.md` (fork features, diagnostics fields, upstream merge, versioning, release), `docs/BUILDING.md` (toolchain, repository layout, vendored game), `docs/USAGE.md` (launcher and options for players).
 
@@ -56,6 +56,7 @@ None of this replaces a test on the device. Say what was checked and what still 
 
 ## Rules
 
+- Public texts (README, website, release notes, `recompa.json` descriptions, repository description) do not name the original game. Like upstream, write "an N64 game" or "the game". Links, identifiers, the `game` field in `recompa.json`, and code may keep the name.
 - The maintainer builds the APK with `./build.sh` (incremental, signed, lands in `apk/`) and tests it on the AYN Thor. Do not call something tested on the device without that. Publish only an APK that passed there.
 - Existing HD packs should keep working without a rebuild. Do not change the `.sds4` format, the texture keys or the ROM version numbers (`PortRomVersion`) unless there is no other way, and say so first.
 - The APK file name carries the DS version and the integrated Stadion version and commit, nothing else. `build.sh` derives it from `android/gradle.properties`.

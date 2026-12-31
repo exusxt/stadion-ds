@@ -186,7 +186,7 @@ jobs:
 
           ## Installation
 
-          Install the signed APK over your existing Stadion DS installation to keep your saves and settings. New players need their own supported Pokémon Stadium ROM. The optional Stadium4x builders for Windows and Linux create HD packs from your own ROM. The separate recompa.json is for catalog integration and is already included in the APK.
+          Install the signed APK over your existing Stadion DS installation to keep your saves and settings. New players need their own supported ROM. The optional Stadium4x builders for Windows and Linux create HD packs from your own ROM. The separate recompa.json is for catalog integration and is already included in the APK.
 
           No ROMs or ready-made texture packs are included.
           TEXT

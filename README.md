@@ -4,7 +4,7 @@
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
-Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion) for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
+Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion), a native port of an N64 game, for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
 
 > [!IMPORTANT]
 > **Playing on a single screen?** We recommend [the original Stadion project](https://github.com/team-hippodrome/stadion). Stadion DS is designed for dual-screen handhelds such as the AYN Thor.
@@ -34,7 +34,7 @@ Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
 | | [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual) | [Recompa](https://recompa.app/port/pokemon-stadium-recomp/) |
 | --- | --- | --- |
-| **Find it** | Search for **Stadion Dual** | Open **Pokémon Stadium** and choose **Stadion DS** |
+| **Find it** | Search for **Stadion Dual** | Open the [game’s page](https://recompa.app/port/pokemon-stadium-recomp/) and choose **Stadion DS** |
 | **What it does** | Installs, updates and starts Stadion DS | Installs, updates and starts Stadion DS |
 | **Your ROM** | Add it in the Stadion DS launcher | Add it in the Stadion DS launcher |
 
@@ -141,7 +141,7 @@ All options were tested on the AYN Thor. [Explore Battle Panel Plus on the proje
 - **HD mode selection.** All four island backgrounds support HD replacements, including the night transition and GB Tower upgrades. The renderer can load a complete image or assemble it from 300 HD tiles.
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
-- **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese Pokémon Stadium 2 ROM.
+- **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese ROM.
 - **Independent versioning.** Stadion DS v0.1.8 (Android versionCode 8) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
 - **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
