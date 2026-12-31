@@ -224,6 +224,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
     PortEnhBattleView v;
     if (!StadionDsVisible() || !Port_Enh_LatestBattle(&v) || v.viewer != 0) return nullptr;
     nlohmann::json team = nlohmann::json::array(), moves = nlohmann::json::array();
+    nlohmann::json advice = nlohmann::json::array(); // per team row: attack, defense, best move, its type, stats raised
     const auto& side = v.sides[0];
     // Summary cards follow the original roster. In battle the switch buttons
     // follow pokemonPicked instead. Keep card indices for all data and actions.
@@ -247,6 +248,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         if (v.dsKoChoice == 1 || v.dsKoChoice == 3) action = 0;
         team.push_back({v.names[0][i], c.level, c.hp, c.max_hp, c.status, active,
                         v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
+        if (v.dsAdvice) {
+            advice.push_back({v.dsAttack[i], v.dsDefense[i], v.dsBestMove[i], v.dsBestType[i], active && v.dsRaised});
+        }
         if (active && !v.orderSelect && !v.dsKoChoice) {
             for (int k = 0; k < 4; ++k)
                 moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k],
@@ -280,7 +284,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes});
     }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper}).dump(
+                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper, advice}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

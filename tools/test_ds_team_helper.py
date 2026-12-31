@@ -28,6 +28,9 @@ final class TeamHelperTest {
         check(what + " move", m.move, move);
         check(what + " verdict", m.verdict, verdict);
     }
+    static void advise(String what, int[] attack, int[] defense, int[] hp, int[] status, boolean raised, int want) {
+        check(what, TeamHelper.advise(attack, defense, hp, new int[]{100, 100, 100}, status, 0, raised), want);
+    }
     static TeamHelper.Matchup[][] table(int[][] verdicts) {
         TeamHelper.Matchup[][] t = new TeamHelper.Matchup[verdicts.length][verdicts[0].length];
         for (int i = 0; i < t.length; i++) for (int j = 0; j < t[i].length; j++) {
@@ -55,6 +58,22 @@ final class TeamHelperTest {
         check("cap allows 50 50 55", TeamHelper.suggest(table(v), new int[]{50, 55, 50, 50, 50, 50}, 155), 2 | 4 | 8);
         check("cap forbids 55 55 50", TeamHelper.suggest(table(v), new int[]{50, 55, 55, 50, 50, 50}, 155), 1 | 2 | 8);
         check("no legal three", TeamHelper.suggest(table(v), new int[]{60, 60, 60, 60, 60, 60}, 155), 0);
+        int[] full = {100, 100, 100}, ok = {0, 0, 0};
+        advise("strong reserve", new int[]{4, 8, 4}, new int[]{4, 4, 4}, full, ok, false, 1);
+        advise("active already strong", new int[]{8, 16, 4}, new int[]{4, 2, 4}, full, ok, false, 0);
+        advise("weak to even", new int[]{4, 4, 2}, new int[]{8, 4, 8}, full, ok, false, 1);
+        advise("no good reserve", new int[]{4, 2, 0}, new int[]{8, 8, 4}, full, ok, false, 0);
+        advise("fainted reserve", new int[]{4, 16, 8}, new int[]{4, 4, 4}, new int[]{100, 0, 100}, ok, false, 2);
+        advise("only a fainted one is better", new int[]{4, 16, 4}, new int[]{4, 4, 4}, new int[]{100, 0, 100}, ok, false, 0);
+        advise("reserve at a quarter HP", new int[]{4, 16, 4}, new int[]{4, 4, 4}, new int[]{100, 25, 100}, ok, false, 0);
+        advise("reserve asleep", new int[]{4, 16, 4}, new int[]{4, 4, 4}, full, new int[]{0, 1, 0}, false, 0);
+        advise("active frozen", new int[]{16, 4, 2}, new int[]{2, 4, 8}, full, new int[]{5, 0, 0}, false, 1);
+        advise("active low, bad reserves", new int[]{8, 2, 2}, new int[]{4, 8, 8}, new int[]{10, 100, 100}, ok, false, 0);
+        advise("raised stats keep an even one", new int[]{4, 8, 4}, new int[]{4, 4, 4}, full, ok, true, 0);
+        advise("raised stats, weak", new int[]{4, 8, 4}, new int[]{8, 4, 4}, full, ok, true, 1);
+        advise("better ratio", new int[]{4, 8, 16}, new int[]{8, 4, 4}, full, ok, false, 2);
+        advise("fuller HP on a tie", new int[]{4, 8, 8}, new int[]{8, 4, 4}, new int[]{100, 60, 90}, ok, false, 2);
+        advise("immune reserve", new int[]{4, 4, 8}, new int[]{4, 0, 4}, full, ok, false, 1);
         System.exit(failed);
     }
 }

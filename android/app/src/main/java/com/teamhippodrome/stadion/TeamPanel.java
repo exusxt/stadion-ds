@@ -4,7 +4,8 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import org.json.JSONArray;
 
-// The optional team helper on the order screen. The own cards keep the plain layout's actions.
+// The optional team helper: the order screen, where the own cards keep the plain layout's actions, and the
+// recommendation at the switch question.
 final class TeamPanel {
     static final int FOE=40; // touch codes 40-45, never sent to the game
     private static final int TEXT=BattlePanel.Board.TEXT, DIM=BattlePanel.Board.DIM,
@@ -166,5 +167,76 @@ final class TeamPanel {
         board.label(c,takes,x+266,y,50,17,DIM);
         board.label(c,PanelPlus.matchup(m.defense),x+320,y,30,22,m.defense>4?WARN:m.defense<4?GREEN:DIM);
         if (m.verdict!=0) board.label(c,m.verdict>0?"▲":"▼",x+352,y,22,19,m.verdict>0?GREEN:WARN);
+    }
+
+    // low HP, asleep, frozen, stats raised, nothing better
+    private static String[] reasons(int region) {
+        switch (region) {
+            case 5: return new String[]{"PV faibles","endormi","gelé","stats augmentées","aucun meilleur choix"};
+            case 6: return new String[]{"wenig KP","schläft","eingefroren","Statuswerte erhöht","kein Wechsel ist besser"};
+            case 7: return new String[]{"pocos PS","dormido","congelado","características subidas","ningún cambio mejor"};
+            case 8: return new String[]{"pochi PS","addormentato","congelato","statistiche aumentate","nessun cambio migliore"};
+            case 9: return new String[]{"HPが少ない","ねむり","こおり","能力アップ中","交代は不要"};
+            default: return new String[]{"low HP","asleep","frozen","stats raised","no better switch"};
+        }
+    }
+
+    // The switch question with an announced opponent: the recommended team row, -1 without advice.
+    static int advised(JSONArray data) {
+        JSONArray advice=data.optJSONArray(10), team=data.optJSONArray(1);
+        return advice==null || advice.length()==0 || advice.length()!=team.length() || active(team)<0 ? -1
+                : advise(team,advice,advice.optJSONArray(active(team)).optBoolean(4));
+    }
+
+    private static int active(JSONArray team) {
+        for (int i=0;i<team.length();i++) if (team.optJSONArray(i).optBoolean(5)) return i;
+        return -1;
+    }
+
+    private static int advise(JSONArray team, JSONArray advice, boolean raised) {
+        int n=team.length();
+        int[] attack=new int[n], defense=new int[n], hp=new int[n], max=new int[n], status=new int[n];
+        for (int i=0;i<n;i++) {
+            attack[i]=advice.optJSONArray(i).optInt(0);
+            defense[i]=advice.optJSONArray(i).optInt(1);
+            hp[i]=team.optJSONArray(i).optInt(2);
+            max[i]=team.optJSONArray(i).optInt(3);
+            status[i]=team.optJSONArray(i).optInt(4);
+        }
+        return TeamHelper.advise(attack,defense,hp,max,status,active(team),raised);
+    }
+
+    void advice(Canvas c, JSONArray data, int row, int region, String stay, String change) {
+        JSONArray team=data.optJSONArray(1), advice=data.optJSONArray(10);
+        int active=active(team);
+        String[] reasons=reasons(region);
+        String name=team.optJSONArray(active).optString(0);
+        board.box(c,new RectF(406,466,784,578),0,false);
+        board.label(c,"★ "+(row==active ? stay : change+": "+team.optJSONArray(row).optString(0)),424,488,344,23,GOLD);
+        numbers(c,advice.optJSONArray(row),region,424,522);
+        if (row==active) {
+            boolean raised=advice.optJSONArray(active).optBoolean(4) && advise(team,advice,false)!=active;
+            board.label(c,reasons[raised ? 3 : 4],424,555,344,18,DIM);
+            return;
+        }
+        JSONArray card=team.optJSONArray(active);
+        int condition=TeamHelper.condition(card.optInt(2),card.optInt(3),card.optInt(4));
+        float x=424+board.label(c,name+"  ",424,555,150,18,DIM);
+        if (condition!=TeamHelper.FINE) board.label(c,reasons[condition-1],x,555,768-x,18,WARN);
+        else {
+            JSONArray mine=advice.optJSONArray(active);
+            x+=board.label(c,PanelPlus.matchup(mine.optInt(0)),x,555,40,18,DIM)+14;
+            x+=board.label(c,words(region)[4],x,555,80,17,DIM)+8;
+            board.label(c,PanelPlus.matchup(mine.optInt(1)),x,555,40,18,mine.optInt(1)>4?WARN:DIM);
+        }
+    }
+
+    private void numbers(Canvas c, JSONArray a, int region, float x, float y) {
+        int attack=a.optInt(0), defense=a.optInt(1);
+        String move=a.optString(2);
+        x+=board.label(c,move.isEmpty() ? "—" : move,x,y,190,20,move.isEmpty() ? DIM : board.typeColor(a.optInt(3)))+8;
+        if (!move.isEmpty()) board.label(c,PanelPlus.matchup(attack),x,y,40,21,attack>4?GREEN:attack<4?WARN:DIM);
+        board.label(c,words(region)[4],672,y,54,17,DIM);
+        board.label(c,PanelPlus.matchup(defense),734,y,36,21,defense>4?WARN:defense<4?GREEN:DIM);
     }
 }

@@ -15,9 +15,40 @@ final class TeamHelper {
             if (m.move<0 || q>m.attack) { m.attack = q; m.move = i; }
         }
         m.defense = Math.max(chart.multiplier(foe1,own1,own2),chart.multiplier(foe2,own1,own2));
-        if (m.attack>0 && m.attack>=2*m.defense) m.verdict = 1;
-        else if (m.defense>0 && m.defense>=2*m.attack) m.verdict = -1;
+        m.verdict = verdict(m.attack,m.defense);
         return m;
+    }
+
+    static final int FINE=0, LOW_HP=1, ASLEEP=2, FROZEN=3;
+
+    static int condition(int hp, int max, int status) {
+        return status==1 ? ASLEEP : status==5 ? FROZEN : hp*4<=max ? LOW_HP : FINE;
+    }
+
+    // After a KO: the row to fight on with, the active one's own unless a reserve is a class better.
+    // Classes: 1 strong, 0 even, -1 weak, -2 asleep, frozen or at a quarter of its HP or less.
+    static int advise(int[] attack, int[] defense, int[] hp, int[] max, int[] status, int active, boolean raised) {
+        int best = -1, bestGrade = 0;
+        double bestRatio = 0;
+        for (int i=0; i<attack.length; i++) {
+            if (i==active || hp[i]<=0) continue;
+            int grade = grade(attack[i],defense[i],condition(hp[i],max[i],status[i]));
+            double ratio = attack[i]/Math.max(.5,defense[i]) + hp[i]/(double)Math.max(1,max[i])/1000;
+            // Never into a bad matchup. Within a class the better ratio wins, then the fuller HP bar.
+            if (grade<0 || (best>=0 && (grade<bestGrade || (grade==bestGrade && ratio<=bestRatio)))) continue;
+            best = i; bestGrade = grade; bestRatio = ratio;
+        }
+        int own = grade(attack[active],defense[active],condition(hp[active],max[active],status[active]));
+        if (raised && own>-2) own++; // a switch would lose the raised stats
+        return best>=0 && bestGrade>own ? best : active;
+    }
+
+    private static int grade(int attack, int defense, int condition) {
+        return condition!=FINE ? -2 : verdict(attack,defense);
+    }
+
+    static int verdict(int attack, int defense) {
+        return attack>0 && attack>=2*defense ? 1 : defense>0 && defense>=2*attack ? -1 : 0;
     }
 
     // The three that are strong against the most opponents, then with the best balance. Bit mask, 0 for none.

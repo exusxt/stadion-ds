@@ -148,6 +148,9 @@ typedef struct PortEnhBattleView {
     char dsDescription[4][512], dsType[4][PORT_ENH_TEXT], dsFoeTypes[2][PORT_ENH_TEXT];
     uint8_t dsTeam, dsLevelCap;          // the order screen's team helper: on; the cup's total for three, 0 none
     uint8_t dsDamaging[HU_SIDE_MAX][4]; // own moves that deal regular damage
+    // The switch question with an announced opponent: each own card against it, in quarters.
+    uint8_t dsAdvice, dsRaised, dsAttack[HU_SIDE_MAX], dsDefense[HU_SIDE_MAX], dsBestType[HU_SIDE_MAX];
+    char dsBestMove[HU_SIDE_MAX][PORT_ENH_TEXT]; // "" without a usable damaging move
     uint8_t dsPP[4], dsParty[HU_SIDE_MAX]; // card -> 1-based position in the brought team
 #endif
     hu_side sides[2]; // 0 = the left trainer (1P), 1 = the right one

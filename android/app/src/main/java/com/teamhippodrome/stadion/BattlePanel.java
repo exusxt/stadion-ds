@@ -409,6 +409,7 @@ final class BattlePanel extends Presentation {
             }
             int rows=pick ? 3 : Math.max(3,team.length());
             float h=(578-top)/rows;
+            int advised=!pick && data.optInt(3)!=0 ? TeamPanel.advised(data) : -1;
             for(int i=0;i<team.length();i++) {
                 JSONArray a=team.optJSONArray(i);
                 float x=16+(pick ? i%2*390 : 0), y=top+(pick ? i/2 : i)*h;
@@ -416,6 +417,7 @@ final class BattlePanel extends Presentation {
                 int action = a.optInt(7);
                 boolean armed = confirmation.armed(action);
                 box(c,new RectF(x,y,x+378,y+h-10),action,armed||a.optBoolean(5)||(pick&&a.optBoolean(8)));
+                if (i==advised) ring(c,new RectF(x,y,x+378,y+h-10),GOLD);
                 picture(c,a.optInt(6),x+8,mid,size);
                 label(c,a.optString(0),x+90,mid-15,182,24,TEXT);
                 label(c,pick?PICK[i]:"Lv. "+a.optInt(1),x+289,mid-15,78,20,GOLD);
@@ -456,10 +458,12 @@ final class BattlePanel extends Presentation {
                 }
                 label(c,choices[0],426,incoming.isEmpty()?140:164,336,30,TEXT);
                 if (data.optInt(3) == 1) {
-                    box(c,new RectF(406,202,784,316),27,true);
+                    // Only the highlight follows the advice. Both answers always work.
+                    boolean stay=advised>=0 && team.optJSONArray(advised).optBoolean(5);
+                    box(c,new RectF(406,202,784,316),27,!stay);
                     label(c,"A",428,259,40,28,GOLD);
                     label(c,choices[2],478,259,285,28,TEXT);
-                    box(c,new RectF(406,336,784,450),26,false);
+                    box(c,new RectF(406,336,784,450),26,stay);
                     label(c,"B",428,393,40,28,GOLD);
                     label(c,choices[1],478,393,285,28,TEXT);
                 } else {
@@ -467,6 +471,7 @@ final class BattlePanel extends Presentation {
                     box(c,new RectF(406,336,784,450),28,false);
                     label(c,"L   ↶",428,393,330,28,DIM);
                 }
+                if (advised>=0) this.team.advice(c,data,advised,info[0],choices[1],choices[2]);
             }
             if (!pick) for(int k=0;k<moves.length();k++) {
                 JSONArray a=moves.optJSONArray(k);

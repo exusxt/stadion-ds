@@ -95,11 +95,11 @@ Enable the second display under **Tools → Stadion DS**. Open **Battle Panel Pl
 - **Opponent info** — the header shows the active opponent’s name, types, HP bar and status. No opposing bench, moves or numeric HP are shown.
 - **Animate HP bars** — smooth transitions follow the HP values already published by the HUD. A new opponent starts at its own HP.
 - **Stat changes** — during command selection, nonzero stages appear under 1P and VS in attack, defense, speed, special, accuracy and evasion order.
-- **Team selection helper** (v0.1.8) — see below.
+- **Team helper** (v0.1.8) — see below.
 
 On a handheld, test a long press followed by a short tap, switching with two taps, a stat change, a KO and a new opponent. Check the original layout again with all options disabled.
 
-### Team selection helper (v0.1.8)
+### Team helper (v0.1.8)
 
 When you pick your Pokémon for a battle against the CPU, the opponent's team appears above your own cards. Your cards keep their touch action and L still takes the picks back.
 
@@ -108,6 +108,12 @@ When you pick your Pokémon for a battle against the CPU, the opponent's team ap
 - Tap an opponent to see its weaknesses and, on each of your cards, the move with the best type multiplier. Tap it again to go back.
 
 The helper uses the original Gen I chart: optional type rules are only loaded when the battle starts. Stats, move power, accuracy and same-type bonus do not count. Status moves, special damage formulas and Dream Eater are left out. The opponent's moves and its three picks are not shown. With two human players the panel shows no teams, as before.
+
+**After a KO:** with **Switch after KO** and its **Next opponent** option on, the switch question also recommends staying in or switching to one of your reserves. The recommended card gets a gold frame and the recommended answer is green. This is only a hint: nothing is preselected or blocked, and you can pick any answer and any healthy reserve as before.
+
+- Each Pokémon is strong, even or weak against the announced one, by the same comparison as above. Here the active type rules count, and moves without PP do not. A Pokémon that is asleep, frozen or at a quarter of its HP or less ranks below weak.
+- A switch is recommended only to a reserve that is at least even and a class better than the active Pokémon. Raised stats lift the active one by a class, because switching loses them. Fainted Pokémon are never suggested.
+- Only the announced species' types are used. Without the announcement there is no recommendation.
 
 The rating is in `TeamHelper.java` (tested by `tools/test_ds_team_helper.py`), the drawing in `TeamPanel.java`.
 
