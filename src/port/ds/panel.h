@@ -32,7 +32,7 @@ int StadionDsAction(int menu, int member, int koChoice);
 unsigned StadionDsSelection(void);
 
 // ---- picking or registering the six (pick.cpp, enhancements/team_pick.c, TeamPick.java) ----
-enum { DS_PICK_MONS = 448, DS_PICK_MOVES = 166, DS_PICK_TRAINERS = 8 };
+enum { DS_PICK_MONS = 448, DS_PICK_MOVES = 166, DS_PICK_TRAINERS = 8, DS_PICK_LEADERS = 10 };
 typedef struct {
     char name[64];                          // a nickname, empty for the species' name
     unsigned char species, level, source;   // source: 0 party, 1.. the boxes, `rentals` of the pool
@@ -42,7 +42,7 @@ typedef struct {
 typedef struct {
     int count, rentals;                     // rentals: the source number of the rental Pokémon
     DsPickMon mons[DS_PICK_MONS];
-    int rule, ball, round2;                 // SessionContext's cup and division
+    int rule, ball, round2;                 // SessionContext's cup and division (the castle's room, or DS_PICK_LEADERS)
     int minLevel, maxLevel, levelCap;       // cap: the total of the three in battle, 0 none
     int unique;                             // 1 one of each species, 0 not the same Pokémon twice, -1 anything
     int registering;

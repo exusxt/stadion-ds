@@ -1,5 +1,12 @@
 # Stadion DS changelog
 
+## 0.1.10
+
+Android versionCode 10 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
+
+- Recommend six Pokémon in the Gym Leader Castle too: for the gym you chose, and for the Elite Four together with the rival, in both rounds. A team you register there is rated against the eight gym leaders.
+- Recommend six Pokémon against Mewtwo, where all six fight.
+
 ## 0.1.9
 
 Android versionCode 9 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).

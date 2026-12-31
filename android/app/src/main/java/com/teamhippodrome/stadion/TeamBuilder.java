@@ -3,18 +3,21 @@ package com.teamhippodrome.stadion;
 import java.util.Arrays;
 
 // Recommends six Pokémon for a cup, independent of Android. The player brings three of them to each battle, so a team
-// is as good as its best three legal ones against each trainer. Of the opponents only species and level are used.
+// is as good as its best three legal ones against each trainer. Against Mewtwo all six fight, one after the other.
+// Of the opponents only species and level are used.
 final class TeamBuilder {
     static final class Mon {
         int species, level, type1, type2;
         int[] stats=new int[5];              // HP, attack, defense, speed, special
         int[] moves=new int[0];              // numbers in the move table
+        int[] base;                          // an opponent's, to raise its level
     }
     static final class Team {
         int[] members;                       // indices of the candidates, the most needed first
         int[] uses;                          // per member: the trainers it is one of the best three against
         int[] bestMoves;                     // per member: two moves, 0 for none
         double[] trainers;                   // 0 to 1, .5 is even
+        double value;
     }
     static final double STRONG=.65;
     private static final int KEEP=60, KEEP_LOW=30;
@@ -24,11 +27,12 @@ final class TeamBuilder {
     private final Mon[] mons;
     private final Mon[][] foes;
     private final int cap;
+    private final boolean all;               // all six fight
     private final double[][][] score;        // [candidate][trainer][opponent]
     private final int[][] favorite;
 
-    TeamBuilder(DexIndex dex, int[][] table, Mon[] mons, Mon[][] foes, int cap) {
-        this.dex=dex; this.table=table; this.mons=mons; this.foes=foes; this.cap=cap;
+    TeamBuilder(DexIndex dex, int[][] table, Mon[] mons, Mon[][] foes, int cap, boolean all) {
+        this.all=all; this.dex=dex; this.table=table; this.mons=mons; this.foes=foes; this.cap=cap;
         score=new double[mons.length][foes.length][];
         favorite=new int[mons.length][2];
         for (int i=0;i<mons.length;i++) rate(i);
@@ -36,7 +40,58 @@ final class TeamBuilder {
 
     // An opponent as the game would build an average one: medium genes and half of the possible training.
     static void average(Mon m, int[] base) {
+        m.base=base;
         for (int k=0;k<5;k++) m.stats[k]=(2*(base[k]+8)+32)*m.level/100+(k==0 ? m.level+10 : 5);
+    }
+
+    // In the Gym Leader Castle the opponents rise to the level of the player's highest Pokémon, from 51 on. So a few
+    // highest levels are tried, each only with Pokémon up to it.
+    static final class Castle {
+        private final Mon[] mons;
+        private final int[] tops;
+        private final TeamBuilder[] builders;
+
+        Castle(DexIndex dex, int[][] table, Mon[] mons, Mon[][] foes) {
+            this.mons=mons;
+            int[] levels=new int[mons.length];
+            for (int i=0;i<levels.length;i++) levels[i]=mons[i].level;
+            Arrays.sort(levels);
+            int[] found=new int[5];
+            int n=0;
+            for (int place : new int[]{1,4,7,13,levels.length+1}) {
+                int top=place<=levels.length ? Math.max(50,levels[levels.length-place]) : 50;
+                if (n==0 || found[n-1]!=top) found[n++]=top;
+            }
+            tops=Arrays.copyOf(found,n);
+            builders=new TeamBuilder[n];
+            for (int k=0;k<n;k++) builders[k]=new TeamBuilder(dex,table,mons,tops[k]>50 ? raised(foes,tops[k]) : foes,0,false);
+        }
+
+        private static Mon[][] raised(Mon[][] foes, int level) {
+            Mon[][] out=new Mon[foes.length][];
+            for (int t=0;t<foes.length;t++) {
+                out[t]=new Mon[foes[t].length];
+                for (int f=0;f<out[t].length;f++) {
+                    Mon from=foes[t][f], m=out[t][f]=new Mon();
+                    m.species=from.species; m.type1=from.type1; m.type2=from.type2;
+                    m.level=level;
+                    average(m,from.base);
+                }
+            }
+            return out;
+        }
+
+        Team build(boolean[] allowed) {
+            Team best=null;
+            for (int k=0;k<tops.length;k++) {
+                boolean[] fits=allowed.clone();
+                for (int i=0;i<fits.length;i++) fits[i]&=mons[i].level<=tops[k];
+                Team team=builders[k].build(fits);
+                if (team!=null && (best==null || team.members.length>best.members.length ||
+                        team.members.length==best.members.length && team.value>best.value)) best=team;
+            }
+            return best;
+        }
     }
 
     // The share of the target's HP one hit takes away, before accuracy.
@@ -100,6 +155,7 @@ final class TeamBuilder {
 
     // The best three against one trainer. Mostly the best answer to each opponent, a little of the second best.
     private double three(int[] team, int t, int[] out) {
+        if (all) return together(team,t);
         double best=-1;
         int n=team.length;
         for (int a=0;a<n;a++) for (int b=a+1;b<n;b++) for (int c=b+1;c<n;c++) {
@@ -118,6 +174,14 @@ final class TeamBuilder {
             }
         }
         return best;
+    }
+
+    // One after the other: how many of the opponent the team beats in all, 1 is even.
+    private double together(int[] team, int t) {
+        double sum=0;
+        for (int m : team) for (double x : score[m][t]) sum+=x/Math.max(.02,1-x);
+        sum/=Math.max(1,foes[t].length);
+        return sum/(sum+1);
     }
 
     private double value(int[] team) {
@@ -191,9 +255,11 @@ final class TeamBuilder {
         int[] uses=new int[n], pick=new int[3];
         Team r=new Team();
         r.trainers=new double[foes.length];
+        r.value=value(team);
         for (int t=0;t<foes.length;t++) {
             r.trainers[t]=three(team,t,pick);
-            for (int p : pick) uses[p]++;
+            if (all) for (int i=0;i<n;i++) uses[i]++;
+            else for (int p : pick) uses[p]++;
         }
         Integer[] order=new Integer[n];
         for (int i=0;i<n;i++) order[i]=i;

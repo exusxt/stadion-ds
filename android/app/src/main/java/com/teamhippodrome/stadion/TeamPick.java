@@ -19,6 +19,7 @@ final class TeamPick {
     private static final int TEXT=BattlePanel.Board.TEXT, DIM=BattlePanel.Board.DIM, GOLD=BattlePanel.Board.GOLD,
             CARD=BattlePanel.Board.CARD, GREEN=0xff54d68a, WARN=0xffff9269;
     private static final int ALL=0, OWN=1, RENTED=2, PAGE=12;
+    private static final int CASTLE=7, MEWTWO=8, ELITE=8, LEADERS=10;    // rules and rooms, as in panel.h
 
     private static final class Entry {
         final TeamBuilder.Mon mon=new TeamBuilder.Mon();
@@ -31,6 +32,8 @@ final class TeamPick {
         boolean done;
     }
 
+    private interface Rating { TeamBuilder.Team build(boolean[] allowed); }
+
     private final BattlePanel.Board board;
     private int[] state;
     private int loaded;
@@ -42,7 +45,7 @@ final class TeamPick {
     private boolean suggesting;
     private Advice[] advice=new Advice[3];
     private boolean[][] tired=new boolean[3][];                                  // species left out of the next ones
-    private TeamBuilder builder;
+    private Rating builder;
     private final ArrayList<RectF> places=new ArrayList<>();
     private final ArrayList<Runnable> actions=new ArrayList<>();
     private int pressed=-1;
@@ -140,10 +143,11 @@ final class TeamPick {
     // The rating takes a moment with full boxes, so it stays off the drawing thread.
     private void suggest(DexIndex index, int[][] table, TeamBuilder.Mon[] candidates, TeamBuilder.Mon[][] foes) {
         final Advice[] mine=advice;
-        final int limit=cap;
+        final int limit=cap, kind=rule;
         mine[ALL]=new Advice();
         new Thread(() -> {
-            TeamBuilder made=new TeamBuilder(index,table,candidates,foes,limit);
+            Rating made=kind==CASTLE ? new TeamBuilder.Castle(index,table,candidates,foes)::build
+                    : new TeamBuilder(index,table,candidates,foes,limit,kind==MEWTWO)::build;
             board.post(() -> {
                 if (advice!=mine) return; // another screen by now
                 builder=made;
@@ -155,7 +159,7 @@ final class TeamPick {
 
     private void compute(int which) {
         final Advice result=advice[which]=new Advice();
-        final TeamBuilder with=builder;
+        final Rating with=builder;
         if (with==null) return;
         final Entry[] list=entries;
         final Advice[] mine=advice;
@@ -263,6 +267,8 @@ final class TeamPick {
     }
 
     private String cup(int region) {
+        if (rule==CASTLE) return pick(region,"Gym Leader Castle","Château","Arenaleiter-Burg","Castillo","Castello","ジムリーダーのしろ");
+        if (rule==MEWTWO && icons!=null) return pick(region,"Vs. ","VS ","Gegen ","Contra ","Contro ","VS ")+icons.entries[150].optString(0);
         if (rule==0 || rule>6) return title(region);
         String[] names;
         switch (region) {
@@ -277,7 +283,22 @@ final class TeamPick {
         return rule==3 && low==1 && region!=9 ? "Nintendo Cup 99" : names[rule-1];
     }
 
+    private static String pick(int region, String en, String fr, String de, String es, String it, String jp) {
+        return region==5 ? fr : region==6 ? de : region==7 ? es : region==8 ? it : region==9 ? jp : en;
+    }
+
+    // The part of the castle that the team is for.
+    private String room(int region) {
+        if (trainers==0) return "";
+        if (ball==ELITE) return pick(region,"Elite Four + rival","Conseil 4 + rival","Top Vier + Rivale","Alto Mando + rival",
+                "Superquattro + rivale","してんのう + ライバル");
+        String gym=pick(region,"Gym ","Arène ","Arena ","Gimnasio ","Palestra ","ジム ");
+        if (ball==LEADERS) return gym+"1–8";
+        return gym+(ball+1)+(trainers>4 ? " + "+(ball+2) : "");
+    }
+
     private String ball(int region) {
+        if (rule==CASTLE) return room(region);
         if ((rule!=3 && rule!=6) || ball<0 || ball>3 || trainers==0) return "";
         String[] names;
         switch (region) {
@@ -336,6 +357,7 @@ final class TeamPick {
     }
 
     void draw(Canvas c, Pokedex dex, int region) {
+        icons=dex;
         places.clear();
         actions.clear();
         String[] w=words(region);
@@ -440,20 +462,25 @@ final class TeamPick {
                 int move=team.bestMoves[2*i+k];
                 if (move!=0) left+=board.label(c,moveNames[move],left,y+77,Math.min(118,x+290-left),17,dex.color(moveTypes[move]))+12;
             }
-            right(c,"▲ "+team.uses[i]+" / "+trainers,x+368,y+77,70,20,GREEN);
+            if (rule!=MEWTWO) right(c,"▲ "+team.uses[i]+" / "+trainers,x+368,y+77,70,20,GREEN);
         }
         int strong=0;
         for (double t : team.trainers) if (t>=TeamBuilder.STRONG) strong++;
-        board.label(c,w[12],16,508,84,18,DIM);
-        for (int t=0;t<trainers;t++) {
-            boolean good=team.trainers[t]>=TeamBuilder.STRONG;
-            float x=104+t*44;
-            board.surface(c,x,488,x+38,528,CARD,good,false);
-            board.ring(c,new RectF(x,488,x+38,528),good ? GREEN : GOLD);
-            center(c,Integer.toString(t+1),x+19,508,30,20,good ? GREEN : GOLD);
+        if (rule==MEWTWO) {
+            center(c,w[strong>0 ? 13 : 14]+" "+dex.entries[150].optString(0),400,508,700,20,strong>0 ? GREEN : GOLD);
+        } else {
+            board.label(c,w[12],16,508,84,18,DIM);
+            for (int t=0;t<trainers;t++) {
+                boolean good=team.trainers[t]>=TeamBuilder.STRONG;
+                float x=104+t*44;
+                board.surface(c,x,488,x+38,528,CARD,good,false);
+                board.ring(c,new RectF(x,488,x+38,528),good ? GREEN : GOLD);
+                boolean rival=rule==CASTLE && ball==ELITE && trainers==5 && t==4;
+                center(c,rival ? "R" : Integer.toString(t+1),x+19,508,30,20,good ? GREEN : GOLD);
+            }
+            board.label(c,w[13]+" "+strong,118+trainers*44,508,150,18,GREEN);
+            if (strong<trainers) board.label(c,w[14]+" "+(trainers-strong),280+trainers*44,508,152,18,GOLD);
         }
-        board.label(c,w[13]+" "+strong,470,508,150,18,GREEN);
-        if (strong<trainers) board.label(c,w[14]+" "+(trainers-strong),632,508,152,18,GOLD);
         button(c,16,546,376,46,w[10],false,TEXT,this::another);
         int[] six=new int[6];
         Arrays.fill(six,-1);

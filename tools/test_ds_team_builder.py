@@ -33,7 +33,7 @@ final class TeamBuilderTest {
         boolean[] allowed = new boolean[mons.length];
         java.util.Arrays.fill(allowed, true);
         for (int i : without) allowed[i] = false;
-        return new TeamBuilder(dex, MOVES, mons, foes, cap).build(allowed);
+        return new TeamBuilder(dex, MOVES, mons, foes, cap, false).build(allowed);
     }
     static boolean has(TeamBuilder.Team t, int member) {
         for (int m : t.members) if (m == member) return true;
@@ -92,6 +92,30 @@ final class TeamBuilderTest {
         check("no damaging move", team.trainers[0] == 0 && team.bestMoves[0] == 0);
         TeamBuilder.Mon[] toss = {mon(1, 50, NORMAL, 16), mon(2, 50, NORMAL, 16), mon(3, 50, NORMAL, 16)};
         check("fixed damage ignores types", build(toss, cup(GHOST), 0).trainers[0] > 0);
+
+        // The castle: opponents rise to the highest level, so one high level among low ones does not help.
+        TeamBuilder.Mon[] castle = new TeamBuilder.Mon[7];
+        for (int i = 0; i < 7; i++) castle[i] = mon(i + 1, i < 6 ? 50 : 100, NORMAL, 1);
+        boolean[] every = {true, true, true, true, true, true, true};
+        team = new TeamBuilder.Castle(dex, MOVES, castle, cup(NORMAL, NORMAL)).build(every);
+        check("no level 100 beside level 50", team.members.length == 6 && !has(team, 6));
+        for (int i = 0; i < 6; i++) castle[i] = mon(i + 1, i < 3 ? 100 : 50, NORMAL, 1);
+        every[6] = false;
+        team = new TeamBuilder.Castle(dex, MOVES, castle, cup(NORMAL, NORMAL)).build(every);
+        check("six before three", team != null && team.members.length == 6);
+        for (TeamBuilder.Mon m : castle) m.level = 20;
+        check("low levels too", new TeamBuilder.Castle(dex, MOVES, castle, cup(NORMAL)).build(every) != null);
+
+        // Mewtwo: all six count, one after the other.
+        TeamBuilder.Mon[][] one = {{mon(150, 70, PSYCHIC)}};
+        boolean[] all = new boolean[15];
+        java.util.Arrays.fill(all, true);
+        TeamBuilder six = new TeamBuilder(dex, MOVES, types, one, 0, true);
+        team = six.build(all);
+        check("all six against one", team.members.length == 6 && team.uses[5] == 1 && has(team, BUG));
+        for (int i = 0; i < 6; i++) all[team.members[i]] = i < 3;
+        for (int i = 0; i < 15; i++) if (!has(team, i)) all[i] = false;
+        check("six beat three", six.build(all).trainers[0] < team.trainers[0]);
         System.exit(failed);
     }
 }

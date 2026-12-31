@@ -21,6 +21,8 @@
 void Rental_MarkMatchingPlayerPikachu(RentalCarouselState* arg0, BattleMon* arg1); // fragment61_2DFB60.c
 
 #define SLOTS 6
+#define CASTLE_FILE 0xC   // the first gym's trainers; the Elite Four are room 8
+#define CASTLE_RIVAL 9
 #define TRAINER_FILE_ROUND2 0x1F
 #define TRAINER_SLOT_BYTES 0x230 // PresetTrainerSlot (session.c); a Japanese ROM's is shorter
 #define TRAINER_SLOT_BYTES_JP 0x218
@@ -121,43 +123,86 @@ static int ReadMon(const RentalCarouselState* c, DeckHandle* deck, int source, i
     return Deck_SetCursor(deck, c->sourceEntries[source].unk_02[place]) != 0 && Deck_ReadEntries(mon, 1, deck) == 1;
 }
 
-// The trainers of the cup, as Team_LoadOpponentPreset picks their file. The file starts with their number.
+// The trainers ahead, as Team_LoadOpponentPreset picks their file and place. A file starts with its number of trainers.
+static void AddTrainers(BinArchive* archive, int f, int first, int last) {
+#ifdef VERSION_JP
+    const int bytes = TRAINER_SLOT_BYTES_JP;
+#else
+    const int bytes = TRAINER_SLOT_BYTES;
+#endif
+    const u8* file;
+    int i, k, listed;
+
+    if (gSessionContext.inRound2 != 0) f += TRAINER_FILE_ROUND2;
+    file = f < archive->num_files ? BinArchive_GetFile(archive, f) : NULL;
+    if (file == NULL) return;
+    listed = file[0] == 0 && file[1] == 0 && file[2] == 0 ? file[3] : 0;
+    for (i = first; i <= last && i < listed && sPool.trainers < DS_PICK_TRAINERS; i++) {
+        const u8* trainer = file + 4 + i * bytes;
+        const int mons = trainer[0x36] == 0 && trainer[0x37] <= SLOTS ? trainer[0x37] : 0;
+        for (k = 0; k < mons; k++) {
+            const BattleMon* mon = (const BattleMon*)(trainer + 0x38) + k; // bytes only: ROM order
+            if (mon->species.id < 1 || mon->species.id > 151) continue;
+            sPool.foes[sPool.trainers][k][0] = mon->species.id;
+            sPool.foes[sPool.trainers][k][1] = mon->level;
+        }
+        sPool.trainers++;
+    }
+}
+
+static int RivalSlot(void) { // which of his teams he brings, by the save the player picked
+    switch (gSessionContext.gbStarterChoice) {
+        case 0x1: return 4;
+        case 0x2: return 5;
+        case 0x3: return 3;
+        case 0x99: return 0;
+        case 0xB0: return 2;
+        case 0xB1: return 1;
+        default: return 6;
+    }
+}
+
+// The six stay for one gym, or for the Elite Four and the rival after them. With Continues in GLC's Cup they stay for
+// two gyms, and four trainers wait in the rival's room. The team list comes before the castle's map, so a team that is
+// registered is for no gym in particular: it gets the eight gym leaders.
+static void AddCastleTrainers(BinArchive* archive) {
+    int room = gSessionContext.modeSelection;
+    int i;
+    if (sPool.registering) {
+        for (i = 0; i < 8; i++) AddTrainers(archive, CASTLE_FILE + i, 3, 3);
+        sPool.ball = DS_PICK_LEADERS;
+        return;
+    }
+    if (room < 0 || room > CASTLE_RIVAL) return;
+    if (PortEnh_GlcCup()) {
+        room &= ~1;
+        AddTrainers(archive, CASTLE_FILE + room, 0, 3);
+        AddTrainers(archive, CASTLE_FILE + room + 1, 0, 3);
+    } else {
+        if (room < CASTLE_RIVAL) AddTrainers(archive, CASTLE_FILE + room, 0, 3);
+        if (room >= CASTLE_RIVAL - 1) AddTrainers(archive, CASTLE_FILE + CASTLE_RIVAL, RivalSlot(), RivalSlot());
+    }
+    sPool.ball = room;
+}
+
 static void LoadTrainers(void) {
     const int ball = gSessionContext.modeSelection;
     BinArchive* archive;
-    const u8* file;
-    int f, i, k, bytes = TRAINER_SLOT_BYTES;
 
-    switch (gSessionContext.mode) {
-        case SESSION_MODE_NINTENDO_CUP_97: f = 6; break;
-        case SESSION_MODE_NINTENDO_CUP_98: f = 7; break;
-        case SESSION_MODE_NINTENDO_CUP_99: f = ball + 8; break;
-        case SESSION_MODE_PETIT_CUP: f = 0; break;
-        case SESSION_MODE_PIKA_CUP: f = 1; break;
-        case SESSION_MODE_PRIME_CUP: f = ball + 2; break;
-        default: return;
-    }
-    if (gSessionContext.inRound2 != 0) f += TRAINER_FILE_ROUND2;
-#ifdef VERSION_JP
-    bytes = TRAINER_SLOT_BYTES_JP;
-#endif
     main_pool_push_state('DSPK');
     archive = BinArchive_Open(TRAINER_DATA_ROM_START, NULL, 1, 0);
-    file = (archive != NULL && f < archive->num_files) ? BinArchive_GetFile(archive, f) : NULL;
-    if (file != NULL) {
-        const int listed = file[0] == 0 && file[1] == 0 && file[2] == 0 ? file[3] : 0;
-        const int count = listed < DS_PICK_TRAINERS ? listed : DS_PICK_TRAINERS;
-        for (i = 0; i < count; i++) {
-            const u8* trainer = file + 4 + i * bytes;
-            const int mons = trainer[0x36] == 0 && trainer[0x37] <= SLOTS ? trainer[0x37] : 0;
-            for (k = 0; k < mons; k++) {
-                const BattleMon* mon = (const BattleMon*)(trainer + 0x38) + k; // bytes only: ROM order
-                if (mon->species.id < 1 || mon->species.id > 151) continue;
-                sPool.foes[i][k][0] = mon->species.id;
-                sPool.foes[i][k][1] = mon->level;
-            }
+    if (archive != NULL) {
+        switch (gSessionContext.mode) {
+            case SESSION_MODE_NINTENDO_CUP_97: AddTrainers(archive, 6, 0, 7); break;
+            case SESSION_MODE_NINTENDO_CUP_98: AddTrainers(archive, 7, 0, 7); break;
+            case SESSION_MODE_NINTENDO_CUP_99: AddTrainers(archive, ball + 8, 0, 7); break;
+            case SESSION_MODE_PETIT_CUP: AddTrainers(archive, 0, 0, 7); break;
+            case SESSION_MODE_PIKA_CUP: AddTrainers(archive, 1, 0, 7); break;
+            case SESSION_MODE_PRIME_CUP: AddTrainers(archive, ball + 2, 0, 7); break;
+            case SESSION_MODE_GYM_LEADER_CASTLE: AddCastleTrainers(archive); break;
+            case SESSION_MODE_VS_MEWTWO: AddTrainers(archive, 0x16, 0, 0); break;
+            default: break;
         }
-        sPool.trainers = count;
     }
     main_pool_pop_state('DSPK');
 }
