@@ -1,6 +1,6 @@
 # <img src="docs/assets/mark.svg" width="40" height="40" alt="" align="absmiddle"> Stadion DS for Android
 
-<a href="https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual"><img src="https://cdn.quiverlauncher.com/v1/badges/pokemon-stadium-stadion-dual/installs.svg" alt="Stadion Dual on Quiver Launcher" width="211" height="26"></a>
+<a href="https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual"><img src="https://cdn.quiverlauncher.com/v1/badges/pokemon-stadium-stadion-dual/installs.svg" alt="Stadion Dual on Quiver Launcher" width="211" height="26" align="middle"></a>&nbsp;&nbsp;<a href="https://recompa.app/port/pokemon-stadium-recomp/"><img src="https://recompa.app/badge-en.svg" alt="Stadion DS on Recompa" width="116" height="36" align="middle"></a>
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
@@ -30,7 +30,13 @@ Other dual-screen devices with Android 10 or newer may work too. Tried one? Plea
 
 ## Download v0.1.8
 
-You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.8, use the signed APK below.
+Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
+
+| | [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual) | [Recompa](https://recompa.app/port/pokemon-stadium-recomp/) |
+| --- | --- | --- |
+| **Find it** | Search for **Stadion Dual** | Open **Pokémon Stadium** and choose **Stadion DS** |
+| **What it does** | Installs, updates and starts Stadion DS | Installs, updates and starts Stadion DS |
+| **Your ROM** | Add it in the Stadion DS launcher | Add it in the Stadion DS launcher |
 
 | Download | Use |
 | --- | --- |
@@ -59,7 +65,7 @@ Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM]
 
 ## Added in v0.1.7
 
-- **ROMs from Recompa.** When Recompa opens Stadion DS with a prepared ROM, the launcher takes it if none is set yet. This also covers the optional ROMs for **Enhancements → Restored content**. A ROM you chose is never replaced, and the file picker works as before.
+- **ROMs from Recompa.** When Recompa opens Stadion DS with a prepared ROM, the launcher takes it if none is set yet. This also covers the optional ROMs for **Enhancements → Restored content**. A ROM you chose is never replaced, and the file picker works as before. This is built in but not active yet, because the Recompa catalog doesn't list the ROMs for Stadion DS so far. See the [technical details](docs/STADION_DS.md#rom-handover).
 - **Confirm sound after a KO.** Keeping your Pokémon at the switch question now plays the menu sound, just like switching.
 
 ## Added in v0.1.6

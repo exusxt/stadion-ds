@@ -37,6 +37,10 @@ p{color:#545360;margin-top:22px;max-width:45ch}
 .btn{padding:15px 23px;border:2px solid var(--ink);background:var(--lime);border-radius:14px;box-shadow:0 4px var(--ink);transition:transform .18s,box-shadow .18s;color:var(--ink)}
 .btn:hover{transform:translateY(-3px);box-shadow:0 7px var(--ink)}
 .play span{display:grid;place-items:center;font-size:12px;padding-left:2px;width:30px;height:30px;border-radius:50%;border:1.8px solid}
+.stores a{display:inline-block;margin:4px 8px;vertical-align:middle}
+.stores a:first-child{margin-left:0}
+.stores a:last-child{margin-right:0}
+.stores img{display:block}
 .intro .spec{font-size:12px;letter-spacing:0;text-transform:none;color:#656471}
 .showcase{position:relative;display:grid;place-items:center;isolation:isolate;aspect-ratio:1.07}
 .halo,.orbit,.star,#expand{position:absolute}
