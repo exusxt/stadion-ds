@@ -78,7 +78,7 @@
       "delivery": {
         "mode": "in_app_picker"
       },
-      "instructions_md": "In the Stadion DS launcher, tap **Load ROM** and select the 32 MiB **.z64** file prepared by Recompa. Only one supported region is required. HD texture packs are optional."
+      "instructions_md": "Open Stadion DS from Recompa and it loads this ROM by itself. You can also tap **Pick with Recompa** or **Load ROM** in its launcher. Only a 32 MiB **.z64** works. Only one supported region is required. HD texture packs are optional."
     },
     {
       "id": "restored-content-japan",

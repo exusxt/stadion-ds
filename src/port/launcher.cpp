@@ -41,6 +41,8 @@
 #include <imgui_internal.h> // BringWindowToDisplayFront
 #include <libultraship/bridge/consolevariablebridge.h>
 #ifdef __ANDROID__
+#include <atomic>
+#include <mutex>
 #include "ds/textures.h"
 #include "ds/panel.h"
 #include "ds/updates.h"
@@ -50,6 +52,32 @@ extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_ReleaseCheck_c
         JNIEnv* env, jclass, jstring value) {
     const char* text = env->GetStringUTFChars(value, nullptr);
     DsUpdates::Complete(text ? text : "-");
+    if (text) env->ReleaseStringUTFChars(value, text);
+}
+
+// The Stadium ROM from the Recompa app (StadionActivity): a content:// link, kept until the launcher can import it
+// (ApplyRecompa). An empty link after the player's request means that Recompa had none to give.
+namespace Recompa {
+std::mutex lock;
+std::string uri;
+bool pending = false, asked = false; // asked: with the launcher's button, not sent by Recompa when it opened the app
+std::atomic<bool> installed{ false };
+} // namespace Recompa
+
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_StadionActivity_dsRecompaInstalled(
+        JNIEnv*, jclass, jboolean value) {
+    Recompa::installed = value;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_StadionActivity_dsRecompaRom(
+        JNIEnv* env, jclass, jstring value, jboolean asked) {
+    const char* text = value ? env->GetStringUTFChars(value, nullptr) : nullptr;
+    {
+        std::lock_guard<std::mutex> guard(Recompa::lock);
+        Recompa::uri = text ? text : "";
+        Recompa::asked = asked;
+        Recompa::pending = true;
+    }
     if (text) env->ReleaseStringUTFChars(value, text);
 }
 #endif
@@ -733,6 +761,58 @@ bool ApplyPick() {
     gPickTarget = nullptr;
     return true;
 }
+
+#if defined(__ANDROID__)
+void RequestRecompaRom() {
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (env == nullptr || activity == nullptr) return;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID method = env->GetMethodID(cls, "requestRecompaRom", "()V");
+    if (method != nullptr) env->CallVoidMethod(activity, method);
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
+
+// Imports the ROM Recompa handed over, as if it had been picked. The one it sends whenever it opens the app is only
+// taken while no valid ROM is set, so it never replaces the player's choice; returns whether rom changed.
+bool ApplyRecompa(std::string& rom) {
+    {
+        std::lock_guard<std::mutex> guard(gPickLock);
+        if (gPickTarget != nullptr || !gPickExportSource.empty()) return false; // after the open file dialog
+    }
+    std::string uri;
+    bool asked;
+    {
+        std::lock_guard<std::mutex> guard(Recompa::lock);
+        if (!Recompa::pending) return false;
+        Recompa::pending = false;
+        uri.swap(Recompa::uri);
+        asked = Recompa::asked;
+    }
+    if (!asked && CheckRom(rom).empty()) return false;
+    std::string error, imported;
+    if (!uri.empty()) imported = ImportPicked(uri, error, false);
+    if (!imported.empty() && CheckRom(imported).empty()) {
+        rom = imported;
+        return true;
+    }
+    if (!imported.empty()) { // not a ROM the port runs: drop the copy
+        std::error_code ec;
+        const auto copy = fs::u8path(imported);
+        error = CheckRom(imported);
+        fs::remove(copy, ec);
+        fs::remove(copy.parent_path(), ec);
+    }
+    fprintf(stderr, "[recompa] no ROM taken: %s\n", error.c_str());
+    if (asked) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("IMPORT_FILE_FAILED").c_str(),
+                                 (error.empty() ? Tr("RECOMPA_FAILED") : error).c_str(), MainWindow());
+    }
+    return false;
+}
+#endif
 
 // Android's app-files directory is restricted in system file browsers. Export through the
 // Storage Access Framework rather than requiring broad storage permissions or a share provider.
@@ -1428,6 +1508,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         mChanged = ApplyPick();
 #ifdef __ANDROID__
+        if (ApplyRecompa(s.rom)) mChanged = true;
         ComfortResults(s);
 #endif
         TexturePackPicked();
@@ -4469,12 +4550,25 @@ class LauncherWindow : public Ship::GuiWindow {
         Text(cx + 42, cy + 263, romError.empty() ? Tr("ROM_OK") : romError, gFonts.game, romError.empty() ? Theme::green : Theme::red,
              cw - 42 - 24);
         Text(cx + 24, cy + 296, Shortened(Tr("SAVE_FILE", { FileName(s.Save()) }), cw - 48, gFonts.body), gFonts.body, Theme::dim);
-        if (Button(s.rom.empty() ? Tr("LOAD_ROM") : Tr("CHANGE_ROM"), cx + 24, cy + 340, 190, 56, gFonts.game)) {
+        float romY = cy + 340, romH = 56;
+#ifdef __ANDROID__
+        if (Recompa::installed) { // a second row; without Recompa the page stays as it was
+            romY = cy + 322;
+            romH = 42;
+        }
+#endif
+        if (Button(s.rom.empty() ? Tr("LOAD_ROM") : Tr("CHANGE_ROM"), cx + 24, romY, 190, romH, gFonts.game)) {
             Pick(&s.rom, false, FileKind::Rom);
         }
-        if (Button(Tr("IMPORT_SAVE"), cx + cw - 214, cy + 340, 190, 56, gFonts.game)) {
+        if (Button(Tr("IMPORT_SAVE"), cx + cw - 214, romY, 190, romH, gFonts.game)) {
             Pick(&s.Save(), false, FileKind::Save, s.Save(), true, SaveKind(s));
         }
+
+#ifdef __ANDROID__
+        if (Recompa::installed && Button(Tr("RECOMPA_PICK"), cx + 24, romY + 50, cw - 48, romH, gFonts.game)) {
+            RequestRecompaRom();
+        }
+#endif
 
         // PLAY (the default focus: A starts the game right away)
         const float rx = 488, rw = DesignW() - 24 - rx;

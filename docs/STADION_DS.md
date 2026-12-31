@@ -178,6 +178,28 @@ updates, also attach the root file alongside the APK in the release command or r
 `gh release upload "$TAG" recompa.json` with the published tag. Keep the GitHub topic
 `recompa` on the fork. The Android file picker handles the prepared .z64 file.
 
+### ROM handover
+
+The app uses [recompa-sdk](https://github.com/kalasyan/recompa-sdk) 0.1.0 (Apache-2.0, from JitPack). When Recompa opens
+Stadion DS with a prepared ROM, the launcher imports it if no valid ROM is set yet, so a ROM you chose is never replaced.
+With Recompa installed, the launcher also shows **Pick with Recompa**. Both ways use the asset id `rom` from recompa.json
+and the same copy and SHA-1 check as **Load ROM**. Without Recompa the launcher is unchanged. The optional extra ROMs
+are still added by hand.
+
+Recompa only sends files to apps in its catalog that are signed with the key it knows. Before that, test opening from
+Recompa with the stand-in app. It asks for a ROM and opens Stadion DS with the same intent extras.
+
+```sh
+android/gradlew -p android -PrecompaTest :recompa-test:installDebug
+```
+
+1. Start **Recompa-Test** while no ROM is loaded in Stadion DS and pick your ROM. Stadion DS opens with it loaded.
+2. Start it again with another ROM. The first one stays selected.
+3. Pick a file that isn't a supported ROM while none is loaded. Nothing is taken and **Load ROM** still works.
+
+The button itself needs the catalog entry. Until then Recompa answers `unknown_port` and the launcher asks you to load the
+ROM yourself.
+
 ## HD regression checks
 
 Use a pack built from the same ROM, with recording off. Check the mode selection background with normal, Doduo and Dodrio Tower progress and during the night transition. The renderer matches the linear 320×240 upload against decoded JPEG tiles. It reuses the full 4× image or assembles all 300 HD tiles. Incomplete sets fall back to the original.

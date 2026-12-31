@@ -62,6 +62,11 @@ android {
     }
 }
 
+dependencies {
+    // Apache-2.0. The app needs none of its AndroidX parts (annotations, and a contract for AndroidX activities).
+    implementation("com.github.kalasyan:recompa-sdk:0.1.0") { exclude group: "androidx.annotation" }
+}
+
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.packaging.jniLibs.keepDebugSymbols.add("**/libmain.so")
