@@ -98,7 +98,7 @@
       "delivery": {
         "mode": "in_app_picker"
       },
-      "instructions_md": "Only useful next to a USA or European game ROM. Adds the Nintendo Cups and Nidoqueen's Japanese animation. In the launcher, load your game ROM first, then open **Enhancements → Restored content**, tap **Add** and pick this file."
+      "instructions_md": "Only useful next to a USA or European game ROM. Adds the Nintendo Cups and Nidoqueen's Japanese animation. Stadion DS takes it when you open it from Recompa. You can also add it in the launcher under **Enhancements → Restored content**."
     },
     {
       "id": "restored-content-english",
@@ -138,7 +138,7 @@
       "delivery": {
         "mode": "in_app_picker"
       },
-      "instructions_md": "Only useful next to a French, German, Spanish or Italian game ROM. Adds the Gallery those releases lack. In the launcher, load your game ROM first, then open **Enhancements → Restored content**, tap **Add** and pick this file."
+      "instructions_md": "Only useful next to a French, German, Spanish or Italian game ROM. Adds the Gallery those releases lack. Stadion DS takes it when you open it from Recompa. You can also add it in the launcher under **Enhancements → Restored content**."
     }
   ]
 }

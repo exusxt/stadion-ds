@@ -4,7 +4,8 @@
         <package android:name="io.github.exusxt.stadionds" />
     </queries>
     <application android:label="Recompa-Test" android:theme="@android:style/Theme.DeviceDefault">
-        <activity android:name=".SendRom" android:exported="true">
+        <activity android:name=".SendRom" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

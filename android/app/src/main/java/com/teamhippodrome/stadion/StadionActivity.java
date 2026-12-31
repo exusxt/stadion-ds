@@ -34,16 +34,23 @@ public class StadionActivity extends SDLActivity {
         }
     }
 
-    // The Stadium ROM through the Recompa app (recompa-sdk). "rom" is its asset id in recompa.json. The launcher
-    // imports it (ApplyRecompa in launcher.cpp) and checks its SHA-1 as with any picked file.
-    private static final String RECOMPA_ROM = "rom";
+    // The ROMs through the Recompa app (recompa-sdk), by their asset ids in recompa.json, the game's own first: the
+    // others depend on it. The launcher imports them (ApplyRecompa in launcher.cpp) and checks the SHA-1 itself.
+    private static final String[] RECOMPA_ASSETS = { "rom", "restored-content-japan", "restored-content-english" };
     private static final int PICK_RECOMPA = 0x5D17;
     private static native void dsRecompaInstalled(boolean installed);
-    private static native void dsRecompaRom(String uri, boolean asked);
+    private static native void dsRecompaFile(String asset, String uri, String sha1, boolean asked);
+    private String recompaAsked; // the asset the launcher's button asked for
 
     @Override protected void onCreate(android.os.Bundle state) {
         super.onCreate(state);
         if (state == null) receiveFromRecompa(getIntent());
+        else recompaAsked = state.getString("recompaAsked");
+    }
+
+    @Override protected void onSaveInstanceState(android.os.Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("recompaAsked", recompaAsked);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -55,8 +62,11 @@ public class StadionActivity extends SDLActivity {
         if (mBrokenLibraries) return;
         try {
             RecompaLaunch launch = RecompaSdk.launch(intent);
-            RecompaAsset rom = launch == null ? null : launch.asset(RECOMPA_ROM);
-            if (isContent(rom)) dsRecompaRom(rom.getUri().toString(), false);
+            if (launch == null) return;
+            for (String id : RECOMPA_ASSETS) {
+                RecompaAsset rom = launch.asset(id);
+                if (isContent(rom)) dsRecompaFile(id, rom.getUri().toString(), rom.getSha1(), false);
+            }
         } catch (RuntimeException e) { // extras another app made up
             android.util.Log.w("stadion", "Recompa launch ignored", e);
         }
@@ -66,17 +76,20 @@ public class StadionActivity extends SDLActivity {
         return asset != null && "content".equals(asset.getUri().getScheme());
     }
 
-    // The launcher's button, from the game's thread
-    public void requestRecompaRom() {
+    // The launcher's buttons, from the game's thread
+    public void requestRecompa(String asset) {
         runOnUiThread(() -> {
-            if (!RecompaSdk.requestAsset(this, RECOMPA_ROM, PICK_RECOMPA)) dsRecompaRom(null, true);
+            recompaAsked = asset;
+            if (!RecompaSdk.requestAsset(this, asset, PICK_RECOMPA)) dsRecompaFile(asset, null, null, true);
         });
     }
 
     private void recompaPicked(int result, Intent data) {
+        if (recompaAsked == null) return;
         RecompaPick pick = RecompaSdk.pickResult(result, data);
-        if (isContent(pick.getAsset())) dsRecompaRom(pick.getAsset().getUri().toString(), true);
-        else if (!RecompaProtocol.ERROR_CANCELLED.equals(pick.getError())) dsRecompaRom(null, true);
+        RecompaAsset rom = pick.getAsset();
+        if (isContent(rom)) dsRecompaFile(recompaAsked, rom.getUri().toString(), rom.getSha1(), true);
+        else if (!RecompaProtocol.ERROR_CANCELLED.equals(pick.getError())) dsRecompaFile(recompaAsked, null, null, true);
     }
 
     @Override protected void onResume() {

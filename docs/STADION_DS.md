@@ -181,24 +181,32 @@ updates, also attach the root file alongside the APK in the release command or r
 ### ROM handover
 
 The app uses [recompa-sdk](https://github.com/kalasyan/recompa-sdk) 0.1.0 (Apache-2.0, from JitPack). When Recompa opens
-Stadion DS with a prepared ROM, the launcher imports it if no valid ROM is set yet, so a ROM you chose is never replaced.
-With Recompa installed, the launcher also shows **Pick with Recompa**. Both ways use the asset id `rom` from recompa.json
-and the same copy and SHA-1 check as **Load ROM**. Without Recompa the launcher is unchanged. The optional extra ROMs
-are still added by hand.
+Stadion DS with prepared ROMs, the launcher imports the game ROM if no valid one is set yet, and the extra ROMs for
+restored content where the loaded ROM has a use for them and that place is empty. A ROM you chose is never replaced. With
+Recompa installed, the launcher also shows **Pick with Recompa** on the home page and **Recompa** beside each empty extra
+ROM. All ways use the asset ids from recompa.json and the same copy and SHA-1 check as the file picker. Without Recompa
+the launcher is unchanged.
 
 Recompa only sends files to apps in its catalog that are signed with the key it knows. Before that, test opening from
-Recompa with the stand-in app. It asks for a ROM and opens Stadion DS with the same intent extras.
+Recompa with the stand-in app **Recompa-Test**. It is never part of a normal build. Build its APK and install it from the
+device's file manager:
 
 ```sh
-android/gradlew -p android -PrecompaTest :recompa-test:installDebug
+android/gradlew -p android -PrecompaTest :recompa-test:assembleDebug
+# android/recompa-test/build/outputs/apk/debug/recompa-test-debug.apk
 ```
 
-1. Start **Recompa-Test** while no ROM is loaded in Stadion DS and pick your ROM. Stadion DS opens with it loaded.
-2. Start it again with another ROM. The first one stays selected.
-3. Pick a file that isn't a supported ROM while none is loaded. Nothing is taken and **Load ROM** still works.
+Saves are not touched by these steps. To start without a valid ROM, choose any other file, such as a picture, with
+**Change ROM**.
 
-The button itself needs the catalog entry. Until then Recompa answers `unknown_port` and the launcher asks you to load the
-ROM yourself.
+1. Without a valid ROM, send a game ROM. Stadion DS opens with it loaded.
+2. Send a different game ROM. The first one stays.
+3. Send the optional ROMs with the game ROM. Those the loaded ROM can use appear under **Enhancements → Restored content**.
+4. Send other optional ROMs. The ones already set stay.
+5. Without a valid ROM, send a file that isn't a supported ROM. Nothing is taken and **Load ROM** still works.
+
+The buttons need the catalog entry. Until then Recompa answers `unknown_port` and the launcher asks you to load the ROM
+yourself.
 
 ## HD regression checks
 

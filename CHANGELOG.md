@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Take the Stadium ROM from the Recompa app: automatically when Recompa opens Stadion DS and no ROM is loaded, or with **Pick with Recompa** in the launcher when Recompa is installed. **Load ROM** works as before.
+- Take ROMs from the Recompa app: automatically when Recompa opens Stadion DS and the place is still empty, or with the launcher's Recompa buttons when Recompa is installed. This covers the game ROM and the optional ROMs for restored content. The file picker works as before.
 - Describe the optional ROMs for restored content in the Recompa manifest.
 
 ## 0.1.6
