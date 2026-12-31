@@ -156,6 +156,17 @@ the rentals or a Game Boy's boxes. The party slot with the gold corners is the o
 | C Right | Sort the list from A to Z, or back to the game's order |
 | C Left | Trainer memory (not in Free Battle) |
 
+With the **Level adjustment** enhancement on (the default), a Game Boy Pokémon whose level is outside a cup's range can
+still be entered, in the cups and in Event Battle. When you pick it, it goes up to the cup's lowest level or down to its
+highest one (51 in the Poké Cup, 26 in the Petit Cup and 16 in the Pika Cup, so that three stay within the total). It
+does not go down when it can't be obtained at so low a level, or knows a move it can't have there: it is then listed
+greyed out, and a panel names the move. Your save is never changed; a team you register keeps the levels it was picked
+at.
+
+In battle the game shows moves a Pokémon can't know, and its trainer's name, in pink. It only knows Red, Blue and
+Yellow; the port also accepts moves brought back from Gold, Silver and Crystal (their TMs, egg moves, Crystal's move
+tutor and earlier level-up moves).
+
 ### Display and graphics
 
 **Screen** selects 4:3 or 16:9. Widescreen shows more of 3D scenes at the sides;

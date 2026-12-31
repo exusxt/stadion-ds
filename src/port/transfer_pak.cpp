@@ -319,6 +319,11 @@ Cart* CartFor(OSPfs* pfs) {
 
 extern "C" {
 
+int Port_GbCartIsJapanese(int port) {
+    std::lock_guard<std::mutex> g(gLock);
+    return port >= 0 && port < 4 && (gCarts[port].japanese || !gCarts[port].nativeRom.empty());
+}
+
 s32 osPfsIsPlug(OSMesgQueue*, u8* pattern) {
     std::lock_guard<std::mutex> g(gLock);
     LoadCarts();

@@ -22,4 +22,6 @@ const char* Str(const char* id);
 void Text(ImDrawList* dl, ImFont* f, float x, float y, float size, float maxw, const char* s, ImU32 col);
 // Adds the trainer memory screen's window to the Gui (Port_Enh_InstallOverlay).
 void InstallMemoryScreen(void* gui);
+const char* MemoryHintId(int hint); // its hint at the bottom right (PORT_MEM_HINT_*): the string
+void InstallLevelNotes(void* gui); // the level adjustment's
 } // namespace PortOverlay

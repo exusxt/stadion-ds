@@ -3334,7 +3334,8 @@ class LauncherWindow : public Ship::GuiWindow {
 
     // Enhancements > Gameplay: this game's own battles (hippodrome-utils docs/specs/game_specific/1): Harder vs Mewtwo
     // (HARDER_VS_MEWTWO.md; its labels are the spec's) and the rival fix (RIVAL_BUG_FIX.md); Continues in GLC
-    // (docs/specs/CONTINUES_IN_GLC.md; its labels and description are the spec's)
+    // (docs/specs/CONTINUES_IN_GLC.md; its labels and description are the spec's); level adjustment
+    // (docs/specs/LEVEL_ADJUSTMENT.md)
     float GameplayRows(float x, float y, float w) {
         const float lx = x + 14, cx = x + 190;
         float ry = y;
@@ -3368,6 +3369,12 @@ class LauncherWindow : public Ship::GuiWindow {
             if (c >= 0) Port_Enh_SetGlcContinues(c); // the choices are PORT_GLC_OFF, _ON and _CUP in order
             const float hintH = Hint(lx, ry + 33, w - 40, Tr("ENH_GLC_HINT"));
             ry += std::max(80.0f, 33 + hintH + 15);
+        }
+        {
+            Text(lx, ry + 5, Tr("ENH_LEVEL"), gFonts.body, Theme::text, cx - lx - 8);
+            const int c = Choice("level", OnOff(), Port_Enh_LevelAdjustmentEnabled() != 0 ? 0 : 1, cx, ry, 64, 300);
+            if (c >= 0) Port_Enh_SetLevelAdjustmentEnabled(c == 0);
+            ry += 33 + Hint(lx, ry + 33, w - 40, Tr("ENH_LEVEL_HINT")) + 15;
         }
         return ry;
     }

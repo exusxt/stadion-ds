@@ -137,6 +137,16 @@ extern "C" void Port_Enh_SetBetterRentalNavigationEnabled(int on) {
     SetSetting("gEnhancements.BetterRentalNavigation", on);
 }
 
+// ---- level adjustment ----
+
+extern "C" int Port_Enh_LevelAdjustmentEnabled(void) {
+    return Setting("PORT_LEVEL_ADJUSTMENT", "gEnhancements.LevelAdjustment");
+}
+
+extern "C" void Port_Enh_SetLevelAdjustmentEnabled(int on) {
+    SetSetting("gEnhancements.LevelAdjustment", on);
+}
+
 // ---- the gags ----
 
 extern "C" int Port_Enh_BaldtresEnabled(void) {
@@ -627,6 +637,29 @@ extern "C" int Port_Enh_LatestMemory(PortEnhMemoryView* out) {
         return 0;
     }
     *out = gMemoryView;
+    return 1;
+}
+
+namespace {
+PortEnhLevelView gLevelView;
+std::chrono::steady_clock::time_point gLevelViewTime;
+bool gLevelViewSet = false;
+} // namespace
+
+extern "C" void Port_Enh_PublishLevels(const PortEnhLevelView* view) {
+    std::lock_guard<std::mutex> lock(gViewMutex);
+    gLevelView = *view;
+    gLevelViewTime = std::chrono::steady_clock::now();
+    gLevelViewSet = true;
+}
+
+extern "C" int Port_Enh_LatestLevels(PortEnhLevelView* out) {
+    std::lock_guard<std::mutex> lock(gViewMutex);
+    // published every frame, as the memory screen's
+    if (!gLevelViewSet || std::chrono::steady_clock::now() - gLevelViewTime > std::chrono::milliseconds(150)) {
+        return 0;
+    }
+    *out = gLevelView;
     return 1;
 }
 

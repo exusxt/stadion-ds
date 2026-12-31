@@ -590,6 +590,24 @@ void PortEnh_MemoryScreenFrame(void);
 void PortEnh_MemoryScreenEnd(void);
 // The same on the rental screen (rental_navigation.c), where only C-Left opens it, and only when `can_open`.
 void PortEnh_MemoryScreenPickFrame(int can_open);
+// Level adjustment (level_adjustment.c; hippodrome-utils docs/specs/LEVEL_ADJUSTMENT.md). AdjustPick: a Pokémon read from
+// a Game Boy for the pick screen's list is levelled to the cup's range in place; BLOCKED when it can't be (it is listed
+// greyed out, which LevelBlocked asks of a Pokémon in the list). Reset: the list is made. Frame: each frame of that
+// screen, `carousel` its RentalCarouselState. LevelPartyLoaded / LevelAdjustParty / LevelPartyFrame: Event Battle's
+// parties, levelled anew for each cup. TradebackMoves: after the illegality mask (`active` is an ActivePokemon), whatever
+// the setting: moves a Pokémon can bring back from Gold, Silver and Crystal are legal.
+enum { PORT_LEVEL_FITS, PORT_LEVEL_BLOCKED };
+struct BattleMon;
+int32_t PortEnh_LevelAdjustPick(struct BattleMon* mon, int32_t controller, int32_t gb_port);
+int32_t PortEnh_LevelBlocked(int32_t controller, int32_t gb_port, int32_t source, int32_t level);
+void PortEnh_LevelAdjustReset(void);
+void PortEnh_LevelAdjustFrame(void* carousel);
+void PortEnh_LevelPartyLoaded(int32_t port, const struct BattleMon* party);
+void PortEnh_LevelAdjustParty(int32_t port, struct BattleMon* party, int32_t min_level, int32_t max_level, int32_t total,
+                              uint32_t species_mask);
+void PortEnh_LevelPartyFrame(void);
+void PortEnh_TradebackMoves(void* active);
+int Port_GbCartIsJapanese(int port); // the Transfer Pak's game is a Japanese one (transfer_pak.cpp)
 // Better rental navigation (rental_navigation.c; hippodrome-utils docs/specs/BETTER_RENTAL_NAVIGATION.md), on the
 // screen where the player picks their Pokémon (fragment61). `carousel` is its RentalCarouselState, `tray` its
 // RentalTeamTray. Input: the carousel takes buttons (Rental_CarouselHandleInput), 1 when it used one. BeforePoll,
