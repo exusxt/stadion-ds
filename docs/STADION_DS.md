@@ -159,7 +159,21 @@ python3 tools/test_launcher_directory.py
 
 Review ROM tables and hashes, HUD structures, input hooks, SDL activity lifecycle and Fast3D. Rebuild and repeat the device checks. Keep game sources and submodules at upstream revisions.
 
-Upstream workflows are retained. checks.yml runs source checks. android.yml is reusable and derives its version code from commit time. launcher.yml includes Android debug builds. build.yml, release.yml and nightly.yml cover multiple platforms. update-libultraship.yml can propose dependency upgrades. Avoid stock publication jobs for this fork. The upstream signing scripts expect the original certificate. Use a separate fork key and Android-only publishing process before a public release.
+Upstream workflows are retained. checks.yml runs source checks. android.yml is reusable and derives its version code from commit time. launcher.yml includes Android debug builds. build.yml, release.yml and nightly.yml cover multiple platforms. update-libultraship.yml can propose dependency upgrades. Do not publish this fork with them. The upstream signing scripts expect the original certificate. Use stadion-ds-release.yml instead.
+
+## GitHub release build
+
+`stadion-ds-release.yml` runs by hand only. Use it after the local build has passed on the Thor.
+
+1. Set the version and version code in `android/gradle.properties`, add the `## <version>` section to CHANGELOG.md and push both to main.
+2. Open **Actions → Stadion DS Release → Run workflow** on main and tick the box that confirms the local test.
+3. The workflow runs `build.sh` for the signed APK, packages both Stadium4x builders and creates a **draft** release with these files and recompa.json. The version code comes from `android/gradle.properties`, as in a local build.
+4. Install the APK from the draft over the existing app and check it on the Thor. It comes from the same source as the local build but is not byte-identical.
+5. Edit the text if needed and publish the draft. GitHub creates the tag at that point.
+
+It needs two repository secrets: `STADION_DS_KEYSTORE_BASE64` (`base64 -w0 signierung/release.p12`) and `STADION_DS_KEYSTORE_PASSWORD` (the content of `signierung/password`). The build stops if the certificate differs from the one of the published APKs. The names differ from the upstream ones on purpose, so that the upstream workflows cannot sign with this key.
+
+The two model files come from the v0.1.6 Linux builder and are checked by hash. Keep that release asset. Change `BUILDER_VERSION` in the workflow when the builder version changes.
 
 ## Recompa releases
 

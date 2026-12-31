@@ -1,0 +1,202 @@
+# Stadion DS: builds the signed APK and both Stadium4x builders and puts them into a DRAFT release.
+# By hand only (Actions tab -> Stadion DS Release -> Run workflow), after the local build passed on the AYN Thor.
+# Nothing is public and no tag exists until the draft is published by hand. The upstream workflows (release.yml,
+# android.yml) stay untouched: they use another key, file names and a version code taken from the commit time.
+name: Stadion DS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tested:
+        description: Lokal gebaut und auf dem AYN Thor getestet
+        type: boolean
+        required: true
+        default: false
+      subtitle:
+        description: Zusatz im Release-Titel, z. B. "Stable memory and Tools tab" (optional)
+        type: string
+        required: false
+        default: ''
+
+concurrency:
+  group: stadion-ds-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Certificate of every published Stadion DS APK. Android refuses an update signed with another key.
+  CERT_SHA256: 'b79940e4bebceada876c49f69cbee3dc206b66d39dfc92a7b6a8c4145ef0d659'
+  BUILDER_VERSION: v4
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # drafts are only visible with write access
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ inputs.tested }}
+        run: |
+          die() { echo "::error::$*"; exit 1; }
+          prop() { sed -n "s/^$1=//p" | tr -d '\r'; }
+          [ "$TESTED" = true ] || die "Erst lokal bauen und auf dem Thor testen, dann das Häkchen setzen."
+          [ "$GITHUB_REF" = refs/heads/main ] || die "Bitte auf main starten, nicht auf $GITHUB_REF_NAME."
+          version=$(prop stadionDsVersion < android/gradle.properties)
+          code=$(prop stadionDsVersionCode < android/gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$code" =~ ^[0-9]+$ ]] || die "Version in android/gradle.properties ist ungültig."
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"v$version\") | if .draft then \"Entwurf\" else \"Release\" end")
+          [ -z "$found" ] || die "Für v$version gibt es schon: $found. Version erhöhen oder den Entwurf löschen und neu starten."
+          ! git rev-parse -q --verify "refs/tags/v$version" > /dev/null || die "Das Tag v$version gibt es schon."
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          last_code=$(git show "$last:android/gradle.properties" | prop stadionDsVersionCode)
+          [ "$code" -gt "$last_code" ] || die "stadionDsVersionCode ($code) muss höher sein als bei $last ($last_code)."
+          grep -Fxq "## $version" CHANGELOG.md || die "In CHANGELOG.md fehlt der Abschnitt \"## $version\"."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android toolchain
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-36' \
+            'build-tools;36.0.0' 'ndk;29.0.14206865' 'cmake;3.31.6'
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.STADION_DS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STADION_DS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Die Secrets STADION_DS_KEYSTORE_BASE64 und STADION_DS_KEYSTORE_PASSWORD fehlen."
+            exit 1
+          fi
+          umask 077
+          mkdir signierung
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > signierung/release.p12
+          printf '%s' "$KEYSTORE_PASSWORD" > signierung/password
+          printf '%s\n' "$CERT_SHA256" > signierung/cert.sha256
+      - name: Build and sign
+        # the same script as the local build: same version code, file name and certificate check
+        run: ./build.sh
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf signierung
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: apk/*.apk
+          compression-level: 0
+          if-no-files-found: error
+      - name: Archive native crash symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-symbols
+          path: android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          compression-level: 0
+          if-no-files-found: error
+
+  builder:
+    needs: check
+    runs-on: ubuntu-24.04
+    env:
+      # The two model files come from this published builder. package_*.py check them against the hashes in builder.py.
+      MODELS_FROM: https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-Builder-Linux-v4.tar.gz
+      PYTHON_URL: https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip
+      PILLOW_WINDOWS: https://files.pythonhosted.org/packages/d7/ed/1b16fb66a37e1b9e41370b93b2c614c7da761a5b2a41dc333f7af4639962/pillow-13.0.0-cp313-cp313-win_amd64.whl
+      PILLOW_LINUX: https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+      PILLOW_LINUX_SHA256: 5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13' # matches the bundled Pillow, which builder.py imports
+      - name: Dependencies
+        run: |
+          mkdir -p deps/runtime deps/models deps/pillow dist
+          get() { curl -sSfL --retry 3 -o "$2" "$1"; }
+          get "$PYTHON_URL" deps/runtime/python.zip
+          get "$PILLOW_WINDOWS" deps/runtime/pillow.zip
+          get "$PILLOW_LINUX" deps/pillow.whl
+          echo "$PILLOW_LINUX_SHA256  deps/pillow.whl" | sha256sum -c
+          unzip -q deps/pillow.whl -d deps/pillow
+          get "$MODELS_FROM" deps/models.tar.gz
+          tar -xzf deps/models.tar.gz -C deps/models --strip-components=2 Stadium4x-Builder/Models
+      - name: Package
+        run: |
+          export PYTHONPATH="$PWD/deps/pillow"
+          python3 tools/stadium4x/package_windows.py deps/runtime deps/models "dist/Stadion-DS-Builder-Windows-$BUILDER_VERSION.zip"
+          python3 tools/stadium4x/package_linux.py deps/models "dist/Stadion-DS-Builder-Linux-$BUILDER_VERSION.tar.gz" --pillow deps/pillow
+      - name: Smoke test
+        run: |
+          mkdir smoke
+          tar -xzf dist/*.tar.gz -C smoke
+          PYTHONPATH=smoke/Stadium4x-Builder/vendor python3 smoke/Stadium4x-Builder/builder.py --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builder
+          path: dist/*
+          compression-level: 0
+          if-no-files-found: error
+
+  draft:
+    needs: [check, apk, builder]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: builder
+          path: dist
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          SUBTITLE: ${{ inputs.subtitle }}
+        run: |
+          cp recompa.json dist/
+          {
+            echo "Tested on the AYN Thor."
+            awk -v head="## $VERSION" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
+            cat <<TEXT
+          See the [Android guide](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/STADION_DS.md) and the [full changelog](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/CHANGELOG.md).
+
+          ## Installation
+
+          Install the signed APK over your existing Stadion DS installation to keep your saves and settings. New players need their own supported Pokémon Stadium ROM. The optional Stadium4x builders for Windows and Linux create HD packs from your own ROM. The separate recompa.json is for catalog integration and is already included in the APK.
+
+          No ROMs or ready-made texture packs are included.
+          TEXT
+          } > notes.md
+          gh release create "v$VERSION" dist/* --draft --target "$GITHUB_SHA" \
+            --title "Stadion DS v$VERSION${SUBTITLE:+ — $SUBTITLE}" --notes-file notes.md
+          {
+            echo "### Entwurf für v$VERSION ist fertig"
+            echo "APK aus dem [Entwurf](https://github.com/$GITHUB_REPOSITORY/releases) auf dem Thor installieren, kurz testen, dann veröffentlichen."
+            echo '```'
+            (cd dist && sha256sum *)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
