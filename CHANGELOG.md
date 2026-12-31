@@ -71,7 +71,7 @@ Android versionCode 2 · Based on [Stadion v0.1.1 plus 108 commits](https://gith
 
 ### Stadium4x Builder V4
 
-- The Japanese Pokémon Stadium 2 ROM now supplies 152 icons, 2,503 model images and 39 JPEGs directly. Some Japanese menus and the final model bank remain unsupported.
+- The Japanese ROM now supplies 152 icons, 2,503 model images and 39 JPEGs directly. Some Japanese menus and the final model bank remain unsupported.
 - Existing Japanese projects can use option 4 and run only the listed update workflows. International packs that already contain the base artwork can be reused without another upscale.
 
 ### Android releases
