@@ -165,7 +165,8 @@ Upstream workflows are retained. checks.yml runs source checks. android.yml is r
 
 Keep the root [recompa.json](../recompa.json) in sync with the playable dumps in
 [src/port/rom_check.h](../src/port/rom_check.h). Each accepted entry is an alternative
-for one required ROM. Check the manifest before publishing from the repository root.
+for one required ROM. The two optional assets are the extra ROMs for **Enhancements → Restored
+content**; their hashes come from the same table. Check the manifest before publishing from the repository root.
 
 ```sh
 pipx run check-jsonschema --schemafile https://recompa.app/schema/recompa.json recompa.json

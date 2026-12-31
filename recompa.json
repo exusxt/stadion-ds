@@ -8,7 +8,7 @@
   "type": "decomp",
   "upstream": "https://github.com/team-hippodrome/stadion",
   "license": "MIT",
-  "description": "Stadion DS adds an optional second-screen touch battle panel, extra battle settings and HD texture pack support to Stadion on Android. You need one supported Pokémon Stadium ROM for Nintendo 64.",
+  "description": "Pokémon Stadium with touch battle controls, a Pokédex and a type chart on the second screen of handhelds such as the AYN Thor. Supports HD texture packs you build yourself. Requires Android 10 or newer and your own Nintendo 64 ROM (USA, Europe or Japan).",
   "genres": [
     "strategy",
     "rpg"
@@ -78,7 +78,67 @@
       "delivery": {
         "mode": "in_app_picker"
       },
-      "instructions_md": "In the Stadion DS launcher, tap **Add** and select the 32 MiB **.z64** file prepared by Recompa. Only one supported region is required. HD texture packs are optional."
+      "instructions_md": "In the Stadion DS launcher, tap **Load ROM** and select the 32 MiB **.z64** file prepared by Recompa. Only one supported region is required. HD texture packs are optional."
+    },
+    {
+      "id": "restored-content-japan",
+      "label": "Optional: Japanese ROM for the Nintendo Cups",
+      "optional": true,
+      "accepted": [
+        {
+          "sha1": "074582744c71d7f0569ce960964a7bbe947efd3c",
+          "label": "Japan (ポケモンスタジアム２)",
+          "format": "z64"
+        }
+      ],
+      "convert_from": [
+        "v64",
+        "n64"
+      ],
+      "delivery": {
+        "mode": "in_app_picker"
+      },
+      "instructions_md": "Only useful next to a USA or European game ROM. Adds the Nintendo Cups and Nidoqueen's Japanese animation. In the launcher, load your game ROM first, then open **Enhancements → Restored content**, tap **Add** and pick this file."
+    },
+    {
+      "id": "restored-content-english",
+      "label": "Optional: English ROM for the Gallery",
+      "optional": true,
+      "accepted": [
+        {
+          "sha1": "ed7bef5a306f88c0a6e96b15e71fee2ef32058f3",
+          "label": "USA 1.0",
+          "format": "z64"
+        },
+        {
+          "sha1": "488bb6d112427823d77fcecdd9297fd86875263d",
+          "label": "USA Rev 1",
+          "format": "z64"
+        },
+        {
+          "sha1": "0d3b1d740c6ee6da6923550bf24ad827262fd8c0",
+          "label": "USA Rev 2",
+          "format": "z64"
+        },
+        {
+          "sha1": "6f26e3c8b35c3232058375e30d19665facb23123",
+          "label": "Europe (English) 1.0",
+          "format": "z64"
+        },
+        {
+          "sha1": "9470f899ad0107677b7dfd24e1dd567723a5f84f",
+          "label": "Europe (English) Rev 1",
+          "format": "z64"
+        }
+      ],
+      "convert_from": [
+        "v64",
+        "n64"
+      ],
+      "delivery": {
+        "mode": "in_app_picker"
+      },
+      "instructions_md": "Only useful next to a French, German, Spanish or Italian game ROM. Adds the Gallery those releases lack. In the launcher, load your game ROM first, then open **Enhancements → Restored content**, tap **Add** and pick this file."
     }
   ]
 }
