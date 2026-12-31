@@ -1336,6 +1336,10 @@ s32 BattleScene_HandlePlayerForcedActionState(ActivePokemon* pokemon1, ActivePok
             BattleScene_HandlePlayerPartySelection(pokemon1);
             return 1;
         }
+        // PORT: keeping the current Pokémon confirms like any other command; a timeout stays silent
+        if (state1->controller->buttonPressed & (Port_KoChoiceEnabled() ? BTN_B : BTN_L)) {
+            BattleAnim_PlayMenuConfirmSoundEffect();
+        }
         BattleScene_ClearParticipantMessageBuffer(pokemon1);
         state1->showingCommandOptions = 0;
         state1->selectedCommand = SELECTED_COMMAND_FIGHT;
