@@ -1,9 +1,12 @@
 # Stadion DS changelog
 
-## Unreleased
+## 0.1.7
+
+Android versionCode 7 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
 
 - Take ROMs from the Recompa app: automatically when Recompa opens Stadion DS and the place is still empty, or with the launcher's Recompa buttons when Recompa is installed. This covers the game ROM and the optional ROMs for restored content. The file picker works as before.
 - Describe the optional ROMs for restored content in the Recompa manifest.
+- Play the confirm sound when you keep your Pokémon after a KO.
 
 ## 0.1.6
 
