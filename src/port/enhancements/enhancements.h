@@ -148,6 +148,11 @@ typedef struct PortEnhBattleView {
     char dsDescription[4][512], dsType[4][PORT_ENH_TEXT], dsFoeTypes[2][PORT_ENH_TEXT];
     uint8_t dsTeam, dsLevelCap;          // the order screen's team helper: on; the cup's total for three, 0 none
     uint8_t dsDamaging[HU_SIDE_MAX][4]; // own moves that deal regular damage
+    // For the suggested three, both sides (the opponent's are never shown): HP, attack, defense, speed, special and
+    // per move its number, hu_type, power, accuracy, effect. The battle rules: the most turns asleep, Hyper Beam's
+    // recharge after a knockout.
+    uint16_t dsStats[2][HU_SIDE_MAX][5];
+    uint8_t dsMoveData[2][HU_SIDE_MAX][4][5], dsSleep, dsRecharge, dsLevels[HU_SIDE_MAX]; // the opponent's levels
     // The switch question with an announced opponent: each own card against it, in quarters.
     uint8_t dsAdvice, dsRaised, dsAttack[HU_SIDE_MAX], dsDefense[HU_SIDE_MAX], dsBestType[HU_SIDE_MAX];
     char dsBestMove[HU_SIDE_MAX][PORT_ENH_TEXT]; // "" without a usable damaging move

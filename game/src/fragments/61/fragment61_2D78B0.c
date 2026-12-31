@@ -1231,8 +1231,12 @@ void Rental_LoadRosterForMode(void) {
         D_84211B38 = Rental_LoadRosterFile(temp_a0, var_a1); // PORT: was BinArchive_GetFile
         // PORT: the Missingno Rental gag (src/port/enhancements/gags.c)
         D_84211B38 = PortEnh_MissingnoRentals(D_84211B38);
-        // PORT: Both rental extensions use Round 2's Prime Cup as their donor.
-        PortCheat_EntryRentalsLoad(D_84211B38, (PortCheat_EntryAny() || Port_MewRentalsEnabled())
+        // PORT: Both rental extensions use Round 2's Prime Cup as their donor, and so do the created Pokémon.
+        PortCheat_EntryRentalsLoad(D_84211B38, (PortCheat_EntryAny() || Port_MewRentalsEnabled()
+#ifdef __ANDROID__
+                                                || StadionDsCreating()
+#endif
+                                                )
                                                   ? Rental_LoadRosterFile(temp_a0, 0x38) : NULL);
     }
 }

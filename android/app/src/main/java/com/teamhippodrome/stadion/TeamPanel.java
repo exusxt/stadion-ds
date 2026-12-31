@@ -12,7 +12,7 @@ final class TeamPanel {
             GOLD=BattlePanel.Board.GOLD, GREEN=0xff54d68a, WARN=0xffff9269;
     private final BattlePanel.Board board;
     private JSONArray source;
-    private String foeKey="";
+    private String foeKey="", picked="";                 // picked: whom the suggested three are for
     private int selected=-1, stars, lead;
     private TeamHelper.Matchup[][] table;
 
@@ -38,11 +38,9 @@ final class TeamPanel {
         for (int i=0;i<m;i++) if (!known(foes.optJSONArray(i).optInt(1))) return false;
         String key=foes.toString();
         if (!key.equals(foeKey)) { foeKey=key; selected=-1; }
-        int[] levels=new int[n];
         TeamHelper.Matchup[][] result=new TeamHelper.Matchup[n][m];
         for (int i=0;i<n;i++) {
             JSONArray mon=own.optJSONArray(i), attacks=mon.optJSONArray(2), entry=dex.entries[mon.optInt(0)];
-            levels[i]=mon.optInt(1);
             int[] moves=new int[attacks.length()];
             for (int k=0;k<moves.length;k++) moves[k]=type(attacks.optJSONArray(k));
             for (int f=0;f<m;f++) {
@@ -50,10 +48,55 @@ final class TeamPanel {
                 result[i][f]=TeamHelper.rate(dex.index,moves,entry.optInt(2),entry.optInt(3),foe.optInt(2),foe.optInt(3));
             }
         }
-        stars=helper.optInt(0)==3 && n>3 ? TeamHelper.suggest(result,levels,helper.optInt(1)) : 0;
-        lead=TeamHelper.lead(result,stars);
+        if (helper.optInt(0)==3 && n>3) suggest(helper,own,foes,dex);
+        else { picked=""; stars=0; }
         table=result;
         return true;
+    }
+
+    // The three that win the most calculated battles, and who of them begins. It takes a moment, so the stars follow.
+    private void suggest(JSONArray helper, JSONArray own, JSONArray foes, Pokedex dex) {
+        String key=helper.toString();
+        if (key.equals(picked)) return;
+        picked=key;
+        stars=0;
+        final Duel.Fighter[] mine=fighters(own,0,1,dex), theirs=fighters(foes,1,2,dex);
+        final Duel.Rules rules=new Duel.Rules();
+        rules.sleep=helper.optInt(4);
+        rules.rechargeOnKnockout=helper.optBoolean(5);
+        final DexIndex index=dex.index;
+        final int cap=helper.optInt(1);
+        TeamPick.background(() -> {
+            int[] three=new Duel(index,rules).pick(mine,theirs,cap,100,new double[1]);
+            board.post(() -> {
+                if (three==null || !key.equals(picked)) return;
+                for (int i : three) stars|=1<<i;
+                lead=three[0];
+                board.invalidate();
+            });
+        });
+    }
+
+    private static Duel.Fighter[] fighters(JSONArray list, int species, int level, Pokedex dex) {
+        Duel.Fighter[] out=new Duel.Fighter[list.length()];
+        for (int i=0;i<out.length;i++) {
+            JSONArray mon=list.optJSONArray(i), stats=mon.optJSONArray(3), rows=mon.optJSONArray(4), entry=dex.entries[mon.optInt(species)];
+            Duel.Fighter f=out[i]=new Duel.Fighter();
+            f.species=mon.optInt(species);
+            f.level=mon.optInt(level);
+            f.type1=entry.optInt(2);
+            f.type2=entry.optInt(3);
+            f.baseSpeed=entry.optJSONArray(4).optInt(3);
+            for (int k=0;k<5;k++) f.stats[k]=Math.max(1,stats.optInt(k));
+            int[][] moves=new int[4][];
+            int n=0;
+            for (int k=0;k<4;k++) {
+                JSONArray row=rows.optJSONArray(k);
+                if (row.optInt(0)!=0) moves[n++]=Duel.move(row.optInt(0),type(row),row.optInt(2),row.optInt(3),row.optInt(4));
+            }
+            f.moves=java.util.Arrays.copyOf(moves,n);
+        }
+        return out;
     }
 
     // The game's move types leave a gap for Steel, the chart does not.

@@ -744,9 +744,33 @@ static u8 OrderLevelCap(void) { // as BattleMenu_PicksExceedLevelCap checks thre
     return rule == RULE_CATEGORY_PETIT_CUP ? 80 : rule == RULE_CATEGORY_PIKA_CUP ? 50 : 0;
 }
 
-// The opponent's six are on the game's own order screen. Its moves are not, so the helper never gets them.
+// The opponent's six are on the game's own order screen. Its moves and stats are not: they only go into the calculation
+// of the suggested three.
 static void TeamHelper(PortEnhBattleView* v) {
-    int i, k;
+    int i, k, s;
+    StadionDsBattleRules(&v->dsSleep, &v->dsRecharge);
+    for (s = 0; s < 2; ++s) {
+        for (i = 0; i < sSides[s].count; ++i) {
+            const BattleMon* mon = sCardMon[s][i];
+            if (mon == NULL) continue;
+            if (s == 1) v->dsLevels[i] = mon->level;
+            v->dsStats[s][i][0] = mon->maxHp;
+            v->dsStats[s][i][1] = mon->attack;
+            v->dsStats[s][i][2] = mon->defense;
+            v->dsStats[s][i][3] = mon->speed;
+            v->dsStats[s][i][4] = mon->special;
+            for (k = 0; k < 4; ++k) {
+                const int move = mon->moves[k];
+                u8* d = v->dsMoveData[s][i][k];
+                if (move < 1 || move > STRUGGLE) continue;
+                d[0] = move;
+                d[1] = HuType(gMoveData[move - 1].type);
+                d[2] = gMoveData[move - 1].power;
+                d[3] = gMoveData[move - 1].accuracy;
+                d[4] = gMoveData[move - 1].effect;
+            }
+        }
+    }
     v->dsTeam = 1;
     v->dsLevelCap = OrderLevelCap();
     for (i = 0; i < sSides[0].count; ++i) {

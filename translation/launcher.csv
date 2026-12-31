@@ -676,6 +676,7 @@ DS_STAGES,Stat changes,Cambios de características,能力ランク,Alterações 
 DS_TEAM,Team helper,Ayuda de equipo,チームヒント,Ajuda de equipe,Teamhilfe,팀 도우미,Aide d’équipe,Aiuto squadra,
 DS_PICK,Team building,Crear equipo,チーム選択,Montar equipe,Teamwahl,팀 선택,Choix d’équipe,Scelta squadra,
 DS_SUGGEST,Team recommendation,Equipo recomendado,おすすめチーム,Recomendação de equipe,Teamempfehlung,추천 팀,Équipe conseillée,Squadra consigliata,
+DS_CREATE,Create Pokémon,Crear Pokémon,ポケモンをつくる,Criar Pokémon,Eigene Pokémon erzeugen,포켓몬 만들기,Créer des Pokémon,Crea Pokémon,
 DS_COMFORT,Comfort,Comodidad,便利機能,Conforto,Komfort,편의 기능,Confort,Comodità,
 DS_BACKUP,Back up save,Crear copia,セーブを保存,Fazer backup,Spielstand sichern,저장 백업,Sauvegarder,Crea backup,
 DS_RESTORE,Restore save,Restaurar copia,セーブを復元,Restaurar backup,Wiederherstellen,저장 복원,Restaurer,Ripristina,
