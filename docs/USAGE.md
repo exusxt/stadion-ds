@@ -184,12 +184,29 @@ apply** reopens the launcher with the selected renderer.
 - **Smooth motion**: in-between frames for 3D scenes. Doubles the drawing work.
 - **Keep full speed**: when the graphics chip cannot keep up, frames are skipped so
   the game and its sound keep their speed instead of slowing down and stuttering.
+- **HD textures**: a Stadium4x texture pack (`.sds4`), read when the game starts; see
+  [HD texture packs](#hd-texture-packs).
 
 Two presets light up when the settings match them: **Recommended** (Match window, 4x
 anti-aliasing, VSync, Smooth motion and Keep full speed on; the default for a new
 configuration) and **Low-power** (for chips such as Intel HD 520: 2x, Smooth scaling,
 anti-aliasing and Smooth motion off, VSync and Keep full speed on). A smaller window
 helps as well, and DirectX or OpenGL can be faster than the other on some chips.
+
+#### HD texture packs
+
+Stadion reads the `.sds4` packs of **Stadium4x**, the builder of the
+[Stadion DS](https://github.com/exusxt/stadion-ds) fork. There is no pack to download: you
+build it on a PC from your own ROM, following the
+[builder's guide](https://github.com/exusxt/stadion-ds/blob/main/tools/stadium4x/README.md).
+It exports the ROM's textures, an AI upscaler (chaiNNer) enlarges them 4x, and the builder
+packs the result.
+
+Then choose the file under **Graphics > HD textures > Add** (on Android it is copied into the
+app, which can take a while). A pack works best with the ROM it was built from. With another
+release, the pictures both have in common are still replaced, and the rest, such as pictures
+with text, stay as they are. The builder does not cover everything, so a few textures keep
+their original resolution with any pack. Older `.htc` packs cannot be used.
 
 **Sound** opens the sound settings; changes apply at once and are kept:
 - **Master**, **Music**, **Sound effects**, **Voices** (Pokémon cries and the announcer)

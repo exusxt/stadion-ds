@@ -1677,11 +1677,27 @@ void func_87803EAC(u32* arg0, u16 arg1, UNUSED u16 arg2, u16 arg3, u16 arg4, u8 
 
     gSPVertex(gDisplayListHead++, temp_fp, arg5 * arg6, 0);
 
+#ifdef __ANDROID__
+    // Fast3D can load the entire pause graphic. The mesh already uses absolute
+    // UVs, including the second pass of the 232x92 graphic. Its outer vertices
+    // are exclusive image bounds, whereas LoadTile takes inclusive limits.
+    const int fullImage = StadionDsHasHD();
+    if (fullImage) {
+        gDPLoadTextureTile(gDisplayListHead++, arg0, G_IM_FMT_RGBA, G_IM_SIZ_32b, arg1, arg2, 0, 0,
+                           arg1 - 1, arg2 - 1, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK,
+                           G_TX_NOLOD, G_TX_NOLOD);
+    }
+#endif
     for (i = 0; i < arg6 - 1; i++) {
         for (j = 0; j < arg5 - 1; j++) {
-            gDPLoadTextureTile(gDisplayListHead++, arg0, G_IM_FMT_RGBA, G_IM_SIZ_32b, arg1, 0, D_8780FCB8[j],
-                               D_8780FCCC[i], D_8780FCB8[j + 1], D_8780FCCC[i + 1], 0, G_TX_NOMIRROR | G_TX_CLAMP,
-                               G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+#ifdef __ANDROID__
+            if (!fullImage)
+#endif
+            {
+                gDPLoadTextureTile(gDisplayListHead++, arg0, G_IM_FMT_RGBA, G_IM_SIZ_32b, arg1, 0, D_8780FCB8[j],
+                                   D_8780FCCC[i], D_8780FCB8[j + 1], D_8780FCCC[i + 1], 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                                   G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+            }
 
             gSP2Triangles(gDisplayListHead++, ((arg5 * i) + j), ((arg5 * (i + 1)) + j), (((arg5 * (i + 1)) + j)) + 1, 0,
                           ((arg5 * i) + j), (((arg5 * (i + 1)) + j)) + 1, (((arg5 * i) + j)) + 1, 0);

@@ -77,6 +77,13 @@ Portuguese, which have no Stadium release, the port draws the tables' cells for 
 `md5`: species names (`T24`), then `<src>_localized.csv`, then `ROM_` and `T23` rows. Every other language keeps the
 ROM's own names there.
 
+### Fonts
+
+The ROM's font draws every character it has, and the port's font (hippodrome-utils' Unifont) the others: Hangul, for
+example. Portuguese is drawn in the port's font throughout, letters and digits included (`Port_TextFontCode`): the ROM's
+font has no `ã` or `õ`, and a word in two fonts is hard to read. Only the ROM font's pictures (the down arrow at `#`, the
+Pokémon dollar, PK and MN) stay its own.
+
 ## Tools
 
 ```
@@ -173,6 +180,12 @@ and OPTIONS has a row for it):
   kana in the ROM's font. The port's own strings come from `port.csv`'s `jp` column.
 
 The other columns of `jp.csv` are not used in the game yet.
+
+Portuguese has no official translation, and some players prefer the moves' English names. While PORTUGUÊS is chosen, the
+OPTIONS screen has a MOVE NAMES row for that (`gPort.EnglishMoveNames`, off by default). The moves then have the ROM's own
+names on an English ROM and the `en` column's on the others, also where other cells name a move: the Pokédex, the moves'
+and TMs' descriptions, the battle's messages, the rules and the subtitles. This works by finding the move's name from `T25`
+in the Portuguese cell, so a cell that names a move has to spell it as `T25` does.
 
 ## Announcer subtitles
 

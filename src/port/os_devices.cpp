@@ -18,6 +18,9 @@
 #include <atomic>
 #include <csignal>
 #include <chrono>
+#ifdef __ANDROID__
+#include "ds/audio_diagnostics.h"
+#endif
 #include <cfenv>
 #include <cmath>
 #include <condition_variable>
@@ -1596,8 +1599,8 @@ void Port::PumpRspTasks() {
             bool skipped = false;
             if ((regular && !catchUp) || stopFrame || shotFrame || Port_XcheckWantDraw()) {
                 Port::RunGameFrame(t->t.data_ptr, stopFrame || shotFrame); // (interp.cpp: in-between frames)
-            } else if (Port::TrackFrame(t->t.data_ptr) && !drawNone) { // not drawn, but its state changes must still happen
-                Port::CancelInterpolation();
+            } else if (Port::CancelInterpolation(), // (before this task ends: the game then reuses the older list)
+                       Port::TrackFrame(t->t.data_ptr) && !drawNone) { // not drawn, but its state changes must still happen
                 Port::RunFrame(t->t.data_ptr);                  // renders to a texture: draw it after all
             } else {
                 skipped = true;
@@ -1605,6 +1608,23 @@ void Port::PumpRspTasks() {
             if (regular) {
                 sSkipsInRow = catchUp && skipped ? sSkipsInRow + 1 : 0;
                 NoteGameFrame(catchUp && skipped);
+#ifdef __ANDROID__
+                if (Port_Speed() == 1.0) {
+                    static DsAudio::FrameHealth health;
+                    char line[1024];
+                    const auto end = std::chrono::steady_clock::now();
+                    if (health.sample(std::chrono::duration_cast<std::chrono::nanoseconds>(end.time_since_epoch()).count(),
+                                      gTick.load(), skipped, std::chrono::duration<double, std::milli>(end-taskStart).count(),
+                                      gClockLagNs.load() / 1e6, line, sizeof line, [] {
+                                          int64_t period, anchor;
+                                          if (!Port_DisplayVblank(&period, &anchor) || period <= 0 ||
+                                              Port_SteadyNs() - anchor > 250000000) return 0.0;
+                                          return 1e9 / period;
+                                      })) {
+                        fprintf(stderr, "%s\n", line);
+                    }
+                }
+#endif
             }
             if (stopFrame) {
                 fprintf(stderr, "[stop] reached frame %llu\n", (unsigned long long)gTick.load());

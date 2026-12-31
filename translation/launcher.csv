@@ -97,6 +97,7 @@ FILTER_N64_SAVE,N64 cartridge save,Partida de cartucho de N64,N64カートリッ
 FILTER_N64_SAVE_FLA,N64 save (.fla),Partida de N64 (.fla),N64のセーブ (.fla),Save de N64 (.fla),N64-Speicherstand (.fla),N64 세이브 (.fla),Sauvegarde N64 (.fla),Salvataggio N64 (.fla),
 FILTER_GB_ROM,Game Boy ROM,ROM de Game Boy,ゲームボーイのROM,ROM de Game Boy,Game-Boy-ROM,게임보이 ROM,ROM Game Boy,ROM Game Boy,
 FILTER_GB_SAVE,Game Boy save (.sav),Partida de Game Boy (.sav),ゲームボーイのセーブ (.sav),Save de Game Boy (.sav),Game-Boy-Speicherstand (.sav),게임보이 세이브 (.sav),Sauvegarde Game Boy (.sav),Salvataggio Game Boy (.sav),
+FILTER_TEXTURE_PACK,Stadium4x texture pack (.sds4),Paquete de texturas Stadium4x (.sds4),Stadium4xテクスチャパック (.sds4),Pacote de texturas Stadium4x (.sds4),Stadium4x-Texturpaket (.sds4),Stadium4x 텍스처 팩 (.sds4),Pack de textures Stadium4x (.sds4),Pacchetto di texture Stadium4x (.sds4),
 FILTER_REPORT,Diagnostic report (.txt),Informe de diagnóstico (.txt),レポート (.txt),Relatório de diagnóstico (.txt),Diagnosebericht (.txt),진단 보고서 (.txt),Rapport de diagnostic (.txt),Rapporto di diagnostica (.txt),
 CHECK_ERROR,Error: {0},Error: {0},エラー：{0},Erro: {0},Fehler: {0},오류: {0},Erreur : {0},Errore: {0},
 CHECK_NOTICE,Notice: {0},Aviso: {0},お知らせ：{0},Aviso: {0},Hinweis: {0},알림: {0},Remarque : {0},Avviso: {0},
@@ -350,6 +351,44 @@ Spiel zu verlangsamen.","게임이 느려지는 대신
 일부 프레임을 생략합니다.","Saute des images plutôt que
 de ralentir le jeu.","Salta fotogrammi invece di
 rallentare il gioco.",
+GRAPHICS_TEXTURES,HD textures,Texturas HD,HDテクスチャ,Texturas HD,HD-Texturen,HD 텍스처,Textures HD,Texture HD,
+GRAPHICS_TEXTURES_HINT,"A Stadium4x pack (.sds4) that you
+built from your ROM.","Un paquete Stadium4x (.sds4)
+creado a partir de tu ROM.","自分のROMから作成した
+Stadium4xパック（.sds4）です。","Um pacote Stadium4x (.sds4)
+criado a partir da sua ROM.","Ein Stadium4x-Paket (.sds4),
+aus deiner ROM erstellt.","직접 가진 ROM으로 만든
+Stadium4x 팩(.sds4)입니다.","Un pack Stadium4x (.sds4)
+créé à partir de votre ROM.","Un pacchetto Stadium4x (.sds4)
+creato dalla tua ROM.",
+GRAPHICS_TEXTURES_PACK,"{0} textures.
+Read when the game starts.","{0} texturas.
+Se cargan al iniciar el juego.","テクスチャ{0}枚。
+ゲーム開始時に読み込みます。","{0} texturas.
+Carregadas ao iniciar o jogo.","{0} Texturen.
+Werden beim Spielstart geladen.","텍스처 {0}개.
+게임을 시작할 때 읽습니다.","{0} textures.
+Lues au lancement du jeu.","{0} texture.
+Lette all'avvio del gioco.",{0}: how many
+GRAPHICS_TEXTURES_OTHER,"{0} textures, built from another
+ROM ({1}): some will not match.","{0} texturas, creadas con otra ROM
+({1}): algunas no coincidirán.","テクスチャ{0}枚。別のROM（{1}）用の
+ため、一部は使われません。","{0} texturas, criadas com outra ROM
+({1}): algumas não vão coincidir.","{0} Texturen, aus einer anderen ROM
+({1}): Einige passen nicht.","텍스처 {0}개. 다른 ROM({1})으로
+만들어 일부는 맞지 않습니다.","{0} textures, créées avec une autre
+ROM ({1}) : certaines manqueront.","{0} texture, create da un'altra ROM
+({1}): alcune non corrisponderanno.",{0}: how many; {1}: the ROM's release
+GRAPHICS_TEXTURES_GONE,"Cannot read {0}.
+The game's own textures are used.","No se puede leer {0}.
+Se usan las texturas del juego.","{0}を読み込めません。
+ゲーム本来のテクスチャを使います。","Não foi possível ler {0}.
+As texturas do jogo são usadas.","{0} ist nicht lesbar.
+Die Texturen des Spiels werden benutzt.","{0}을(를) 읽을 수 없습니다.
+게임의 원래 텍스처를 사용합니다.","Impossible de lire {0}.
+Les textures du jeu sont utilisées.","Impossibile leggere {0}.
+Si usano le texture del gioco.",{0}: the file
+GRAPHICS_TEXTURES_BAD,This is not a complete Stadium4x texture pack (.sds4). Older .htc packs cannot be used.,Este archivo no es un paquete de texturas Stadium4x (.sds4) completo. Los paquetes .htc antiguos no se pueden usar.,完全なStadium4xテクスチャパック（.sds4）ではありません。以前の.htc形式のパックは使えません。,Este arquivo não é um pacote de texturas Stadium4x (.sds4) completo. Os pacotes .htc antigos não podem ser usados.,Das ist kein vollständiges Stadium4x-Texturpaket (.sds4). Ältere .htc-Pakete können nicht benutzt werden.,완전한 Stadium4x 텍스처 팩(.sds4)이 아닙니다. 예전 .htc 팩은 사용할 수 없습니다.,Ce fichier n'est pas un pack de textures Stadium4x (.sds4) complet. Les anciens packs .htc ne sont pas utilisables.,Questo file non è un pacchetto di texture Stadium4x (.sds4) completo. I vecchi pacchetti .htc non si possono usare.,
 GRAPHICS_PRESET,Preset:,Ajuste:,設定例：,Padrão:,Vorgabe:,프리셋:,Profil :,Profilo:,
 GRAPHICS_RECOMMENDED,Recommended,Recomendado,おすすめ,Recomendado,Empfohlen,추천,Recommandé,Consigliato,
 GRAPHICS_LOW_POWER,Low-power,Bajo consumo,低負荷,Econômico,Sparsam,저사양,Économe,Leggero,
@@ -615,11 +654,9 @@ MSG_NO_DIAGNOSTICS_FOLDER,Cannot create diagnostics folder: {0},No se puede crea
 MSG_PAD_MAPPING,SDL did not accept the mapping: {0},SDL no aceptó la asignación: {0},SDLが割り当てを受け付けませんでした：{0},O SDL não aceitou o mapeamento: {0},SDL hat die Belegung nicht angenommen: {0},SDL이 매핑을 받아들이지 않음: {0},SDL a refusé la configuration : {0},SDL non ha accettato la mappatura: {0},
 MSG_PAD_NOT_SAVED,"The controller works now, but gamecontrollerdb.txt could not be written: set it up again next time.","El control ya funciona, pero no se pudo escribir gamecontrollerdb.txt: configúralo de nuevo la próxima vez.",コントローラーは使えますが、gamecontrollerdb.txtに書き込めませんでした：次回もう一度設定してください。,"O controle já funciona, mas não foi possível gravar gamecontrollerdb.txt: configure de novo na próxima vez.","Der Controller funktioniert jetzt, aber gamecontrollerdb.txt ließ sich nicht schreiben: Richte ihn nächstes Mal neu ein.",컨트롤러는 지금 쓸 수 있지만 gamecontrollerdb.txt에 쓰지 못했습니다: 다음에 다시 설정하세요.,"La manette marche, mais gamecontrollerdb.txt n'a pas pu être écrit : reconfigurez-la la prochaine fois.","Il controller ora funziona, ma non è stato possibile scrivere gamecontrollerdb.txt: configuralo di nuovo la prossima volta.",
 DS_PANEL,Battle panel on second display,Panel de combate en segunda pantalla,第2画面のバトルパネル,Painel de batalha na segunda tela,Kampfpanel auf zweitem Bildschirm,보조 화면 전투 패널,Panneau de combat sur le second écran,Pannello lotta sul secondo schermo,
-DS_TEXTURES,HD textures,Texturas HD,HDテクスチャ,Texturas HD,HD-Texturen,HD 텍스처,Textures HD,Texture HD,
 DS_CAPTURE,Capture textures,Capturar texturas,テクスチャ保存,Capturar texturas,Texturen aufnehmen,텍스처 캡처,Capturer les textures,Registra texture,
-DS_IMPORT,Import .sds4 pack,Importar paquete .sds4,.sds4 を読み込む,Importar pacote .sds4,.sds4-Paket importieren,.sds4 가져오기,Importer un pack .sds4,Importa pacchetto .sds4,
 DS_INVALID,Select the matching ROM and a valid .sds4 pack.,Elige la ROM y el paquete .sds4 correspondiente.,対応するROMと.sds4を選択してください。,Escolha a ROM e o pacote .sds4 correspondente.,Wähle die passende ROM und ein gültiges .sds4-Paket.,올바른 ROM과 .sds4를 선택하세요.,Sélectionnez la ROM et le pack .sds4 correspondant.,Seleziona la ROM e il pacchetto .sds4 corrispondente.,
-DS_HELP,Select a ROM before importing. Capture saves textures to Stadium4x-Capture during play.,Elige una ROM antes de importar. Las texturas se guardan en Stadium4x-Capture.,ROMを先に選択してください。保存先はStadium4x-Captureです。,Selecione uma ROM antes de importar. Capturas em Stadium4x-Capture.,Vor dem Import eine ROM wählen. Aufnahmen landen beim Spielen in Stadium4x-Capture.,먼저 ROM을 선택하세요. 저장 위치는 Stadium4x-Capture입니다.,Choisissez la ROM avant l’import. Les captures vont dans Stadium4x-Capture.,Seleziona la ROM prima di importare. Le texture sono salvate in Stadium4x-Capture.,
+DS_HELP,Capture saves textures to Stadium4x-Capture during play. HD packs: Graphics.,Las texturas capturadas se guardan en Stadium4x-Capture. Paquetes HD: Gráficos.,保存先はStadium4x-Captureです。HDパックは「グラフィック」で設定します。,As capturas ficam em Stadium4x-Capture. Pacotes HD: Gráficos.,Aufnahmen landen beim Spielen in Stadium4x-Capture. HD-Pakete: unter Grafik.,저장 위치는 Stadium4x-Capture입니다. HD 팩은 그래픽에서 설정합니다.,Les captures vont dans Stadium4x-Capture. Packs HD : Graphismes.,Le texture sono salvate in Stadium4x-Capture. Pacchetti HD: Grafica.,
 ENH_KO_CHOICE,Switch after KO,Cambio tras KO,撃破後に交代,Trocar após nocaute,Wechsel nach K. o.,기절 후 교체,Changer après K.O.,Cambio dopo KO,
 ENH_KO_CHOICE_HINT,After a CPU knockout press A to choose a Pokémon or B to stay. No time limit.,Tras un KO rival pulsa A para elegir Pokémon o B para continuar. Sin límite de tiempo.,相手を倒したらAで交代先を選択し、Bで続行します。時間制限なし。,Após um nocaute rival aperte A para escolher um Pokémon ou B para continuar. Sem limite de tempo.,Nach einem K. o. beim CPU-Trainer öffnet A die normale Pokémon-Auswahl. Mit B kämpfst du weiter. Ohne Zeitlimit.,상대가 쓰러지면 A로 교체할 포켓몬을 선택하거나 B로 계속합니다. 시간 제한 없음.,Après un K.O. adverse appuyez sur A pour choisir un Pokémon ou B pour continuer. Sans limite de temps.,Dopo un KO avversario premi A per scegliere un Pokémon o B per continuare. Nessun limite di tempo.,
 ENH_KO_PREVIEW,Next opponent,Próximo rival,相手の次のポケモン,Próximo rival,Nächstes Pokémon,상대의 다음 포켓몬,Prochain rival,Prossimo rivale,
@@ -630,6 +667,11 @@ DS_DETAILS,Hold for move details,Mantén para ver detalles,長押しで技の詳
 DS_MATCHUP,Type effectiveness,Eficacia de tipo,タイプ相性,Eficácia de tipo,Typeneffektivität,타입 상성,Efficacité des types,Efficacia del tipo,
 DS_FOE,Opponent info,Datos del rival,相手の情報,Informações do oponente,Gegnerinformationen,상대 정보,Infos adversaire,Info avversario,
 DS_HP,Animate HP bars,Animar barras de PS,HPバーのアニメーション,Animar barras de PS,Animierte KP-Balken,HP 바 애니메이션,Animer les barres de PV,Barre PS animate,
+DS_TOOLS_TAB,Tools tab on lower screen,Pestaña Herramientas en la pantalla inferior,下画面にツールタブを表示,Aba Ferramentas na tela inferior,Tab „Werkzeuge“ auf dem unteren Bildschirm,아래 화면에 도구 탭 표시,Onglet Outils sur l’écran inférieur,Scheda Strumenti sullo schermo inferiore,
+DS_RENDERER,Renderer,Renderizador,描画方式,Renderizador,Renderer,렌더러,Rendu,Renderer,
+DS_RENDERER_HINT,OpenGL ES is the default. Vulkan is experimental.,OpenGL ES es el predeterminado. Vulkan es experimental.,標準はOpenGL ESです。Vulkanは試験的です。,OpenGL ES é o padrão. Vulkan é experimental.,OpenGL ES ist Standard. Vulkan ist experimentell.,기본값은 OpenGL ES입니다. Vulkan은 실험적입니다.,OpenGL ES par défaut. Vulkan est expérimental.,OpenGL ES è predefinito. Vulkan è sperimentale.,
+DS_RENDERER_RESTART,Active: {0}. Close and reopen the app to switch.,Activo: {0}. Cierra y vuelve a abrir la app para cambiar.,使用中：{0}。アプリを再起動すると切り替わります。,Ativo: {0}. Feche e reabra o app para trocar.,Aktiv: {0}. Zum Wechseln die App schließen und neu öffnen.,사용 중: {0}. 앱을 다시 열면 바뀝니다.,Actif : {0}. Fermez et rouvrez l’app pour changer.,Attivo: {0}. Chiudi e riapri l’app per cambiare.,{0}: the renderer in use
+DS_RENDERER_FAILED,Vulkan did not start. Active: {0}.,Vulkan no se inició. Activo: {0}.,Vulkanを起動できませんでした。使用中：{0},Vulkan não iniciou. Ativo: {0}.,Vulkan startete nicht. Aktiv: {0}.,Vulkan을 시작하지 못했습니다. 사용 중: {0},Vulkan n’a pas démarré. Actif : {0}.,Vulkan non si è avviato. Attivo: {0}.,{0}: the renderer in use
 DS_STAGES,Stat changes,Cambios de características,能力ランク,Alterações de atributos,Statuswertänderungen,능력치 변화,Variations de stats,Modifiche alle statistiche,
 DS_COMFORT,Comfort,Comodidad,便利機能,Conforto,Komfort,편의 기능,Confort,Comodità,
 DS_BACKUP,Back up save,Crear copia,セーブを保存,Fazer backup,Spielstand sichern,저장 백업,Sauvegarder,Crea backup,

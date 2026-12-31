@@ -1,4 +1,7 @@
 #include "pad_assign.h"
+#ifdef __ANDROID__
+#include "ds/tools.h"
+#endif
 #include "Engine.h"
 #include "launcher.h"
 #include "launcher_reliability.h"
@@ -36,6 +39,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <unistd.h>
 #include <chrono>
 #include <SDL3/SDL.h>
@@ -277,6 +281,12 @@ bool Init() {
         config->SetString("Window.Backend.Name", "Metal");
         cvars->SetInteger("gLauncher.Renderer", Fast::FAST3D_SDL_METAL);
 #else
+#ifdef __ANDROID__
+        if (config->GetInt("Window.Backend.Id", -1) == Fast::FAST3D_SDL_VULKAN) {
+            cvars->SetInteger("gDS.VulkanFailed", 1); // (shown beside the launcher's renderer choice)
+            cvars->ClearVariable("gDS.VulkanWorked");
+        }
+#endif
         config->SetInt("Window.Backend.Id", Fast::FAST3D_SDL_OPENGL);
         config->SetString("Window.Backend.Name", "OpenGL");
         cvars->SetInteger("gLauncher.Renderer", Fast::FAST3D_SDL_OPENGL);
@@ -956,6 +966,9 @@ bool PumpFrame() {
         }
         sLastPumpNs = now;
     }
+#ifdef __ANDROID__
+    DsTools::pump();
+#endif
     Port_ProcessControllerInitRequests();
     sWindow->HandleEvents();
     { // the display the window is on sets the pacing (os_devices.cpp, LockstepClock)
@@ -1224,6 +1237,12 @@ std::shared_ptr<Fast::Fast3dWindow> GetWindow() {
     return sWindow;
 }
 
+#ifdef __ANDROID__
+void NoteRendererWorks() {
+    std::ofstream(std::filesystem::u8path(AppPath("launcher-session.txt"))) << "game\n";
+}
+#endif
+
 [[noreturn]] void ExitAfterVulkanFailure(const char* reason) {
     bool saved = false;
     try {
@@ -1233,6 +1252,10 @@ std::shared_ptr<Fast::Fast3dWindow> GetWindow() {
             auto config = sWindow->GetContext()->GetChildren().GetFirst<Ship::Config>();
             if (config != nullptr) {
                 CVarSetInteger("gLauncher.Renderer", Fast::FAST3D_SDL_OPENGL);
+#ifdef __ANDROID__
+                CVarSetInteger("gDS.VulkanFailed", 1);
+                CVarClear("gDS.VulkanWorked");
+#endif
                 config->SetInt("Window.Backend.Id", Fast::FAST3D_SDL_OPENGL);
                 config->SetString("Window.Backend.Name", "OpenGL");
                 config->Save();
@@ -1246,6 +1269,12 @@ std::shared_ptr<Fast::Fast3dWindow> GetWindow() {
     std::string message = std::string("The Vulkan renderer stopped working.\n\n") + reason +
                           (saved ? "\n\nOpenGL has been selected for the next launch. Please restart the game."
                                  : "\n\nPlease select OpenGL or DirectX 11 in stadion.cfg.json before restarting.");
+#ifdef __ANDROID__
+    if (saved) {
+        message = std::string("Vulkan stopped working.\n\n") + reason +
+                  "\n\nOpenGL ES is selected again. Please reopen Stadion DS.";
+    }
+#endif
     SPDLOG_ERROR("{}", message);
     fprintf(stderr, "%s\n", message.c_str());
     if (getenv("PORT_HIDDEN_WINDOW") == nullptr) { // (scripted runs: no dialog waiting for a click)

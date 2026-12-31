@@ -413,6 +413,15 @@ void Port_GfxFlushCache(void) {
     RetireArena();
 }
 
+// The translated lists held now, for the diagnostics
+size_t Port_GfxTranslatedBytes(void) {
+    std::lock_guard<std::mutex> g(gLock);
+    size_t bytes = gArenaBytes;
+    for (const auto& [frame, arena] : gRetired)
+        for (const auto& block : arena) bytes += block.size();
+    return bytes;
+}
+
 // A frame was rendered (or only tracked): frees arenas retired long enough ago that no queued list uses them.
 void Port_GfxFrameDone(void) {
     std::lock_guard<std::mutex> g(gLock);

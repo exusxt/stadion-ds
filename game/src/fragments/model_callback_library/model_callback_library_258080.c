@@ -8,6 +8,7 @@
 #include "src/graphics_textures.h"
 #include "src/text_system.h"
 #include "src/util.h"
+#include "StadionPort.h"
 
 typedef struct {
     /* 0x00 */ u8 rgb0[3];    // start color
@@ -322,6 +323,9 @@ void DisplayList_BuildDigitOrGlyphSegment(Gfx* gfx) {
     char* sp34;
     Mtx* sp30;
     s32 sp2C;
+#if !defined(VERSION_JP)
+    s32 code = 0; // PORT: the character, by Font_NextCode: a wide code's glyph is the port font's, not the sheet's
+#endif
 
     temp_t0 = D_800AF770[var_v0];
     switch (sDigitGlyphIndex) {
@@ -353,9 +357,27 @@ void DisplayList_BuildDigitOrGlyphSegment(Gfx* gfx) {
             //@asm/jp/graphics_textures.s
             sp4D = Font_MapGlyphCode((u16)(((sNameBuffer[temp_v1 * 2] << 8) + sNameBuffer[temp_v1 * 2 + 1]) & 0x7F7F));
 #else
-            sp4D = Font_MapGlyphCode((u8)sNameBuffer[temp_v1]);
+            sp2C = 0xA;
+            {
+                const u8* text = (const u8*)sNameBuffer;
+                s32 chr;
+                s32 i;
+
+                for (i = 0; (chr = Font_NextCode(&text)) != 0; i++) {
+                    if (i == temp_v1) {
+                        code = chr;
+                    }
+                }
+                text = (const u8*)sp34;
+                while (Font_NextCode(&text) != 0) {
+                    sp2C--;
+                }
+            }
+            sp4D = Font_MapGlyphCode(code & 0xFF);
 #endif
+#if defined(VERSION_JP)
             sp2C = 0xA - Util_Strlen((s8*)sp34);
+#endif
             sp30 = Gfx_AllocDisplayList(sizeof(Mtx));
 #if defined(VERSION_JP)
             guTranslate(sp30, (f32)sp2C * 22.0f, 0.0f, 0.0f);
@@ -372,6 +394,21 @@ void DisplayList_BuildDigitOrGlyphSegment(Gfx* gfx) {
                        G_IM_FMT_IA, G_IM_SIZ_8b, 256, 17, 0, 0, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                        G_TX_NOMIRROR | G_TX_CLAMP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
 #else
+    if (sDigitGlyphIndex < 3) {
+        code = Font_PortCode('0' + (sp4D - 0x10));
+    }
+    if (code & FONT_WIDE_CODE) {
+        const u8* cell = Port_TextGlyphCell(code & 0xFFFF);
+
+        if (cell != NULL) {
+            gDPLoadTextureBlock(gfx++, (uintptr_t)cell, G_IM_FMT_IA, G_IM_SIZ_8b, 16, 16, 0,
+                                G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
+            gSPEndDisplayList(gfx++);
+            sDigitGlyphIndex++;
+            return;
+        }
+        sp4D = 0;
+    }
     gDPLoadTextureTile(gfx++,
                        Util_ConvertAddrToVirtAddr(D_3000000 + ((sp4D & 0xF) << 4) + ((((sp4D & 0xF0) >> 4) << 4) << 8)),
                        G_IM_FMT_IA, G_IM_SIZ_8b, 256, 17, 0, 0, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP,

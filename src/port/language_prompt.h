@@ -43,6 +43,10 @@ std::string TextTargetLanguage();
 // Every character of the species, move and trainer class names in the loaded ROM's table for `lang`, as UTF-8 (the
 // overlays' font needs them beside PortTextCharacters)
 std::string NameCharacters(const std::string& lang);
+// A Portuguese subtitle with its move's English name when those are kept (gPort.EnglishMoveNames); `en` is its English cell
+std::string EnglishMovesInSubtitle(const std::string& pt, const std::string& en);
+// Whether the text language is drawn in the port's font throughout, Latin letters included (Port_TextFontCode)
+bool TextInPortFont();
 // The launcher's question for the Japanese ROM (kanji in the port's font, or the ROM's own kana), asked once
 bool JapaneseTextPromptPossible();
 bool JapaneseTextPromptDue(const std::string& path);

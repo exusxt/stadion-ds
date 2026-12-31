@@ -5,6 +5,7 @@
 #include <vector>
 #include <cstring>
 #include "textures.h"
+#include "frame_timing.h"
 #include "port/enhancements/enhancements.h"
 #include <algorithm>
 #include <atomic>
@@ -31,6 +32,7 @@ constexpr unsigned picks[] = {0x4000, 2, 8, 0x8000, 4, 1, 0x20};
 static std::atomic<int> enabled{-1};
 static std::atomic<int> options{0};
 static std::atomic<bool> oled{false};
+int StadionDsOled() { return oled.load(); }
 void StadionDsSetOled(int on) { oled = on != 0; }
 int StadionDsOptions() { return options.load(); }
 void StadionDsInitPanel() {
@@ -184,6 +186,7 @@ extern "C" JNIEXPORT jintArray JNICALL DS_JNI(stats)(JNIEnv* env, jclass) {
     if (result) env->SetIntArrayRegion(result, 0, 5, values);
     return result;
 }
+extern "C" JNIEXPORT void JNICALL DS_JNI(timing)(JNIEnv*, jclass, jlong ns, jboolean frame) { DsTiming::panel(ns, frame); }
 extern "C" JNIEXPORT jint JNICALL DS_JNI(setting)(JNIEnv*, jclass) { return enabled.load(); }
 extern "C" JNIEXPORT void JNICALL DS_JNI(visible)(JNIEnv*, jclass, jboolean on) {
     std::lock_guard<std::mutex> guard(lock);

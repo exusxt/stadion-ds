@@ -15,6 +15,7 @@
 // moves the focus, A presses, B goes back) as well as by touch.
 #include "launcher.h"
 #include "launcher_files.h"
+#include "texture_pack.h"
 #include "gb_cart_art.h"
 #include "launcher_reliability.h"
 #include "gb_jp_save.h"
@@ -43,6 +44,7 @@
 #include "ds/textures.h"
 #include "ds/panel.h"
 #include "ds/updates.h"
+#include "ds/tools.h"
 
 extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_ReleaseCheck_completed(
         JNIEnv* env, jclass, jstring value) {
@@ -215,6 +217,9 @@ const char* RendererName(int id, bool config = false) {
         case Fast::FAST3D_DXGI_DX11:
             return config ? "DirectX 11" : "DX11";
         case Fast::FAST3D_SDL_OPENGL:
+#ifdef __ANDROID__
+            if (!config) return "OpenGL ES";
+#endif
             return "OpenGL";
         case Fast::FAST3D_SDL_METAL:
             return "Metal";
@@ -649,20 +654,17 @@ SDL_Window* MainWindow() {
 
 // The file dialogs' filters (two each: the kind of file, then all files). SDL reads them while a dialog is open, which
 // may be after the call that opened it: they are only written when the next one opens (one dialog at a time, Pick).
-enum class FileKind { Rom, Save, GbRom, GbSave, DsPack };
+enum class FileKind { Rom, Save, GbRom, GbSave, TexturePack };
 const SDL_DialogFileFilter* FileFilter(FileKind kind) {
-    if (kind == FileKind::DsPack) {
-        static const SDL_DialogFileFilter filters[] = {{"Stadium4x", "sds4"}, {"*", "*"}};
-        return filters;
-    }
-    static std::string sNames[4][2];
-    static SDL_DialogFileFilter sFilters[4][2];
+    static std::string sNames[5][2];
+    static SDL_DialogFileFilter sFilters[5][2];
     static const struct {
         const char *name, *pattern;
-    } kKinds[4] = { { "FILTER_N64_ROM", "z64" },
+    } kKinds[5] = { { "FILTER_N64_ROM", "z64" },
                     { "FILTER_N64_SAVE", "flash;fla;sra;sav;bin" },
                     { "FILTER_GB_ROM", "gb;gbc" },
-                    { "FILTER_GB_SAVE", "sav" } };
+                    { "FILTER_GB_SAVE", "sav" },
+                    { "FILTER_TEXTURE_PACK", "sds4" } };
     const int k = (int)kind;
     sNames[k][0] = Tr(kKinds[k].name);
     sNames[k][1] = Tr("FILTER_ALL");
@@ -844,6 +846,8 @@ struct FontSet {
     Fonts fonts;
 };
 std::vector<FontSet> gFontSets;
+// CardFont's fonts, one per set, while the text language is drawn in the port's font throughout (Port::TextInPortFont)
+std::vector<ImFont*> gPortFontSets;
 size_t gFontSet = 0; // the one the launcher draws with
 
 // The fonts for text beyond ImGui's built-in Latin-1 (the language prompt, language_prompt.h): hippodrome-utils'
@@ -1425,19 +1429,8 @@ class LauncherWindow : public Ship::GuiWindow {
         mChanged = ApplyPick();
 #ifdef __ANDROID__
         ComfortResults(s);
-        if (!mDSPick.empty()) {
-            PortRomVersion version = PORT_ROM_VERSION_COUNT;
-            if (Port::CheckRomDumpFile(s.rom, &version).empty() && StadionDsCheckPack(mDSPick.c_str(), version)) {
-                const auto key = "gDS.Pack" + std::to_string(version);
-                CVarSetString(key.c_str(), mDSPick.c_str());
-                CVarSetInteger("gDS.HD", 1);
-                CVarSave();
-            } else {
-                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Stadium4x", Tr("DS_INVALID").c_str(), MainWindow());
-            }
-            mDSPick.clear();
-        }
 #endif
+        TexturePackPicked();
         ApplyFirstRunGraphics();
         // the language prompt opens as soon as a valid Stadium ROM is loaded (as in Diaulos), once per ROM path
         if (s.rom != mPromptCheckedRom) {
@@ -1463,7 +1456,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
 
         // header: title | subtitle, line
-        Text(16, 10, "stadion", gFonts.title);
+        LauncherBrand(16, 10);
         Text(190, 11, "|", gFonts.title, Theme::cardBorder);
         Text(206, 14, Tr("SUBTITLE"), gFonts.body, Theme::dim);
         dl->AddRectFilled(P(0, 44), P(DesignW(), 45), Hex(Theme::cardBorder));
@@ -1671,7 +1664,15 @@ class LauncherWindow : public Ship::GuiWindow {
 
 #ifdef __ANDROID__
     bool mDS = false, mDSPlus = false, mComfort = false;
-    std::string mDSPick, mRestore, mRestoreRom;
+
+    void BackFromDS() {
+        if (mComfort) mComfort = false;
+        else if (mDSPlus) mDSPlus = false;
+        else if (mPage == kPageDS) GoToPage(kPageHome);
+        else mDS = false;
+        mFocusReset = true;
+    }
+    std::string mRestore, mRestoreRom;
 
     bool ConfirmDs(const std::string& title, const std::string& message, const std::string& accept) {
         const auto cancel = Tr("CANCEL");
@@ -1853,12 +1854,10 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
 #ifdef __ANDROID__
-        if (mDS) {
+        if (mDS || mPage == kPageDS) {
             Heading(x, y, w, mComfort ? Tr("DS_COMFORT") : mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus || mComfort ? "" : "Stadium4x", 130, 108);
             if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) {
-                if (mComfort) mComfort = false;
-                else if (mDSPlus) mDSPlus = false;
-                else mDS = false;
+                BackFromDS();
                 return;
             }
             const auto row = [&](const char* key, const std::string& label, float pos, int initial) {
@@ -1897,14 +1896,13 @@ class LauncherWindow : public Ship::GuiWindow {
                 row("gDS.Foe", Tr("DS_FOE"), 156, 0);
                 row("gDS.Animate", Tr("DS_HP"), 204, 0);
                 row("gDS.Stages", Tr("DS_STAGES"), 252, 0);
+                row("gDS.Tools", Tr("DS_TOOLS_TAB"), 300, 0);
                 return;
             }
-            if (Button(Tr("DS_COMFORT"), x+335, y+218, 240, 34)) mComfort = true;
+            if (Button(Tr("DS_COMFORT"), x+18, y+218, 240, 34)) mComfort = true;
             if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
             row("gDS.Panel", Tr("DS_PANEL"), 64, 1);
-            row("gDS.HD", Tr("DS_TEXTURES"), 114, 0);
-            row("gDS.Capture", Tr("DS_CAPTURE"), 164, 0);
-            if (Button(Tr("DS_IMPORT"), x+18, y+218, 300, 34)) Pick(&mDSPick, false, FileKind::DsPack);
+            row("gDS.Capture", Tr("DS_CAPTURE"), 114, 0);
             Hint(x+18, y+268, w-36, Tr("DS_HELP"));
             return;
         }
@@ -2348,6 +2346,15 @@ class LauncherWindow : public Ship::GuiWindow {
     }
     static std::vector<std::string> OnOff() {
         return { Tr("ON"), Tr("OFF") };
+    }
+
+    void LauncherBrand(float x, float y) {
+#ifdef __ANDROID__
+        Image("stadion_ds", x, y - 5, 30, 30);
+        Text(x + 36, y, "Stadion DS", gFonts.title, Theme::text, 130);
+#else
+        Text(x, y, "stadion", gFonts.title);
+#endif
     }
 
     void Image(const char* name, float x, float y, float w, float h, float alpha = 1.0f) {
@@ -2973,6 +2980,69 @@ class LauncherWindow : public Ship::GuiWindow {
         return clicked;
     }
 
+    // The release the pack is for (Android keeps one for each)
+    int TexturePackRom() const {
+        if (mState->rom.empty()) return PORT_ROM_VERSION_COUNT;
+        CheckRom(mState->rom);
+        return sCheckedRomVersion;
+    }
+
+    std::string TexturePackFile() const { return TexturePackFile(TexturePackRom()); }
+
+    static std::string TexturePackFile(int romVersion) {
+        return Port::ResolveLauncherPath(CVarGetString(Port::TexturePackFileVar(romVersion).c_str(), ""),
+                                         fs::u8path(Ship::Context::GetAppDirectoryPath()));
+    }
+
+    // What is in a pack (nullptr: it cannot be read), read again when the file changes
+    const Port::TexturePackInfo* InspectTexturePack(const std::string& file) {
+        std::error_code ec;
+        const auto time = fs::last_write_time(fs::u8path(file), ec);
+        if (file != mTexturePackSeen || time != mTexturePackTime) {
+            mTexturePackSeen = file;
+            mTexturePackTime = time;
+            mTexturePackInfo = {};
+            mTexturePackReadable = Port::ReadTexturePackInfo(file, mTexturePackInfo);
+        }
+        return mTexturePackReadable ? &mTexturePackInfo : nullptr;
+    }
+
+    // A file was picked as the texture pack: used if it is one
+    void TexturePackPicked() {
+        if (mTexturePackPick.empty()) return;
+        const std::string file = std::exchange(mTexturePackPick, "");
+        const auto directory = fs::u8path(Ship::Context::GetAppDirectoryPath());
+        std::string unused = file; // (Android)
+        Port::TexturePackInfo info;
+        int rom = TexturePackRom();
+        const bool readable = Port::ReadTexturePackInfo(file, info);
+#ifdef __ANDROID__ // (a pack belongs to one ROM release)
+        const bool matches = rom == PORT_ROM_VERSION_COUNT || rom == info.romVersion;
+#else
+        const bool matches = true;
+#endif
+        if (readable && matches) {
+            if (rom == PORT_ROM_VERSION_COUNT) rom = info.romVersion; // (no ROM yet: the one it was built from)
+            unused = TexturePackFile(rom);
+            CVarSetString(Port::TexturePackFileVar(rom).c_str(),
+                          Port::StoreLauncherPath(file, directory).c_str());
+            CVarSetInteger(Port::kTexturePackEnabledVar, 1);
+        } else {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("IMPORT_FILE_FAILED").c_str(),
+                                     Tr(readable ? "DS_INVALID" : "GRAPHICS_TEXTURES_BAD").c_str(), MainWindow());
+        }
+#if defined(__ANDROID__)
+        // a pack is hundreds of megabytes, and what is picked here is the app's own copy (ImportPicked)
+        const fs::path copy = fs::u8path(unused);
+        if (!unused.empty() && unused != TexturePackFile(rom) &&
+            copy.parent_path().parent_path() == fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("imported"))) {
+            std::error_code ec;
+            fs::remove(copy, ec);
+            fs::remove(copy.parent_path(), ec);
+        }
+#endif
+    }
+
     void GraphicsPanel(float x, float y, float w, float h) {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2984,8 +3054,8 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
 
-        const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 37;
-        float ry = y + 58;
+        const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 33;
+        float ry = y + 53;
         const float choiceW = tx - cx - 14;
         auto label = [&](const std::string& name, const std::string& hint) {
             Text(lx, ry + 5, name, gFonts.body, Theme::text, cx - lx - 8);
@@ -3083,6 +3153,44 @@ class LauncherWindow : public Ship::GuiWindow {
             label(Tr("GRAPHICS_SPEED"), Tr("GRAPHICS_SPEED_HINT"));
             int c = onOff("skip", skip);
             if (c >= 0) CVarSetInteger("gPort.FrameSkip", c == 0 ? 1 : 0);
+        }
+#if defined(__ANDROID__) && defined(ENABLE_VULKAN)
+        ry += pitch;
+        // the renderer of the next start (the desktop's bottom bar has it); the hint names the one in use
+        {
+            const int active = ActiveRenderer();
+            const bool failed = CVarGetInteger("gDS.VulkanFailed", 0) != 0 || (mRendererFailed != 0 && mRendererFailed == s.renderer);
+            label(Tr("DS_RENDERER"), failed ? Tr("DS_RENDERER_FAILED", { RendererName(active) })
+                                     : s.renderer != active ? Tr("DS_RENDERER_RESTART", { RendererName(active) })
+                                                            : Tr("DS_RENDERER_HINT"));
+            int c = Choice("renderer", { RendererName(Fast::FAST3D_SDL_OPENGL), RendererName(Fast::FAST3D_SDL_VULKAN) },
+                           s.renderer == Fast::FAST3D_SDL_VULKAN ? 1 : 0, cx, ry, 96, choiceW);
+            if (c >= 0) {
+                s.renderer = c == 1 ? Fast::FAST3D_SDL_VULKAN : Fast::FAST3D_SDL_OPENGL;
+                mRendererFailed = 0;
+                CVarClear("gDS.VulkanFailed");
+                mChanged = true;
+            }
+        }
+#endif
+        ry += pitch;
+        // HD texture pack (texture_pack.h). Turning it on without a pack asks for one.
+        {
+            const std::string file = TexturePackFile();
+            const Port::TexturePackInfo* pack = file.empty() ? nullptr : InspectTexturePack(file);
+            const bool on = pack != nullptr && CVarGetInteger(Port::kTexturePackEnabledVar, 0) != 0;
+            label(Tr("GRAPHICS_TEXTURES"),
+                  file.empty()      ? Tr("GRAPHICS_TEXTURES_HINT")
+                  : pack == nullptr ? Tr("GRAPHICS_TEXTURES_GONE", { FileName(file) })
+                                    : Tr(pack->romVersion == sCheckedRomVersion || s.rom.empty() ? "GRAPHICS_TEXTURES_PACK"
+                                                                                                 : "GRAPHICS_TEXTURES_OTHER",
+                                         { std::to_string(pack->textures), ReleaseLabel((PortRomVersion)pack->romVersion) }));
+            int c = onOff("textures", on);
+            if (c == 0 && pack == nullptr) Pick(&mTexturePackPick, false, FileKind::TexturePack, file);
+            else if (c >= 0) CVarSetInteger(Port::kTexturePackEnabledVar, c == 0 ? 1 : 0);
+            if (Button(file.empty() ? Tr("ADD") : Tr("CHANGE"), cx + 2 * 64 + 2 * 4 + 8, ry, 94, 26)) {
+                Pick(&mTexturePackPick, false, FileKind::TexturePack, file);
+            }
         }
 
         // presets: lit when the settings match one (Display is not part of them). Recommended is picked for this
@@ -4231,6 +4339,9 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
     void GoToPage(int page) {
+#ifdef __ANDROID__
+        mDS = mDSPlus = mComfort = false;
+#endif
         mPage = page;
         mControls = page == kPageControls;
         mGraphics = page == kPageGraphics;
@@ -4245,6 +4356,12 @@ class LauncherWindow : public Ship::GuiWindow {
         NavBeginFrame();
         Tools();
         LanguageButton();
+#ifdef __ANDROID__
+        if (mNavBack && (mPage == kPageDS || (mPage == kPageTools && mDS))) {
+            BackFromDS();
+            mNavBack = false;
+        }
+#endif
         if (mNavBack && mPage != kPageHome) {
             mTools = false;
             GoToPage(kPageHome);
@@ -4268,7 +4385,7 @@ class LauncherWindow : public Ship::GuiWindow {
             mFocusReset = true;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        Text(24, 14, "stadion", gFonts.title);
+        LauncherBrand(24, 14);
         const std::string pageName = mPage == kPageTransferPak ? Tr("HANDHELD_PAK") : mPage == kPageControls ? Tr("CONTROLS")
                                : mPage == kPageGraphics ? Tr("GRAPHICS") : mPage == kPageSound ? Tr("SOUND")
                                : mPage == kPageTools ? Tr("TOOLS") : mPage == kPageSaveEditor ? Tr("SAVE_EDITOR")
@@ -4286,7 +4403,7 @@ class LauncherWindow : public Ship::GuiWindow {
             if (Button(Tr("BACK"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
-        } else if (mPage == kPageTools) {
+        } else if (mPage == kPageTools || mPage == kPageDS) {
             ToolsPanel(16, 62, DesignW() - 32, 430);
             mDefaultFocus = 3; // Check again (0, 1: the header's Files & help and Language, 2: Done)
         } else if (mPage == kPageTransferPak) {
@@ -4340,7 +4457,11 @@ class LauncherWindow : public Ship::GuiWindow {
         const float cx = 24, cy = 66, cw = 440, ch = 426;
         dl->AddRectFilled(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::card), 10 * mScale);
         dl->AddRect(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::cardBorder), 10 * mScale);
+#ifdef __ANDROID__
+        Image("stadion_ds", cx + (cw - 190) / 2, cy + 20, 190, 190);
+#else
         Image("stadion", cx + (cw - 190) / 2, cy + 20, 190, 190);
+#endif
         std::string romError = CheckRom(s.rom);
         Text(cx + 24, cy + 228, romError.empty() ? RomLabel() : (s.rom.empty() ? Tr("NO_STADIUM_ROM") : FileName(s.rom)),
              gFonts.title, Theme::text, cw - 48);
@@ -4396,9 +4517,23 @@ class LauncherWindow : public Ship::GuiWindow {
             GoToPage(kPageSound);
         }
         y += bh + 14;
-        if (Button(Tr("ENHANCEMENTS"), rx, y, rw, 48, gFonts.game)) {
+#ifdef __ANDROID__
+        const float enhancementsWidth = bw;
+#else
+        const float enhancementsWidth = rw;
+#endif
+        if (Button(Tr("ENHANCEMENTS"), rx, y, enhancementsWidth, 48, gFonts.game)) {
             GoToPage(kPageEnhancements);
         }
+#ifdef __ANDROID__
+        const float dsX = rx + bw + 14;
+        ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.68f, 0.5f));
+        if (Button("Stadion DS", dsX, y, bw, 48, gFonts.game)) {
+            GoToPage(kPageDS);
+        }
+        ImGui::PopStyleVar();
+        Image("stadion_ds", dsX + 10, y + 7, 34, 34);
+#endif
         y += 52;
         // what Graphics is set to, at a glance
         const Port::ResolutionSetting r = Port::GetResolutionSetting();
@@ -4417,7 +4552,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImVec2 min, max;
     };
     static constexpr int kPageHome = 0, kPageTransferPak = 1, kPageControls = 2, kPageTools = 3, kPageSaveEditor = 4,
-                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8, kPageEnhancements = 9;
+                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8, kPageEnhancements = 9, kPageDS = 10;
     int mPage = kPageHome;
     std::vector<NavRect> mNavItems, mNavPrev; // this frame's and last frame's focus targets, in drawing order
     int mFocus = -1, mDefaultFocus = 0;
@@ -4434,6 +4569,11 @@ class LauncherWindow : public Ship::GuiWindow {
     std::shared_ptr<Ship::Window> mWindow;
     bool mControls = false; // the controls panel instead of the player cards
     bool mGraphics = false; // the graphics panel instead of the player cards
+    std::string mTexturePackPick; // the file just picked (TexturePackPicked)
+    std::string mTexturePackSeen; // InspectTexturePack: the file it last read, and what it found
+    fs::file_time_type mTexturePackTime{};
+    Port::TexturePackInfo mTexturePackInfo;
+    bool mTexturePackReadable = false;
     Port::GpuFacts mGpu;     // the graphics chip (Recommended)
     bool mGpuKnown = false;
     Port::GraphicsPick mPick;
@@ -4542,6 +4682,14 @@ bool RunScriptStep(const ScriptStep& st) {
 
 } // namespace
 
+#ifdef __ANDROID__
+void DsTools::init() {
+    const int active = ActiveRenderer();
+    configure(Ship::Context::GetAppDirectoryPath(), RendererName(CVarGetInteger(Key("Renderer").c_str(), active)),
+              RendererName(active));
+}
+#endif
+
 namespace Port {
 
 // The launcher's game-size font (16 px, ♀ / ♂ included) for the port's own windows during play (the summary bars,
@@ -4550,11 +4698,12 @@ namespace Port {
 // before the launcher (or EnsureGameFonts) has built its fonts.
 ImFont* CardFont(float pixels) {
     if (gFontSets.empty()) return nullptr;
+    const bool portFont = !gPortFontSets.empty() && Port::TextInPortFont();
     const FontSet* best = &gFontSets.front(); // (the smallest: the sets are in increasing order)
     for (const FontSet& set : gFontSets) {
         if (16.0f * set.rasterScale <= pixels * 1.05f && set.rasterScale > best->rasterScale) best = &set;
     }
-    return best->fonts.game;
+    return portFont ? gPortFontSets[(size_t)(best - gFontSets.data())] : best->fonts.game;
 }
 
 void EnsureGameFonts() {
@@ -4576,8 +4725,28 @@ void UpdateGameFonts() {
     sLanguage = language;
     const std::string all = Port::PortTextCharacters({ language }) + Port::NameCharacters(language) +
                             Port::NintendoCupNameCharacters(language);
-    // only what the font lacks: Latin languages mostly need nothing, and the atlas stays as it is
     const bool built = ImGui::GetIO().Fonts->IsBuilt();
+    if (Port::TextInPortFont()) { // letters and digits too: a game font of its own in every set, made once
+        if (!gPortFontSets.empty()) return;
+        static const ImWchar kLatin[] = { 0x0020, 0x00FF, 0 };
+        ExtraFont& face = GameTextInPop(false) ? gPopFont : gUnifont;
+        const char* file = &face == &gPopFont ? "fonts/pop_subset.ttf" : "fonts/unifont_subset.otf";
+        if (face.data.empty() && !LoadExtraFont(face, file)) return; // (the usual game font, then)
+        for (const FontSet& set : gFontSets) {
+            const float pixels = 16 * set.rasterScale;
+            ImFontConfig cfg;
+            cfg.FontDataOwnedByAtlas = false;
+            cfg.PixelSnapH = true;
+            ImFont* font = ImGui::GetIO().Fonts->AddFontFromMemoryTTF(face.data.data(), (int)face.data.size(), pixels,
+                                                                     &cfg, kLatin);
+            MergeGlyphs(font, pixels, all + "\u2640\u2642", GameTextInPop(false));
+            font->Scale = 1.0f / set.rasterScale;
+            gPortFontSets.push_back(font);
+        }
+        if (built) ReloadFontTexture();
+        return;
+    }
+    // only what the font lacks: Latin languages mostly need nothing, and the atlas stays as it is
     ImFont* have = gFontSets.front().fonts.game;
     std::string missing;
     for (const char* c = all.c_str(); *c != '\0';) {
@@ -4692,6 +4861,10 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
                 if (st.cmd == "shot" && (st.frame == frame - 1 || st.frame == frame - 2)) Port::SaveScreen(st.arg.c_str());
             }
             window->DrawAndRunGraphicsCommands(empty, {});
+#ifdef __ANDROID__
+            // Vulkan that reached the game before counts as working once the launcher has drawn a few frames
+            if (frame == 30 && CVarGetInteger("gDS.VulkanWorked", 0)) Port::NoteRendererWorks();
+#endif
             if (UpdateLauncherLanguage() && sdl != nullptr) SDL_SetWindowTitle(sdl, Tr("WINDOW_TITLE").c_str());
             auto now = std::chrono::steady_clock::now();
             if (tracePacing && frame > 0 && now - lastFrame > std::chrono::milliseconds(40)) {

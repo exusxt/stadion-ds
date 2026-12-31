@@ -697,6 +697,16 @@ s16 Font_DrawChar(s16 x, s16 y, s16 char_index) {
 }
 #endif
 
+#if !defined(VERSION_JP)
+// PORT: a byte of the ROM font's as the port font's character when the text language is drawn in that font throughout
+// (Port_TextFontCode); else itself.
+s32 Font_PortCode(s32 chr) {
+    s32 wide = (chr > 0x20 && Font_MapGlyphCode(chr) != 0) ? Port_TextFontCode(chr) : -1;
+
+    return wide >= 0 ? (FONT_WIDE_CODE | wide) : chr;
+}
+#endif
+
 s32 Font_NextCode(const u8** text) {
     s32 chr = *(*text)++;
 
@@ -713,8 +723,10 @@ s32 Font_NextCode(const u8** text) {
     if ((chr >= 0x80) && (**text != 0)) { // a two-byte EUC-JP character, as its JIS code
         chr = ((chr << 8) | *(*text)++) & 0x7F7F;
     }
-#endif
     return chr;
+#else
+    return Font_PortCode(chr);
+#endif
 }
 
 s32 Font_CodeAdvance(FontSet* font_set, s32 set_index, s32 code) {
@@ -858,7 +870,7 @@ void Font_DrawCharAt(s32 x, s32 y, s32 char_index) {
 #if defined(VERSION_JP)
     Font_DrawChar(x, y, char_index & 0x7F7F);
 #else
-    Font_DrawChar(x - 1, y, char_index & 0xFF);
+    Font_DrawCode(x - 1, y, Font_PortCode(char_index & 0xFF)); // PORT: the port font's in some text languages
 #endif
 }
 
@@ -973,6 +985,7 @@ s32 Font_MeasureTextExtent(s32 x, s32 y, const char* fmt, ...) {
 
 #if !defined(VERSION_JP)
 u8 Font_GetCharWidth(UNUSED s32 arg0, s32 index) {
-    return Font_GetGlyphAdvance(&gFontContext->unk_00[gFontContext->setIndex], index & 0xFF);
+    return Font_CodeAdvance(&gFontContext->unk_00[gFontContext->setIndex], gFontContext->setIndex,
+                            Font_PortCode(index & 0xFF)); // PORT: as it is drawn
 }
 #endif

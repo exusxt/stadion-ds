@@ -1,10 +1,18 @@
 #ifdef __ANDROID__
 #include "ds/textures.h"
+#include "ds/texture_cache.h"
 #include "ds/panel.h"
+#include "ds/tools.h"
+#include "ds/audio_diagnostics.h"
+#include "ds/session_diagnostics.h"
+#include <jni.h>
+#include <fast/Fast3dWindow.h>
+#include <libultraship/bridge/consolevariablebridge.h>
 #endif
 #include "Engine.h"
 #include "rom_check.h"
 #include "rom_version.h"
+#include "texture_pack.h"
 #include "interp.h"
 #include "pacing.h"
 #include <algorithm>
@@ -204,6 +212,28 @@ static void InstallSignalHandlers() {
 }
 
 #if defined(__ANDROID__)
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_StadionActivity_dsLifecycle(
+        JNIEnv*, jclass, jboolean resumed, jfloat hz) {
+    char line[1024];
+    if (DsAudio::lifecycle(resumed, hz, line, sizeof line)) fprintf(stderr, "%s\n", line);
+}
+
+static int DsThermalStatus() {
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    if (!env) return -1;
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    auto type = activity ? env->GetObjectClass(activity) : nullptr;
+    auto method = type ? env->GetMethodID(type, "dsThermalStatus", "()I") : nullptr;
+    int status = method ? env->CallIntMethod(activity, method) : -1;
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        status = -1;
+    }
+    if (type) env->DeleteLocalRef(type);
+    if (activity) env->DeleteLocalRef(activity);
+    return status;
+}
+
 // Android drops stdout/stderr: forward them, line by line, to the system log (adb logcat -s stadion), so the port's
 // messages and the crash handler's stack (written straight to fd 2) can be read
 static void ForwardStdioToLogcat() {
@@ -215,14 +245,25 @@ static void ForwardStdioToLogcat() {
     setvbuf(stderr, nullptr, _IONBF, 0);
     dup2(pipeFds[1], 1);
     dup2(pipeFds[1], 2);
-    std::thread([] {
+    const char* files = SDL_GetAndroidExternalStoragePath();
+    if (!files) files = SDL_GetAndroidInternalStoragePath();
+    std::thread([root = std::string(files ? files : ""), start = DsAudio::elapsedSeconds()] {
         char buf[1024];
         std::string line;
         ssize_t n;
         while ((n = read(pipeFds[0], buf, sizeof buf)) > 0) {
             for (ssize_t i = 0; i < n; i++) {
                 if (buf[i] == '\n') {
+                    if (line.rfind("[ds-audio] pacing ", 0) == 0) {
+                        std::ifstream status("/proc/self/status");
+                        int hd[5];
+                        StadionDsStats(hd);
+                        DsAudio::addSession(line, status, start, DsAudio::elapsedSeconds(), DsThermalStatus(), hd[1], hd[2]);
+                        line += DsTextures::stats.summary() + StadionDsMemory();
+                        line += DsTools::rendererTag();
+                    }
                     __android_log_write(ANDROID_LOG_INFO, "stadion", line.c_str());
+                    if (line.rfind("[ds-audio] ", 0) == 0) DsAudio::append(root, line);
                     line.clear();
                 } else {
                     line += buf[i];
@@ -508,7 +549,13 @@ static int RunGame(int argc, char** argv) {
     StadionDsInitPanel();
 #endif
     if (!configRecovery.empty()) SPDLOG_WARN("[config] {}", configRecovery);
-    if (interactive) { std::ofstream marker(recovery); marker << "game\n"; }
+#if defined(__ANDROID__) && defined(ENABLE_VULKAN)
+    // Vulkan keeps the "graphics" marker until it has shown the launcher (RunLauncher) or started the game
+    const bool vulkan = Port::GetWindow()->GetWindowBackend() == Fast::FAST3D_SDL_VULKAN;
+#else
+    constexpr bool vulkan = false;
+#endif
+    if (interactive && !vulkan) { std::ofstream marker(recovery); marker << "game\n"; }
     InstallSignalHandlers();
     if (romPath.empty()) {
         bool restart = false;
@@ -531,6 +578,13 @@ static int RunGame(int argc, char** argv) {
             fflush(nullptr);
             _exit(0);
         }
+#ifdef __ANDROID__
+        if (vulkan) { // PLAY was pressed: the picture is there
+            CVarSetInteger("gDS.VulkanWorked", 1);
+            CVarSave();
+            Port::NoteRendererWorks();
+        }
+#endif
         if (!Port::LoadRom(romPath.c_str())) {
             fprintf(stderr, "Could not read ROM '%s'\n", romPath.c_str());
             return 1;
@@ -541,8 +595,9 @@ static int RunGame(int argc, char** argv) {
     }
 #ifdef __ANDROID__
     StadionDsInitPanel();
-    StadionDsStartTextures(SDL_GetAndroidExternalStoragePath(), Port::LoadedRomVersion());
+    DsTools::init();
 #endif
+    Port::StartTexturePack();
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
     // the other releases the player provided beside it (restored content: Gallery, Nidoqueen, Jynx)
     Port::LoadRestoredContent();

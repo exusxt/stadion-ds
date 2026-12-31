@@ -10,7 +10,6 @@
 #include <PR/leo.h>
 #include "src/memory.h"
 #include "StadionPort.h"
-#include "ds/recolor.h"
 
 // .bss
 unk_D_800ABE10 D_800ABE10;
@@ -27,27 +26,24 @@ void func_80018C40(unk_D_86002F34* arg0, arg1_func_80010CA8 arg1) {
         const u8* t = (const u8*)Util_ConvertAddrToVirtAddr((uintptr_t)var_s2);
         const u8* c = (const u8*)Util_ConvertAddrToVirtAddr((uintptr_t)var_s4);
 
-#ifdef __ANDROID__
-        const u8* records = t;
-#endif
         for (i = 0; t != NULL && i < arg0->unk_24; i++, t += 0xC) {
             u8* tex = (u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(t + 8)));
             s32 n = (s16)((t[6] << 8) | t[7]);
+            // PORT: texture packs
+            const s32 w = (t[2] << 8) | t[3], h = (t[4] << 8) | t[5];
+            const s32 bytes = t[1] == unk_D_86002F34_018_GFX_TYPE_2 ? 2 : t[1] == unk_D_86002F34_018_GFX_TYPE_3 ? 4 : 0;
+            const u8* texels = tex;
+            u64 packed;
             if (t[0] != 0 || tex == NULL || (uintptr_t)tex < 0x100000000ULL) {
                 continue;
             }
             if (PortEnh_IsGlitch(arg1.raw)) { // Missingno Rental (src/port/enhancements/gags.c): its textures are type 2
                 if (t[1] == unk_D_86002F34_018_GFX_TYPE_2) {
-                    PortEnh_GlitchTexels(tex, (t[2] << 8) | t[3], (t[4] << 8) | t[5]);
+                    PortEnh_GlitchTexels(tex, w, h);
                 }
                 continue;
             }
-#ifdef __ANDROID__
-            const u8* original = tex;
-            const int stride = t[1] == unk_D_86002F34_018_GFX_TYPE_2 ? 2 :
-                               t[1] == unk_D_86002F34_018_GFX_TYPE_3 ? 4 : 0;
-#endif
-            DS_BEFORE(original, (t[2] << 8) | t[3], (t[4] << 8) | t[5], n, stride, arg1.raw);
+            packed = Port_PackTintBegin(texels, w, h, n, bytes);
             if (t[1] == unk_D_86002F34_018_GFX_TYPE_2) {
                 for (j = 0; j < n; j++, tex += 2) {
                     u16 v = Color_AdjustRGB5551((u16)((tex[0] << 8) | tex[1]), arg1);
@@ -63,35 +59,30 @@ void func_80018C40(unk_D_86002F34* arg0, arg1_func_80010CA8 arg1) {
                     tex[3] = v;
                 }
             }
-            DS_AFTER(original, (t[2] << 8) | t[3], (t[4] << 8) | t[5], n, stride, arg1.raw);
+            Port_PackTintEnd(packed, texels, w, h, bytes, arg1.raw, Color_AdjustRGBA8Raw);
         }
         for (i = 0; c != NULL && i < arg0->unk_25 && !PortEnh_IsGlitch(arg1.raw); i++, c += 0xC) {
             u8* tex = (u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(c + 4)));
             s32 n = (s32)PORT_BE32(*(const u32*)c);
+            const u8* palette = tex; // PORT: texture packs
+            s32 packed;
             if (tex == NULL || (uintptr_t)tex < 0x100000000ULL) {
                 continue;
             }
-#ifdef __ANDROID__
-            const u8* palette = tex;
-            const int track = records && Port_TrackPalette(palette, n, arg1.raw);
-#endif
+            packed = Port_PackPaletteBegin(palette, n);
             for (j = 0; j < n; j++, tex += 2) {
                 u16 v = Color_AdjustRGB5551((u16)((tex[0] << 8) | tex[1]), arg1);
                 tex[0] = v >> 8;
                 tex[1] = v;
             }
-#ifdef __ANDROID__
-            if (track) {
-                for (int k = 0; k < arg0->unk_24; ++k) {
-                    const u8* rec = records + 12*k;
-                    if (rec[0] != G_IM_FMT_CI || rec[1] > G_IM_SIZ_8b) continue;
-                    const u8* ci = Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(rec + 8)));
-                    if ((uintptr_t)ci < 0x100000000ULL) continue;
-                    Port_IndexPaletteTexture(ci, (rec[2]<<8)|rec[3], (rec[4]<<8)|rec[5], (rec[6]<<8)|rec[7],
-                                             rec[1], palette, n, arg1.raw, DsAdjustColor);
+            t = (const u8*)Util_ConvertAddrToVirtAddr((uintptr_t)var_s2);
+            for (j = 0; packed && t != NULL && j < arg0->unk_24; j++, t += 0xC) {
+                const u8* indices = (const u8*)Util_ConvertAddrToVirtAddr(PORT_BE32(*(const u32*)(t + 8)));
+                if (t[0] == G_IM_FMT_CI && (uintptr_t)indices >= 0x100000000ULL) {
+                    Port_PackPaletteEnd(indices, (t[2] << 8) | t[3], (t[4] << 8) | t[5], (s16)((t[6] << 8) | t[7]), t[1],
+                                        palette, n, arg1.raw, Color_AdjustRGBA8Raw);
                 }
             }
-#endif
         }
         return;
     }
@@ -101,37 +92,35 @@ void func_80018C40(unk_D_86002F34* arg0, arg1_func_80010CA8 arg1) {
             if (var_s2->type == unk_D_86002F34_018_GFX_TYPE_2) {
                 u16* var_s1 = (u16*)var_s2->texture;
                 // PORT: texels are in N64 (big-endian) byte order in memory; the adjust functions take numeric values
-                DS_BEFORE(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 2, arg1.raw);
+                const u64 packed = Port_PackTintBegin(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 2); // PORT: texture packs
                 for (j = 0; j < var_s2->num_texels; j++, var_s1++)
                     *var_s1 = Port_Swap16(Color_AdjustRGB5551(Port_Swap16(*var_s1), arg1));
-                DS_AFTER(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 2, arg1.raw);
+                Port_PackTintEnd(packed, var_s2->texture, var_s2->width, var_s2->height, 2, arg1.raw,
+                                 Color_AdjustRGBA8Raw);
             }
             if (var_s2->type == unk_D_86002F34_018_GFX_TYPE_3) {
                 u32* var_s1 = var_s2->texture;
-                DS_BEFORE(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 4, arg1.raw);
+                const u64 packed = Port_PackTintBegin(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 4); // PORT: texture packs
                 for (j = 0; j < var_s2->num_texels; j++, var_s1++)
                     *var_s1 = PORT_BE32(Color_AdjustRGBA8(PORT_BE32(*var_s1), arg1));
-                DS_AFTER(var_s2->texture, var_s2->width, var_s2->height, var_s2->num_texels, 4, arg1.raw);
+                Port_PackTintEnd(packed, var_s2->texture, var_s2->width, var_s2->height, 4, arg1.raw,
+                                 Color_AdjustRGBA8Raw);
             }
         }
     }
     for (i = 0; i < arg0->unk_25; i++, var_s4++) {
         u16* var_s1 = var_s4->unk_04;
-#ifdef __ANDROID__
-        const int track = var_s2 && Port_TrackPalette(var_s1, var_s4->unk_00, arg1.raw);
-#endif
+        const s32 packed = var_s2 && Port_PackPaletteBegin(var_s1, var_s4->unk_00); // PORT: texture packs
         for (j = 0; j < var_s4->unk_00; j++, var_s1++)
             *var_s1 = Port_Swap16(Color_AdjustRGB5551(Port_Swap16(*var_s1), arg1));
-#ifdef __ANDROID__
-        if (track) {
+        if (packed) {
             for (int k = 0; k < arg0->unk_24; ++k) {
                 const unk_D_86002F34_018* rec = &arg0->unk_18[k];
                 if (rec->fmt != G_IM_FMT_CI || rec->type > G_IM_SIZ_8b) continue;
-                Port_IndexPaletteTexture(rec->texture, rec->width, rec->height, rec->num_texels, rec->type,
-                                         var_s4->unk_04, var_s4->unk_00, arg1.raw, DsAdjustColor);
+                Port_PackPaletteEnd(rec->texture, rec->width, rec->height, rec->num_texels, rec->type,
+                                    var_s4->unk_04, var_s4->unk_00, arg1.raw, Color_AdjustRGBA8Raw);
             }
         }
-#endif
     }
 }
 

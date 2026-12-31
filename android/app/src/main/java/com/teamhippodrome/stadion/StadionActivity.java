@@ -1,6 +1,10 @@
 package com.teamhippodrome.stadion;
 
+import android.content.Intent;
 import android.database.Cursor;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.io.IOException;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 
@@ -11,12 +15,28 @@ public class StadionActivity extends SDLActivity {
     private final BattlePanel.Displays displays = new BattlePanel.Displays(this);
     public void checkDsRelease(boolean automatic) { ReleaseCheck.start(getApplicationContext(), automatic); }
 
+    // Queried from the native diagnostics worker only after sustained slowdown.
+    public int dsThermalStatus() {
+        android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+        return power == null ? -1 : power.getCurrentThermalStatus();
+    }
+
+    private static native void dsLifecycle(boolean resumed, float refreshHz);
+
+    private void recordDisplay(boolean resumed) {
+        if (!mBrokenLibraries) {
+            dsLifecycle(resumed, getWindowManager().getDefaultDisplay().getRefreshRate());
+        }
+    }
+
     @Override protected void onResume() {
+        recordDisplay(true);
         super.onResume();
         if (!mBrokenLibraries) displays.start();
     }
 
     @Override protected void onPause() {
+        recordDisplay(false);
         displays.stop();
         super.onPause();
     }
@@ -36,6 +56,58 @@ public class StadionActivity extends SDLActivity {
     @Override
     protected String getMainFunction() {
         return "main";
+    }
+
+    private static final int SAVE_REPORT=0x5D16;
+    private boolean exporting;
+    private byte[] reportBytes;
+    private String savedMessage, failureMessage;
+
+    // The picker pauses the Activity and dismisses its Presentation. Keep the
+    // snapshot on the Activity so the result survives the display reconnect.
+    void exportDiagnostics(String saved,String failed) {
+        if (exporting) return;
+        exporting=true;
+        savedMessage=saved;
+        failureMessage=failed;
+        PanelTools.worker.execute(()->{
+            byte[] data=PanelTools.report();
+            runOnUiThread(()->{
+                if (isFinishing() || isDestroyed()) return;
+                if (data==null || data.length==0) { finishExport(false); return; }
+                reportBytes=data;
+                String stamp=new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",java.util.Locale.US)
+                        .format(new java.util.Date());
+                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"Stadion-DS-Diagnostics_"+stamp+".txt");
+                try { startActivityForResult(save,SAVE_REPORT); }
+                catch (android.content.ActivityNotFoundException | SecurityException e) { finishExport(false); }
+            });
+        });
+    }
+
+    private void finishExport(boolean ok) {
+        reportBytes=null;
+        exporting=false;
+        if (!isDestroyed()) Toast.makeText(this,ok?savedMessage:failureMessage,Toast.LENGTH_SHORT).show();
+    }
+
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        if (request!=SAVE_REPORT) { super.onActivityResult(request,result,data); return; }
+        if (result!=RESULT_OK) { exporting=false; reportBytes=null; return; }
+        Uri uri=data==null?null:data.getData();
+        byte[] report=reportBytes;
+        if (uri==null || report==null) { finishExport(false); return; }
+        PanelTools.worker.execute(()->{
+            try (OutputStream out=getContentResolver().openOutputStream(uri,"wt")) {
+                if (out==null) throw new IOException("No output stream");
+                out.write(report);
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(()->finishExport(false));
+                return;
+            }
+            runOnUiThread(()->finishExport(true));
+        });
     }
 
     // The file name of a content:// link from the file picker, or null. Called from launcher.cpp (ImportPicked): links

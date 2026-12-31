@@ -108,16 +108,27 @@ extern "C" bool Port_DisplayVblank(int64_t* periodNs, int64_t* vblankNs) {
 // PORT_PRESENT_REFRESHES=n sets the refreshes (0: off).
 extern "C" bool Port_LastRetraceVblank(int64_t* vblankNs, int64_t* periodNs);
 
+static int64_t sPresentTime = 0; // window thread
+
+// The Vulkan backend has no EGL surface and attaches the time to its present (ds/vulkan_android.h).
+extern "C" int64_t Port_TakePresentTime(void) {
+    const int64_t at = sPresentTime;
+    sPresentTime = 0;
+    return at;
+}
+
 extern "C" void Port_BeforePresent(void) {
     static const int refreshes = getenv("PORT_PRESENT_REFRESHES") ? atoi(getenv("PORT_PRESENT_REFRESHES")) : 2;
     static auto presentationTime =
         (PFNEGLPRESENTATIONTIMEANDROIDPROC)eglGetProcAddress("eglPresentationTimeANDROID");
     int64_t vblank, period;
-    if (refreshes <= 0 || presentationTime == nullptr || !Port_LastRetraceVblank(&vblank, &period)) {
+    if (refreshes <= 0 || !Port_LastRetraceVblank(&vblank, &period)) {
         return;
     }
     // (a little before that refresh: SurfaceFlinger shows a buffer at the first refresh at or after its time)
     int64_t at = vblank + refreshes * period - period / 4;
+    sPresentTime = at;
+    if (presentationTime == nullptr || eglGetCurrentDisplay() == EGL_NO_DISPLAY) return;
     presentationTime(eglGetCurrentDisplay(), eglGetCurrentSurface(EGL_DRAW), (EGLnsecsANDROID)at);
 }
 

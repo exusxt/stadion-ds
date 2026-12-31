@@ -1,4 +1,8 @@
 #include "launcher_reliability.h"
+#ifdef __ANDROID__
+#include "ds/texture_cache.h"
+#include "ds/textures.h"
+#endif
 #include "launcher_files.h"
 #include "file_io.h"
 #include "gb_jp_save.h"
@@ -287,12 +291,20 @@ std::string RedactDiagnosticLog(const std::string& text) {
     return result;
 }
 
-bool ExportLauncherDiagnostics(const fs::path& directory, const std::string& build,
-                                const std::string& requested, const std::string& active,
-                                std::string& exported, std::string& error) {
+std::string LauncherDiagnosticText(const fs::path& directory, const std::string& build,
+                                const std::string& requested, const std::string& active) {
     std::string report = "stadion launcher diagnostics\nBuild: " + build + "\nRequested renderer: " + requested +
         "\nActive renderer: " + active + "\nNo ROM, save, config contents or environment variables included.\n";
-    for (const auto& relative : {"logs/stadion.log", "saves/last_run.log"}) {
+#ifdef __ANDROID__
+    const auto cache = DsTextures::stats.summary();
+    if (!cache.empty()) report += "\n[ds-hd] current session" + cache + "\n";
+    report += "\n[ds-mem] now" + StadionDsMemory() + "\n";
+#endif
+    for (const auto& relative : {"logs/stadion.log", "saves/last_run.log",
+#ifdef __ANDROID__
+                                 "audio-events.log.1", "audio-events.log",
+#endif
+                                 }) {
         std::ifstream log(directory / relative, std::ios::binary | std::ios::ate);
         if (!log) continue;
         const auto size = log.tellg(); if (size <= 0) continue;
@@ -301,6 +313,13 @@ bool ExportLauncherDiagnostics(const fs::path& directory, const std::string& bui
         if (size > 16384) { const auto newline = tail.find('\n'); tail = newline == std::string::npos ? "" : tail.substr(newline + 1); }
         report += "\nRecent log (paths redacted):\n" + RedactDiagnosticLog(tail) + "\n";
     }
+    return report;
+}
+
+bool ExportLauncherDiagnostics(const fs::path& directory, const std::string& build,
+                                const std::string& requested, const std::string& active,
+                                std::string& exported, std::string& error) {
+    const auto report = LauncherDiagnosticText(directory, build, requested, active);
     const auto folder = directory / "diagnostics";
     std::error_code ec; fs::create_directories(folder, ec);
     if (ec) { error = "Cannot create diagnostics folder: " + ec.message(); return false; }

@@ -74,6 +74,13 @@ if(GIT_FOUND AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
     endif()
   endforeach()
 endif()
+# Unfinished: Android builds stay pure OpenGL ES unless this is switched on.
+option(STADION_DS_VULKAN "Build the optional Vulkan renderer for Android" OFF)
+if(ANDROID AND STADION_DS_VULKAN)
+  include(cmake/StadionDSVulkan.cmake)
+elseif(ANDROID)
+  set(LUS_ENABLE_VULKAN OFF CACHE BOOL "Build the Vulkan rendering backend" FORCE)
+endif()
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 # text_font (translated text's glyphs, src/port/text_lookup.cpp) and the enhancements (src/port/enhancements)
 add_subdirectory(hippodrome-utils ${CMAKE_BINARY_DIR}/hippodrome-utils)
@@ -101,6 +108,7 @@ set(PORT_MAIN_SOURCES
   src/port/nintendo_cup.cpp
   src/port/announcer.cpp
   src/port/shader_warmup.cpp
+  src/port/texture_pack.cpp
   src/port/touch_controls.cpp
   src/port/pad_assign.cpp
   src/port/xcheck.cpp
@@ -503,10 +511,15 @@ file(GLOB_RECURSE PORT_O2R_INPUTS CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png
      ${CMAKE_CURRENT_SOURCE_DIR}/translation/*.csv
      ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/*)
+if(ANDROID)
+  set(DS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/docs/assets/icon.png")
+  list(APPEND PORT_O2R_INPUTS "${DS_ICON}")
+  set(DS_ICON_ARGS --add "textures/launcher/stadion_ds.png=${DS_ICON}")
+endif()
 add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/stadion_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py
-          ${CMAKE_BINARY_DIR}/generated/stadion.o2r --c ${CMAKE_BINARY_DIR}/generated/stadion_o2r.c
+          ${CMAKE_BINARY_DIR}/generated/stadion.o2r --c ${CMAKE_BINARY_DIR}/generated/stadion_o2r.c ${DS_ICON_ARGS}
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
           ${CMAKE_CURRENT_SOURCE_DIR}/src/port/vulkan_pipeline_warmup.txt
           ${PORT_O2R_INPUTS}

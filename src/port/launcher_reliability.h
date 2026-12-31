@@ -23,6 +23,8 @@ std::string RecoverConfigFile(const std::filesystem::path& path);
 void ReportSaveFailure(const std::string& error);
 std::string TakeSaveFailure();
 std::string RedactDiagnosticLog(const std::string& text);
+std::string LauncherDiagnosticText(const std::filesystem::path& directory, const std::string& build,
+                                const std::string& requested, const std::string& active);
 bool ExportLauncherDiagnostics(const std::filesystem::path& directory, const std::string& build,
                                 const std::string& requested, const std::string& active,
                                 std::string& exported, std::string& error);

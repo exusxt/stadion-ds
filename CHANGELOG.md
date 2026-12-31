@@ -1,5 +1,23 @@
 # Stadion DS changelog
 
+## 0.1.6
+
+Android versionCode 6 · Based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa).
+
+- Update the Stadion base to ad7dfaa. It adds the upstream loader for Stadium4x packs, corrections for stale render textures and Portuguese text improvements.
+- Keep one GPU texture for a scrolling texture instead of one per position and tile size. The copies kept adding up while a scene stood still, such as the switch question after a knockout, and each one was uploaded again.
+- Add memory values to the diagnostics export.
+- Move the HD texture switch and pack import from **Tools → Stadion DS** to the upstream setting under **Graphics → HD textures**. Existing packs and settings carry over, with one pack per ROM version. Texture capture stays under **Tools → Stadion DS**.
+- Reuse decoded HD textures, assembled backgrounds and color variants in a shared 128 MiB cache. Diagnostics include cache hits, evictions and decompression times.
+- Add an optional lower-screen Tools tab for live FPS and RAM, diagnostics export, audio controls and the OLED theme. Enable it in Battle Panel Plus. It defaults to off.
+- Use existing HD portraits for pre-battle, results and Gym Leader Castle cards. Render battle thumbnails and team previews at display scale when an HD pack is loaded.
+- Load complete Kids Club pause graphics from existing packs to avoid missing edge tiles. No pack rebuild is required.
+- Show the Stadion DS icon and name in the Android launcher and add a direct settings button beside Enhancements. Files & help still offers the same settings.
+- Record Android pause and resume events with before-and-after frame timing, reported display rate and measured VSync estimates.
+- Include recent audio anomalies and sustained game timing problems in the Android diagnostics export. Sustained slowdowns include session duration, current and peak process memory, Android thermal status and HD texture counters. Logging is automatic, rate-limited and records no audio samples.
+- Split the graphics task time in the diagnostics into rendering, frame limiter and the wait in `SDL_GL_SwapWindow`. Record the update time of the lower display separately.
+- Fix the flickering team selection with the upstream Fast3D fix for skipped frames. Always draw the frames that repaint its panels, even while catching up. This replaces the forced full redraw with HD packs.
+
 ## 0.1.5
 
 Android versionCode 5 · Stadion base unchanged at v0.1.1 + 108 commits (14c3af7).

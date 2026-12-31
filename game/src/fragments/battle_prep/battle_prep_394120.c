@@ -1,4 +1,5 @@
 #include "battle_prep.h"
+#include "card_portrait.h"
 #include "src/geo_render.h"
 #include "src/model_renderer.h"
 #include "src/graphics_textures.h"
@@ -366,8 +367,7 @@ void BattlePrep_RenderTrainerPortrait(DepthBuffer* image, s16 side, u8* portrait
     Gfx_DrawTextureRgba16(0, 0, 0x40, 0x20, frame, 0x40, 0x200000);
     Gfx_DrawTextureRgba16(0, 0x20, 0x40, 0x20, frame + 0x1000, 0x40, 0x200000);
     Gfx_DrawTextureRgba16(0, 0x40, 0x40, 0x20, frame + 0x2000, 0x40, 0x200000);
-    Gfx_DrawTextureRgba16(4, 0x24, 0x38, 0x1C, portrait + 0x208, 0x40, 0x200000);
-    Gfx_DrawTextureRgba16(4, 0x40, 0x38, 0x1C, portrait + 0x1008, 0x40, 0x200000);
+    BattlePrep_DrawCardPortrait(portrait);
 
     if (gSessionContext.mode == 0 || gSessionContext.mode == 9) {
         if (battle_side->tagTeamMember[0]->isHuman & 2) {

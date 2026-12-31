@@ -22,7 +22,8 @@ final class Pokedex {
     private final String[] labels;
     private final String[] stats;
     private int screen, page, selected=1, opponent, type, keyboard;
-    private static final int COMPARE=5;
+    private static final int COMPARE=5, TOOLS=6;
+    private final PanelTools tools;
     private final android.content.SharedPreferences prefs;
     private final boolean[] favorite=new boolean[152];
     private boolean defense, follow, favoritesOnly, autoCry;
@@ -35,6 +36,7 @@ final class Pokedex {
 
     Pokedex(BattlePanel.Board board, JSONArray root, int region) throws JSONException {
         this.board=board;
+        tools=PanelTools.enabled()?new PanelTools(board,region):null;
         prefs=board.getContext().getSharedPreferences("ds-dex",android.content.Context.MODE_PRIVATE);
         for (int i=1;i<=151;i++) favorite[i]=prefs.getBoolean("star"+i,false);
         autoCry=prefs.getBoolean("autoCry",false);
@@ -99,7 +101,7 @@ final class Pokedex {
         board.label(c,s,x,y,w,size,color);
     }
 
-    private void button(Canvas c,float x,float y,float w,float h,String title,boolean active,Runnable action) {
+    void button(Canvas c,float x,float y,float w,float h,String title,boolean active,Runnable action) {
         int n=buttons.size();
         buttons.add(new RectF(x,y,x+w,y+h));
         actions.add(action);
@@ -133,20 +135,31 @@ final class Pokedex {
     void draw(Canvas c,boolean battle) {
         buttons.clear();
         actions.clear();
-        button(c,14,542,248,52,labels[battle?1:0],screen==HOME,()->{if(comparing!=0){comparing=0;search("");} screen=HOME;});
-        button(c,276,542,248,52,"Pokédex",screen!=HOME && screen!=TYPES,()->{
-            if (comparing!=0) { comparing=0; search(""); }
+        int step=tools==null?262:196, width=tools==null?248:184;
+        button(c,14,542,width,52,labels[battle?1:0],screen==HOME,()->tab(HOME));
+        button(c,14+step,542,width,52,"Pokédex",screen!=HOME && screen!=TYPES && screen!=TOOLS,()->{
+            tab(LIST);
             if (follow && opponent>0) { selected=opponent; screen=ENTRY; }
-            else screen=LIST;
         });
-        button(c,538,542,248,52,labels[2],screen==TYPES,()->{if(comparing!=0){comparing=0;search("");} screen=TYPES;});
+        button(c,14+2*step,542,width,52,labels[2],screen==TYPES,()->tab(TYPES));
+        if (tools!=null) button(c,14+3*step,542,width,52,tools.title(),screen==TOOLS,()->tab(TOOLS));
         switch (screen) {
             case LIST: list(c); break;
             case SEARCH: keyboard(c); break;
             case ENTRY: entry(c); break;
             case TYPES: chart(c); break;
             case COMPARE: comparison(c); break;
+            case TOOLS: tools.draw(this,c); break;
         }
+    }
+
+    private void tab(int next) {
+        if (comparing!=0) { comparing=0; search(""); }
+        screen=next;
+    }
+
+    void updateTools(long now) {
+        if (screen==TOOLS) tools.update(now);
     }
 
     private void search(String s) {

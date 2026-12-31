@@ -13,23 +13,34 @@ Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/st
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.1.5
+## Download v0.1.6
 
-You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.5, use the signed APK below.
+You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.6, use the signed APK below.
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-v0.1.5_Stadion-v0.1.1-14c3af7.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-v0.1.6_Stadion-v0.1.1-ad7dfaa.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.5) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.6) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
 **Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
 
-## What’s new in v0.1.5
+## What’s new in v0.1.6
+
+- **Stable memory during long battles.** A scrolling battle texture was stored again and again, for example while the switch question waited after a knockout. It now stays in memory once.
+- **HD textures moved to Graphics.** Add, switch and enable packs under **Graphics → HD textures**, with one pack per ROM version. Existing packs and settings carry over.
+- **Smoother HD packs.** Decoded textures, backgrounds and color variants share a 128 MiB cache. HD portraits now also appear on pre-battle, results and Gym Leader Castle cards.
+- **Optional Tools tab.** Turn it on in **Battle Panel Plus** to see live FPS and RAM, export diagnostics and adjust sound on the lower screen.
+- **No more flickering team selection**, with or without an HD pack.
+- **Newer Stadion base** (ad7dfaa), 6 commits after the one in v0.1.5.
+
+See the [Android guide](docs/STADION_DS.md) for the Tools tab and diagnostics.
+
+## Added in v0.1.5
 
 The screenshots below show v0.1.5 on an AYN Thor with German selected.
 
@@ -89,10 +100,10 @@ All five options were tested on the AYN Thor. [Explore Battle Panel Plus on the 
 
 - **HD mode selection.** All four island backgrounds support HD replacements, including the night transition and GB Tower upgrades. The renderer can load a complete image or assemble it from 300 HD tiles.
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
-- **Texture caching.** The renderer keeps two backgrounds and up to 8 MiB of recolored images in memory. Exact pack entries take priority over generated variants.
+- **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese Pokémon Stadium 2 ROM.
-- **Independent versioning.** Stadion DS v0.1.5 (Android versionCode 5) is based on [Stadion v0.1.1 plus 108 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.5/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.1.6 (Android versionCode 6) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
@@ -100,14 +111,14 @@ All five options were tested on the AYN Thor. [Explore Battle Panel Plus on the 
 - **Android Enhancements menu.** Open all seven upstream desktop categories from the Android launcher. Swipe to scroll, drag the scrollbar or use the D-pad.
 - **Switch after KO.** In single-player trainer battles, when only the CPU needs a replacement and you have a healthy reserve, the game pauses the timers and waits for both choices. Press B to stay or A to open the party menu for a free switch. In that menu B resumes its usual role and L returns to the question.
 - **Mew & Mewtwo rentals.** Add both to rental lists at the cup’s rental level. Duplicate, level and total-level rules still apply. Both battle options are independent and off by default under **Enhancements → Quality of Life**.
-- **ROM-specific HD textures.** The Fast3D loader supports Stadium4x `.sds4` packs, including boot and title graphics, fonts, menu strips, portraits and JPEG backgrounds. **Tools → Stadion DS** controls the panel (on by default), HD textures and optional capture (both off by default). Changes apply when you start the game.
+- **ROM-specific HD textures.** The Fast3D loader supports Stadium4x `.sds4` packs, including boot and title graphics, fonts, menu strips, portraits and JPEG backgrounds. **Graphics → HD textures** adds and switches packs. **Tools → Stadion DS** controls the panel (on by default) and optional capture (off by default). Changes apply when you start the game.
 - **Local Android builds.** The incremental `./build.sh` helper logs to `build.log`, signs the APK with a locally configured key and checks alignment, certificate and application ID. See the [build guide](docs/STADION_DS.md#build-and-test) for development builds without a release key.
 
 ## Make and install an HD texture pack
 
 1. Extract the builder on your computer. Install [chaiNNer 0.26.1](https://github.com/chaiNNer-org/chaiNNer/releases/tag/v0.26.1) and its PyTorch dependency. Run `Stadium4x.cmd` on Windows or `bash Stadium4x.sh` on Linux.
 2. Choose **1** and select the exact ROM you play on Android. Open the generated project in `C:\Stadium4x` or `~/Stadium4x`. Run each non-empty workflow **01–04** in chaiNNer. Keep the output names, transparency and 4× scale.
-3. Choose **3** in the builder and copy the resulting `.sds4` to your device. In the launcher, select the matching ROM first. Open **Tools → Stadion DS → Import .sds4 pack**, select the file, enable HD textures and start the game.
+3. Choose **3** in the builder and copy the resulting `.sds4` to your device. In the launcher, select the matching ROM first. Open **Graphics → HD textures → Add**, select the file and start the game.
 
 **Updating an existing project to V4?** Choose **4** with the original ROM, run only the listed update workflows and rebuild with **3**. This adds the new artwork to existing Japanese projects.
 
@@ -147,6 +158,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Widescreen support.
 - High internal resolutions, up to 2160p or your window's full size.
 - Anti-aliasing.
+- HD texture packs built from your own ROM with [Stadium4x](docs/USAGE.md#hd-texture-packs).
 - Frame interpolation for smooth motion.
 - DirectX 11, OpenGL, Metal and Vulkan renderers.
 - A launcher that checks your ROM and save files, imports existing N64 saves and backs them up automatically.

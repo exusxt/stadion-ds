@@ -949,6 +949,11 @@ void BattleMenu_DrawTrainerLabel(BattleOrderInputState* input_state) {
 /* Draws the current panel mode when needed and updates its redraw countdown. */
 void BattleMenu_DrawOrderSelectPanel(BattleOrderInputState* input_state) {
     if ((sFullRedrawFrames != 0) || (input_state->redrawFrames != 0)) {
+#ifdef __ANDROID__
+        // PORT: one draw for each of the two frame buffers. A cursor that moves again before a buffer's next turn
+        // paints as much as the last time, so skipping it as steady animation left the buffers showing different grids.
+        gDPPortMustDraw(gDisplayListHead++);
+#endif
         if ((sFullRedrawFrames != 0) && (input_state->partnerPanelIndex == -1)) {
             BattleMenu_DrawTrainerLabel(input_state);
         }
@@ -1399,13 +1404,6 @@ s32 BattleMenu_UpdateOrderSelect(s32 fade_mode) {
     GeoRender_AdvanceFrameCounter();
     BgStage_DrawFrame();
 
-#ifdef __ANDROID__
-    // PORT: With an HD pack, refresh the static UI instead of relying on both
-    // framebuffers retaining the same party grid after the initial two draws.
-    if (Port_OrderSelectNeedsRedraw() && sFullRedrawFrames == 0) {
-        sFullRedrawFrames = 1;
-    }
-#endif
     if (sFullRedrawFrames != 0) {
         BattleMenu_DrawBottomActionButtons();
     }

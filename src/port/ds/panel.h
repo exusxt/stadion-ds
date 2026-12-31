@@ -18,6 +18,7 @@ void StadionDsLoadCatalog(void);
 int StadionDsOptions(void);
 void StadionDsInitPanel(void);
 void StadionDsSetOled(int on);
+int StadionDsOled(void);
 int StadionDsDecodeCry(const unsigned char* data, int length, short* samples, int capacity);
 const void* StadionDsMixCry(const void* data, unsigned bytes, int frequency, int gain);
 int StadionDsPanelEnabled(void);

@@ -51,6 +51,9 @@ uint64_t gVirtTick = 0;
 double gVirtFrac = 0;
 // output stream pacing (as audio_out.cpp)
 double gQueueTarget = kDefaultQueueTarget;
+#ifdef __ANDROID__
+double gSelectedTarget = kDefaultQueueTarget;
+#endif
 double gRatio = 1.0;
 double gRateIntegral = 0.0;
 double gQueueAvg = 0.0;  // smoothed fill level (s)
@@ -125,6 +128,9 @@ void OpenStream(int freq) {
     }
 #endif
     gQueueTarget = Port::SoundQueueTarget(gQueueTarget); // launcher > Sound > Sound delay
+#ifdef __ANDROID__
+    gSelectedTarget = gQueueTarget;
+#endif
     if (Trace()) fprintf(stderr, "[gb-audio] %d Hz, queue target %.1f ms\n", freq, gQueueTarget * 1000);
     gGain = -1.0f;
     gRatio = 1.0;
@@ -140,6 +146,11 @@ void Output(const void* samples, uint32_t bytes) {
             return;
         }
     }
+#ifdef __ANDROID__
+    // Keep adaptive buffering until the user actually changes the delay.
+    const double selected = Port::SoundQueueTarget(kDefaultQueueTarget);
+    if (selected != gSelectedTarget) gQueueTarget = gSelectedTarget = selected;
+#endif
     constexpr double kMaxQueue = 0.280, kKp = 0.16, kKi = 0.01, kSmoothing = 0.5; // (audio_out.cpp Output)
     const double bytesPerSecond = gStreamFreq * 4.0;
     int queued = SDL_GetAudioStreamQueued(gStream);

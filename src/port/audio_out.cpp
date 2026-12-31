@@ -20,6 +20,7 @@
 #include "sound_settings.h"
 #ifdef __ANDROID__
 #include "ds/panel.h"
+#include "ds/audio_diagnostics.h"
 #endif
 
 #include <algorithm>
@@ -57,6 +58,9 @@ constexpr double kDefaultQueueTarget = 0.045;
 constexpr double kDefaultQueueTarget = 0.070;
 #endif
 double gQueueTarget = kDefaultQueueTarget;
+#ifdef __ANDROID__
+double gSelectedTarget = kDefaultQueueTarget;
+#endif
 constexpr double kMaxQueueTarget = 0.120; // the most the target grows to after underruns (s)
 double gRatio = 1.0;
 double gRateIntegral = 0.0;
@@ -104,6 +108,20 @@ void Advance() {
     }
 }
 
+#ifdef __ANDROID__
+// No file access or SDL error strings on the audio path. Counts include suppressed events.
+enum class Fault { Init, Open, Empty, Backlog, Gap, Queue, Submit, Resume, Fifo, Count };
+void AudioFault(Fault fault, int queued = -1, double gap = 0) {
+    static DsAudio::Limit limits[static_cast<int>(Fault::Count)];
+    static const char* const names[] = {"init", "open", "empty", "backlog", "gap", "queue", "submit", "resume", "fifo"};
+    const int i = static_cast<int>(fault);
+    if (!limits[i].allow(SDL_GetTicksNS())) return;
+    const double fill = queued < 0 || !gFreq ? -1.0 : queued * 250.0 / gFreq;
+    fprintf(stderr, "[ds-audio] %s count %u VI %llu Hz %d gap_ms %.1f queued_ms %.1f target_ms %.1f ratio %.5f\n",
+            names[i], limits[i].count, (unsigned long long)gTick, gFreq, gap*1000, fill, gQueueTarget*1000, gRatio);
+}
+#endif
+
 void OpenStream() {
     if (gStream != nullptr && gStreamFreq == gFreq) {
         return;
@@ -113,6 +131,9 @@ void OpenStream() {
         gStream = nullptr;
     }
     if (!SDL_WasInit(SDL_INIT_AUDIO) && !SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+#ifdef __ANDROID__
+        AudioFault(Fault::Init);
+#endif
         fprintf(stderr, "[audio] SDL audio init failed: %s\n", SDL_GetError());
         gEnabled = 0;
         return;
@@ -131,6 +152,9 @@ void OpenStream() {
     }
 #endif
     if (gStream == nullptr) {
+#ifdef __ANDROID__
+        AudioFault(Fault::Open);
+#endif
         fprintf(stderr, "[audio] no audio device: %s\n", SDL_GetError());
         gEnabled = 0;
         return;
@@ -171,6 +195,9 @@ void OpenStream() {
     }
 #endif
     gQueueTarget = Port::SoundQueueTarget(gQueueTarget); // launcher > Sound > Sound delay
+#ifdef __ANDROID__
+    gSelectedTarget = gQueueTarget;
+#endif
     if (getenv("PORT_TRACE_AUDIO_OUT")) fprintf(stderr, "[audio-out] queue target %.1f ms\n", gQueueTarget * 1000);
     gGain = -1.0f;
     gRatio = 1.0;
@@ -193,6 +220,11 @@ void Output(const void* data, uint32_t bytes) {
     // second of fill error: the loop settles in ~30 s, critically damped (ω ≈ 0.1/s, ζ ≈ 0.8), so the ratio moves by
     // hundredths of a percent, never audibly. (It used to step per buffer with a strong integral: an underdamped
     // ~10 s oscillation of up to ±1.5 %, a wobbling pitch.)
+#ifdef __ANDROID__
+    // Keep adaptive buffering until the user actually changes the delay.
+    const double selected = Port::SoundQueueTarget(kDefaultQueueTarget);
+    if (selected != gSelectedTarget) gQueueTarget = gSelectedTarget = selected;
+#endif
     constexpr double kMaxQueue = 0.280, kKp = 0.16, kKi = 0.01, kSmoothing = 0.5;
     const double bytesPerSecond = gFreq * 4.0;
     static const bool trace = getenv("PORT_TRACE_AUDIO_OUT") != nullptr;
@@ -204,6 +236,12 @@ void Output(const void* data, uint32_t bytes) {
                          SDL_GetAudioStreamAvailable(gStream) == 0;
     const uint64_t now = SDL_GetTicksNS();
     const double sinceLast = gLastOutNs != 0 ? (now - gLastOutNs) / 1e9 : 0.0;
+#ifdef __ANDROID__
+    if (queued < 0) AudioFault(Fault::Queue, queued, sinceLast);
+    else if (drained) AudioFault(Fault::Empty, queued, sinceLast);
+    else if (queued > kMaxQueue * bytesPerSecond) AudioFault(Fault::Backlog, queued, sinceLast);
+    else if (gPlaying && sinceLast >= 0.060) AudioFault(Fault::Gap, queued, sinceLast);
+#endif
     if (drained || queued > kMaxQueue * bytesPerSecond) {
         if (trace) {
             fprintf(stderr, "[audio-out] frame %llu rebuffering (%s)\n", (unsigned long long)gTick,
@@ -239,12 +277,20 @@ void Output(const void* data, uint32_t bytes) {
     }
 #ifdef __ANDROID__
     data = StadionDsMixCry(data, bytes, gFreq, Port_SoundPartGainQ15(PORT_SOUND_VOICES));
-#endif
+    if (!SDL_PutAudioStreamData(gStream, data, (int)bytes)) AudioFault(Fault::Submit, queued, sinceLast);
+#else
     SDL_PutAudioStreamData(gStream, data, (int)bytes);
+#endif
     if (!gPlaying && SDL_GetAudioStreamQueued(gStream) >= gQueueTarget * bytesPerSecond) {
         gPlaying = true;
         gQueueAvg = gQueueTarget;
+#ifdef __ANDROID__
+        if (!SDL_ResumeAudioStreamDevice(gStream)) {
+            AudioFault(Fault::Resume, queued, sinceLast);
+        }
+#else
         SDL_ResumeAudioStreamDevice(gStream);
+#endif
     }
     static uint64_t lastTrace = 0, put = 0, lastPut = 0;
     static double lastT = 0;
@@ -308,6 +354,9 @@ int32_t port_osAiSetNextBuffer(void* buf, uint32_t size) {
     std::lock_guard<std::mutex> g(gLock);
     Advance();
     if (gNext != 0) {
+#ifdef __ANDROID__
+        if (gPlaying) AudioFault(Fault::Fifo);
+#endif
         return -1; // FIFO full: the hardware ignores the buffer
     }
     size &= ~7u;

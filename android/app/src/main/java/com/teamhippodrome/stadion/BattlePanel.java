@@ -20,6 +20,7 @@ final class BattlePanel extends Presentation {
     private static native void visible(boolean on);
     private static native void press(int code);
     private static native int[] icon(int key);
+    private static native void timing(long ns, boolean frame);
 
     static final class Displays implements DisplayManager.DisplayListener {
         private final StadionActivity activity;
@@ -76,10 +77,15 @@ final class BattlePanel extends Presentation {
         public void onDisplayRemoved(int id) { update(); }
     }
 
-    private BattlePanel(Context ctx, Display display) {
+    private BattlePanel(StadionActivity ctx, Display display) {
         super(ctx, display);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-        setContentView(new Board(getContext()));
+        setContentView(new Board(getContext(),ctx));
+        // The work for one lower-screen picture: laying out and recording it, then the render thread's part.
+        getWindow().addOnFrameMetricsAvailableListener((window, m, dropped) -> timing(
+            m.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION) + m.getMetric(FrameMetrics.DRAW_DURATION) +
+            m.getMetric(FrameMetrics.SYNC_DURATION) + m.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION) +
+            m.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION), true), new Handler(Looper.getMainLooper()));
     }
 
     static final class Board extends View implements Runnable {
@@ -125,8 +131,10 @@ final class BattlePanel extends Presentation {
         }
         private int[] info = {-1,0,0,0,0};
 
-        Board(Context ctx) {
+        final StadionActivity activity;
+        Board(Context ctx, StadionActivity activity) {
             super(ctx);
+            this.activity=activity;
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
         @Override protected void onAttachedToWindow() {
@@ -143,6 +151,11 @@ final class BattlePanel extends Presentation {
             super.onDetachedFromWindow();
         }
         @Override public void run() {
+            long start = System.nanoTime();
+            poll();
+            timing(System.nanoTime() - start, false);
+        }
+        private void poll() {
             byte[] next = snapshot();
             if (!Arrays.equals(next, last)) {
                 // Never confirm against another roster or a changed battle state.
@@ -177,7 +190,10 @@ final class BattlePanel extends Presentation {
                     }
                 }
             }
-            if (dex!=null) dex.opponent(data==null?0:data.optInt(7));
+            if (dex!=null) {
+                dex.opponent(data==null?0:data.optInt(7));
+                dex.updateTools(now);
+            }
             if (confirmation.expire(now)) invalidate();
             if (data == null && now >= nextTick) {
                 info = stats();

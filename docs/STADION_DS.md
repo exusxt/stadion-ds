@@ -2,6 +2,67 @@
 
 Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, settings and saves are separate. The Java namespace remains unchanged for SDL and JNI. Use the launcher to import copies of your own files.
 
+From v0.1.6, tap **Stadion DS** with the green logo beside **Enhancements** on the launcher home screen. **Files & help → Stadion DS** opens the same settings. Back returns to the screen you came from.
+
+## Optional lower-screen Tools tab (v0.1.6)
+
+In the launcher, open **Stadion DS → Battle Panel Plus** and turn on **Tools tab on lower screen**. The second display must also be enabled. The switch is off by default, keeping the original three tabs at their full width.
+
+After the ROM loads, tap **Tools** beside **Type chart**. The game and battle timers keep running while you use the tab.
+
+- **FPS and RAM** refresh once per second while Tools is open. FPS counts original game frames drawn, excluding interpolation. RAM shows resident app memory in MiB. A dash means no recent sample is available.
+- **Export diagnostics** takes a snapshot before opening Android’s file picker. Choose where to save the timestamped text report. The picker may temporarily pause the app and reconnect the lower screen. You can continue the same session.
+- **Sound** lets you adjust master, music, effects, voices and Game Boy volume in five-point steps. Toggle sound or background mute and choose Short, Normal or Long delay. The buffer adapts to a new target during playback.
+- **OLED** toggles the true-black theme. The launcher and panel share the same saved audio and theme settings.
+
+To hide the tab again, switch it off under **Battle Panel Plus** before the next game.
+
+## Tracking intermittent audio stutter (v0.1.6)
+
+If the sound breaks up, note the local time, scene and **Sound delay** setting. Choose **Tools → Export diagnostics** on the lower display or use **Files & help → Export diagnostics** in the launcher. Save the text file and look for `[ds-audio]` near that time. The report stays local until you share it.
+
+Android logs events only for Stadium playback, excluding GB Tower. An empty stream, excess backlog, a gap of at least 60 ms while playing, a rejected N64 audio buffer or an SDL initialization, device, queue, submission or resume failure can trigger an entry. Loading and app suspension can also cause gaps. No entry does not rule out a device-side glitch.
+
+A `pacing` event means two consecutive one-second windows had fewer than 55 VI ticks per second or at least 10% skipped game frames (minimum two skips). Compare `vi_hz` with `game_fps`, which excludes interpolation. Graphics task times include waiting for presentation. They are not direct GPU timings. A static image alone does not trigger a report.
+
+To compare performance across a lid close, leave the affected scene running for a few seconds, close and reopen the device, then keep playing for at least three seconds before exporting. Look for these events in order.
+
+- `pause` records Android activity suspension and the last complete game timing window, if available.
+- `resume` records the return to the foreground. Switching apps or opening a file picker can also produce these events.
+- `after_resume` records the first full second of gameplay at normal speed after resuming, even if timing has recovered. Paused time is excluded.
+
+`display_hz` is the Android display rate at the most recent activity transition. `vsync_hz` is the game's smoothed Choreographer estimate (0 if unavailable or stale). The estimate can take time to settle after a mode change. `gap_avg_ms` and `gap_max_ms` describe intervals between completed original game frames. `jitter_ms` is the mean absolute change between consecutive intervals. These are renderer timings, not measurements of physical panel scanout.
+
+`pacing`, `pause` and `after_resume` also split the time for the same one-second window. Values marked `avg` are per presented picture (`pictures`, including interpolated ones).
+
+- `render_avg_ms` and `render_max_ms` measure the CPU time for drawing a picture, from the game's display list to the finished interface. The GPU works in parallel, so its load appears here only when the driver makes the game wait.
+- `limiter_avg_ms` is the deliberate sleep of the renderer's frame limiter before presentation.
+- `swap_avg_ms` and `swap_max_ms` measure only the call to `SDL_GL_SwapWindow`. It can include waiting for the GPU, the display or a free picture buffer.
+- `panel_frames`, `panel_total_ms` and `panel_max_ms` cover the lower display: pictures drawn, total update time in the window and the longest single step. This work runs on other threads, so it is not part of `gfx_avg_ms`. All three are 0 while the lower display is off.
+
+Only slowdown events (`pacing`) include session context. Compare successive entries from the same run to see whether memory usage grows during long sessions.
+
+- `session_s` counts seconds since native startup, including idle time and device sleep.
+- `rss_kib` and `peak_rss_kib` are current and peak resident process memory in KiB. They include shared pages and do not measure total GPU memory. A rising peak alone does not establish a leak.
+- `thermal` is Android’s thermal status, not a temperature reading. Unavailable data appears as `unknown` or -1.
+- `hd_entries` counts textures in the loaded pack (0 disabled, -1 unavailable). `hd_uploads` counts successful replacements, including repeats. Neither measures cache size.
+
+When using HD textures, export from the lower screen during play for a current `[ds-hd]` snapshot. Slowdown events also preserve the counters in the log for later export. Totals reset on pack load. No log line is written per texture.
+
+- `hd_hits`, `hd_misses` and `hit_pct` describe lookups for known replacement candidates, including base textures and component tiles. Reusing an image skips reading and decompressing it. GPU uploads can still occur.
+- `cache_kib`, `cache_items` and `hd_evict` show resident decoded pixels, current entry count and cumulative evictions.
+- `zlib_calls`, `zlib_total_ms`, `zlib_avg_ms`, `zlib_max_ms` and `zlib_errors` measure decompression only. To compare scenes, subtract totals from two snapshots in the same session.
+
+The report also has a `[ds-mem]` line with the values at export time. Slowdown events include the same fields.
+
+- `mem_rss_kib` is the resident memory. `mem_anon_kib`, `mem_file_kib` and `mem_shared_kib` split it into the app's own data, mapped files and shared pages, which can include graphics memory.
+- `gpu_items` and `gpu_kib` cover the textures the renderer keeps for reuse (at most 1,024). The size is calculated from their dimensions.
+- `lists_kib` is the converted model data. It grows to about 32 MiB, is released and starts over.
+
+To check for a leak, export twice in the same scene a few minutes apart and compare the lines.
+
+Repeated faults and slowdowns log at most once per type every five seconds. Lifecycle transitions and their comparison samples are exempt. Fault counts include suppressed occurrences within the process. The log shows local time, VI frame, sample rate, submission gap, queued and target milliseconds and playback ratio. A queue value of -1 means unavailable. No audio samples are recorded. The app keeps two files of up to 32 KiB each in its files directory (`audio-events.log` and `audio-events.log.1`). The export includes up to 16 KiB from each.
+
 ## Comfort and Pokédex additions (v0.1.5)
 
 Open **Tools → Stadion DS → Comfort** in the Android launcher.
@@ -16,7 +77,7 @@ Tap the music note for the selected Pokémon's cry from your ROM. **Auto** plays
 
 ## Second-screen Pokédex (v0.1.4)
 
-Enable the second display under **Tools → Stadion DS** and launch a supported ROM. Once the game has loaded its names, the lower display has three tabs. **Home** becomes **Battle** during team selection and battles. Tap it to return to the original controls. Opening a reference tab does not pause the game or its timers.
+Enable the second display under **Tools → Stadion DS** and launch a supported ROM. Once the game has loaded its names, the lower display has three tabs by default. **Home** becomes **Battle** during team selection and battles. Tap it to return to the original controls. Opening a reference tab does not pause the game or its timers.
 
 - **Pokédex** lists all 151 species with their game icons. Tap the search field, enter part of a name or number on the lower display, then tap **Results**. Use **×** to clear the filter. Try 025, 25 or a localized name. The keyboard includes additional pages for Japanese characters.
 - Tap an entry to see its types, base HP, Attack, Defense, Speed and Special, plus incoming damage multipliers for all 15 types. Arrows browse in Pokédex order.
@@ -58,7 +119,7 @@ During battle, tap a reserve Pokémon twice within three seconds to switch. A di
 
 **Next opponent** is optional and requires **Switch after KO**. Once the CPU commits to a replacement, both screens show its species before you choose. If a custom AI rule makes the CPU wait for your decision, the prompt appears without a preview. Turning off Switch after KO also clears Next opponent.
 
-Open **Tools → Stadion DS**. The second display is on by default. HD textures and recording are off. Settings apply at game start.
+Open **Tools → Stadion DS**. The second display is on by default and texture recording is off. HD textures are under **Graphics → HD textures**, off until you add a pack. Settings apply at game start.
 
 - Test a single player battle against the CPU with summary bars both on and off. Check the six picks, L undo, four moves, PP, switches, status and HP timing against the top HUD. Try closing and reopening the lid. The first available Android presentation display shows the panel for player one. Outside supported battle screens the panel shows a clock, elapsed session time and ROM, HD and capture status. The pack size counts indexed keys. Replacements count successful GPU upload substitutions, including repeats. New files counts successful capture writes in this run.
 - Follow the [Stadium4x guide](../tools/stadium4x/README.md) to build a pack for the exact ROM. Test with and without a pack, including a different region. Import copies the file into private app storage. Old HTC packs are incompatible.
@@ -78,7 +139,9 @@ Android shows `<DS version>+stadion.<base version>.g<commit>`. The local signing
 
 ## Integration and upstream updates
 
-The Android-only CMake adapter generates a build-tree copy of Fast3D's interpreter at configure time. Review UploadTimed and TextureUploadScope after a libultraship change. DS hashes width and height in little endian and decoded RGBA8 with transparent RGB zeroed. The high word is CRC32 of dimensions followed by pixels, the low word Adler32 of pixels. SDS4 v1 stores a magic, version, ROM enum and count followed by 24-byte entries (64-bit key and 32-bit original width, height, absolute offset and length) and independent zlib-compressed 4× RGBA8 images. The updated builder also indexes JPEG tiles by compressed stream and row-major MCU number. The Android decoder associates each decoded 16×16 tile with this alternate key. Direct RGBA matches take priority, including user captures. A failed lookup falls back to original pixels. To update an international project run builder option 4 and the listed update workflows (06–09) before rebuilding with option 3. Preserve enum ordering or bump the format version.
+The Android-only CMake adapter generates a build-tree copy of Fast3D's interpreter at configure time. Review its patches after a libultraship change. HD packs use the upstream loader (`src/port/texture_pack.cpp`) through `gfx_set_texture_replacer`. Stadion DS adds the shared cache, a pack for each ROM version, texture capture and counters. The settings keep their earlier names on Android (`gDS.HD`, `gDS.Pack<version>`). The loader hashes width and height in little endian and decoded RGBA8 with transparent RGB zeroed. The high word is CRC32 of dimensions followed by pixels, the low word Adler32 of pixels. SDS4 v1 stores a magic, version, ROM enum and count followed by 24-byte entries (64-bit key and 32-bit original width, height, absolute offset and length) and independent zlib-compressed 4× RGBA8 images. The updated builder also indexes JPEG tiles by compressed stream and row-major MCU number. The Android decoder associates each decoded 16×16 tile with this alternate key. Direct RGBA matches take priority, including user captures. A failed lookup falls back to original pixels. To update an international project run builder option 4 and the listed update workflows (06–09) before rebuilding with option 3. Preserve enum ordering or bump the format version.
+
+Android adds the existing website icon (`docs/assets/icon.png`) to the resource archive as `stadion_ds.png` using the packer’s `--add` option. Keep this entry and the `LauncherBrand` calls when merging launcher changes. The upstream icon stays in place for other platforms.
 
 Keep origin pointing at exusxt/stadion-ds and upstream at team-hippodrome/stadion. Start from a clean, committed fork branch. Review changes in a temporary branch before merging back.
 
@@ -118,4 +181,4 @@ updates, also attach the root file alongside the APK in the release command or r
 
 Use a pack built from the same ROM, with recording off. Check the mode selection background with normal, Doduo and Dodrio Tower progress and during the night transition. The renderer matches the linear 320×240 upload against decoded JPEG tiles. It reuses the full 4× image or assembles all 300 HD tiles. Incomplete sets fall back to the original.
 
-Compare two differently colored Pokémon of the same species in team selection and battle. The game reports keys before and after modifying model textures, palettes and icons. The renderer applies the game's RGBA8 adjustment to the HD base and retains alpha. Exact replacements have priority. The cache holds two backgrounds and up to 8 MiB of tinted images and resets when a pack starts. Check again with HD disabled and after switching ROMs.
+Compare two differently colored Pokémon of the same species in team selection and battle. The game reports keys before and after modifying model textures, palettes and icons. The renderer applies the game's RGBA8 adjustment to the HD base and retains alpha. Exact replacements have priority. Regular textures, assembled backgrounds and tinted images share a 128 MiB least-recently-used cache of decoded RGBA pixels. It fills on demand, holds at most 32,768 entries and resets when a pack starts. The index, temporary buffers and GPU allocations are separate. Existing packs work unchanged. Check again with HD disabled and after switching ROMs.

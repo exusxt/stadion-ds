@@ -14,6 +14,11 @@ namespace Port {
 bool Init();
 // Reports a Vulkan swapchain failure, saves a usable renderer for the next start, and exits without driver teardown.
 [[noreturn]] void ExitAfterVulkanFailure(const char* reason);
+#ifdef __ANDROID__
+// The interrupted-launch marker (main.cpp) moves past "graphics": the next start keeps this renderer. Until then a
+// start that crashed or was closed on a black picture comes back with OpenGL ES.
+void NoteRendererWorks();
+#endif
 // Runs one frame: pumps window events, submits a display list, presents.
 // Returns false once the window has been closed.
 bool RunFrame(void* gfxCommands);
