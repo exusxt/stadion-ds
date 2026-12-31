@@ -703,6 +703,9 @@ void TeamSelection_RunInputLoop(s16 arg0, s16 arg1, s16 arg2) {
         // PORT: C-Left opens trainer memory while the list (3: the rentals or a box; 2: the registered teams) takes buttons
         PortEnh_RentalNavFrame((arg0 == 4) ? (D_84229EB0.unk_00001 == 2) : (D_842168A0.state == RENTAL_CAROUSEL_INPUT));
         TeamSelection_Update(arg0, Input_GetRepeatedDPad() & 0xFFFF);
+        if (arg0 != 4) {
+            PortEnh_LevelAdjustFrame(&D_842168A0); // PORT: level adjustment: the note for the highlighted Pokémon
+        }
         TeamSelection_RenderFrame(arg0, arg1, arg2);
 
         if (arg0 == 4) {

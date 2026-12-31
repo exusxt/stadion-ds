@@ -428,4 +428,5 @@ void Port_Enh_InstallOverlay(void* gui) {
     static_cast<Ship::Gui*>(gui)->AddGuiWindow(w);
     w->Show();
     PortOverlay::InstallMemoryScreen(gui); // memory_screen.cpp
+    PortOverlay::InstallLevelNotes(gui); // level_adjustment.cpp
 }
