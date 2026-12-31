@@ -86,7 +86,7 @@ set(ds_copy "${CMAKE_CURRENT_BINARY_DIR}/generated/ds_interpreter.cpp")
 file(GENERATE OUTPUT "${ds_copy}" CONTENT "#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/port/ds/textures.h\"\n${ds_timing}${ds_fast}")
 set_source_files_properties("${ds_original}" TARGET_DIRECTORY libultraship PROPERTIES HEADER_FILE_ONLY TRUE)
 target_sources(libultraship PRIVATE "${ds_copy}")
-target_sources(stadion PRIVATE src/port/ds/panel.cpp src/port/ds/tools.cpp src/port/ds/textures.cpp)
+target_sources(stadion PRIVATE src/port/ds/panel.cpp src/port/ds/pick.cpp src/port/ds/tools.cpp src/port/ds/textures.cpp)
 target_link_libraries(stadion PRIVATE z)
 
 # The Vulkan backend, adapted the same way: a new window surface after every

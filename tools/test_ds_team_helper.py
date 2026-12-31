@@ -80,14 +80,19 @@ final class TeamHelperTest {
 """
 
 
+def chart_rows():
+    """The game's type chart as Java rows of attacker, defender and tenths."""
+    source = CHART.read_text(encoding="utf-8")
+    body = re.search(r"u8 sTypeEffects\[\] = \{(.*?)\};", source, re.S).group(1)
+    data = [int(n, 0) for n in body.replace("\n", " ").split(",") if n.strip()]
+    data = data[:data.index(0xFF)]
+    return ",".join("{%d,%d,%d}" % (IDS.index(data[i]), IDS.index(data[i + 1]), data[i + 2])
+                    for i in range(0, len(data), 3))
+
+
 class TeamHelper(unittest.TestCase):
     def test_ratings(self):
-        source = CHART.read_text(encoding="utf-8")
-        body = re.search(r"u8 sTypeEffects\[\] = \{(.*?)\};", source, re.S).group(1)
-        data = [int(n, 0) for n in body.replace("\n", " ").split(",") if n.strip()]
-        data = data[:data.index(0xFF)]
-        rows = ",".join("{%d,%d,%d}" % (IDS.index(data[i]), IDS.index(data[i + 1]), data[i + 2])
-                        for i in range(0, len(data), 3))
+        rows = chart_rows()
         names = ", ".join(f"{name}={i}" for i, name in enumerate(NAMES))
         with tempfile.TemporaryDirectory() as tmp:
             main = Path(tmp) / "TeamHelperTest.java"

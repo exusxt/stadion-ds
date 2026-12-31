@@ -132,11 +132,11 @@ final class Pokedex {
         }
     }
 
-    void draw(Canvas c,boolean battle) {
+    void draw(Canvas c,boolean battle,String pick) {
         buttons.clear();
         actions.clear();
         int step=tools==null?262:196, width=tools==null?248:184;
-        button(c,14,542,width,52,labels[battle?1:0],screen==HOME,()->tab(HOME));
+        button(c,14,542,width,52,pick!=null?pick:labels[battle?1:0],screen==HOME,()->tab(HOME));
         button(c,14+step,542,width,52,"Pokédex",screen!=HOME && screen!=TYPES && screen!=TOOLS,()->{
             tab(LIST);
             if (follow && opponent>0) { selected=opponent; screen=ENTRY; }

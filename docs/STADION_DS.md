@@ -96,6 +96,7 @@ Enable the second display under **Tools → Stadion DS**. Open **Battle Panel Pl
 - **Animate HP bars** — smooth transitions follow the HP values already published by the HUD. A new opponent starts at its own HP.
 - **Stat changes** — during command selection, nonzero stages appear under 1P and VS in attack, defense, speed, special, accuracy and evasion order.
 - **Team helper** (v0.1.8) — see below.
+- **Team building** (v0.1.9) — see below.
 
 On a handheld, test a long press followed by a short tap, switching with two taps, a stat change, a KO and a new opponent. Check the original layout again with all options disabled.
 
@@ -116,6 +117,22 @@ The helper uses the original Gen I chart: optional type rules are only loaded wh
 - Only the announced species' types are used. Without the announcement there is no recommendation.
 
 The rating is in `TeamHelper.java` (tested by `tools/test_ds_team_helper.py`), the drawing in `TeamPanel.java`.
+
+### Team building (v0.1.9)
+
+On the screen where you pick your six, for a battle or to register a team, the lower screen shows the party, the rentals and, with a Game Boy save loaded, your own party and boxes. Tap a Pokémon to pick it and a slot to empty it. Only Pokémon the cup allows are listed. The upper screen follows, and the buttons keep working. Its questions, such as the final confirmation, can be answered with A and B on the lower screen. This is for player 1 only.
+
+**Suggestion** recommends six for the Poké, Petit, Pika and Prime Cup, by ball and round. Free Battle, the Gym Leader Castle and Vs. Mewtwo have no suggestion.
+
+- Each of your Pokémon is compared with all six Pokémon of all eight trainers: the damage of its best move (power, accuracy, same-type bonus, type chart, stats, level) against the damage of a solid move of the opponent's own types. The faster one gets a small bonus. Moves that take two turns count half. Status moves and moves that faint the user do not count.
+- You bring three to a battle, so a team is rated by its best three against each trainer, within the cup's level total. The six with the best sum win, and the weakest trainer counts twice.
+- **5 / 8** means the Pokémon is one of the best three against five of the eight trainers. A green trainer number means strong, gold means close.
+- Of the opponents only species and level are used. Their names, teams and moves are not shown, and their moves are not used.
+- **Another one** leaves out the three most used Pokémon of the current suggestion.
+
+The game side is in `src/port/enhancements/team_pick.c`, the hand-over in `src/port/ds/pick.cpp`, the rating in `TeamBuilder.java` (tested by `tools/test_ds_team_builder.py`) and the drawing in `TeamPick.java`.
+
+On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, and the same with **Better rental navigation** off.
 
 ## Build and test
 
