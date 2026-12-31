@@ -41,6 +41,10 @@
 #include <imgui_internal.h> // BringWindowToDisplayFront
 #include <libultraship/bridge/consolevariablebridge.h>
 #ifdef __ANDROID__
+#include <atomic>
+#include <mutex>
+#include <string>
+#include <vector>
 #include "ds/textures.h"
 #include "ds/panel.h"
 #include "ds/updates.h"
@@ -51,6 +55,36 @@ extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_ReleaseCheck_c
     const char* text = env->GetStringUTFChars(value, nullptr);
     DsUpdates::Complete(text ? text : "-");
     if (text) env->ReleaseStringUTFChars(value, text);
+}
+
+// The ROMs from the Recompa app (StadionActivity): content:// links, kept until the launcher can import them
+// (ApplyRecompa). An empty link after the player's request means that Recompa had none to give.
+namespace Recompa {
+struct File {
+    std::string asset, uri, sha1; // the asset's id in recompa.json; the SHA-1 Recompa names ("" if it does not)
+    bool asked;                   // with a button of the launcher, not sent by Recompa when it opened the app
+};
+std::mutex lock;
+std::vector<File> files;
+std::atomic<bool> installed{ false };
+} // namespace Recompa
+
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_StadionActivity_dsRecompaInstalled(
+        JNIEnv*, jclass, jboolean value) {
+    Recompa::installed = value;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_teamhippodrome_stadion_StadionActivity_dsRecompaFile(
+        JNIEnv* env, jclass, jstring asset, jstring uri, jstring sha1, jboolean asked) {
+    auto text = [env](jstring value) {
+        const char* chars = value ? env->GetStringUTFChars(value, nullptr) : nullptr;
+        std::string copy = chars ? chars : "";
+        if (chars) env->ReleaseStringUTFChars(value, chars);
+        return copy;
+    };
+    Recompa::File file{ text(asset), text(uri), text(sha1), (bool)asked };
+    std::lock_guard<std::mutex> guard(Recompa::lock);
+    Recompa::files.push_back(std::move(file));
 }
 #endif
 #include <libultraship/bridge/controllerbridge.h>
@@ -733,6 +767,41 @@ bool ApplyPick() {
     gPickTarget = nullptr;
     return true;
 }
+
+#if defined(__ANDROID__)
+void RequestRecompa(const char* asset) {
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (env == nullptr || activity == nullptr) return;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID method = env->GetMethodID(cls, "requestRecompa", "(Ljava/lang/String;)V");
+    if (method != nullptr) {
+        jstring id = env->NewStringUTF(asset);
+        env->CallVoidMethod(activity, method, id);
+        env->DeleteLocalRef(id);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
+
+// What Recompa handed over since the last frame (nothing while a file dialog is open)
+std::vector<Recompa::File> TakeRecompaFiles() {
+    {
+        std::lock_guard<std::mutex> guard(gPickLock);
+        if (gPickTarget != nullptr || !gPickExportSource.empty()) return {};
+    }
+    std::lock_guard<std::mutex> guard(Recompa::lock);
+    return std::exchange(Recompa::files, {});
+}
+
+void RemoveImported(const std::string& path) { // an import that is not used, with its own folder
+    std::error_code ec;
+    const auto copy = fs::u8path(path);
+    fs::remove(copy, ec);
+    fs::remove(copy.parent_path(), ec);
+}
+#endif
 
 // Android's app-files directory is restricted in system file browsers. Export through the
 // Storage Access Framework rather than requiring broad storage permissions or a share provider.
@@ -1428,6 +1497,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         mChanged = ApplyPick();
 #ifdef __ANDROID__
+        ApplyRecompa(s);
         ComfortResults(s);
 #endif
         TexturePackPicked();
@@ -3685,6 +3755,64 @@ class LauncherWindow : public Ship::GuiWindow {
         if (place != roms.end()) *place = path;
     }
 
+#ifdef __ANDROID__
+    // The asset of recompa.json that holds the extra ROM for kind
+    static const char* RecompaAsset(Port::ExtraRomKind kind) {
+        return kind == Port::ExtraRomKind::Japanese || kind == Port::ExtraRomKind::OriginalOrJapanese
+                   ? "restored-content-japan" : "restored-content-english";
+    }
+
+    // The place an extra ROM of that version can take beside the loaded one without replacing any: a kind that has
+    // none yet, and a free slot. nullopt: there is none.
+    std::optional<Port::ExtraRomKind> FreeExtraRom(PortRomVersion version) {
+        const auto& roms = mState->extraRoms;
+        if (!CheckRom(mState->rom).empty() || std::find(roms.begin(), roms.end(), "") == roms.end()) return {};
+        for (Port::ExtraRomKind kind : Port::ExtraRomKindsFor(sCheckedRomVersion)) {
+            if (ExtraRomIndex(kind) < 0 && Port::ExtraRomFits(kind, version)) return kind;
+        }
+        return {};
+    }
+
+    // Imports the ROMs Recompa handed over, as if they had been picked. Those it sends whenever it opens the app only
+    // fill what is empty, so they never replace a ROM the player chose, and a problem with them is only logged.
+    void ApplyRecompa(State& s) {
+        for (const Recompa::File& file : TakeRecompaFiles()) {
+            const bool game = file.asset == "rom";
+            // skip the copy of 32 MiB on every start when the ROM has no use
+            if (!file.asked && (game ? CheckRom(s.rom).empty()
+                                     : !file.sha1.empty() && !FreeExtraRom(Port::ExtraRomVersionOfSha1(file.sha1)))) {
+                continue;
+            }
+            std::string error, imported;
+            if (!file.uri.empty()) imported = ImportPicked(file.uri, error, false);
+            if (!imported.empty()) {
+                if (game) {
+                    error = CheckRom(imported);
+                    if (error.empty()) {
+                        s.rom = imported;
+                        mChanged = true;
+                        continue;
+                    }
+                } else {
+                    const PortRomVersion version = ExtraRomVersionOf(imported);
+                    if (const auto kind = FreeExtraRom(version)) {
+                        SetExtraRom(*kind, imported);
+                        continue;
+                    }
+                    error = version == PORT_ROM_VERSION_COUNT ? Tr("RESTORED_NOT_ACCEPTED")
+                                                              : Tr("RESTORED_NOT_USED", { ReleaseLabel(version) });
+                }
+                RemoveImported(imported);
+            }
+            fprintf(stderr, "[recompa] %s not taken: %s\n", file.asset.c_str(), error.c_str());
+            if (file.asked) {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("IMPORT_FILE_FAILED").c_str(),
+                                         (error.empty() ? Tr("RECOMPA_FAILED") : error).c_str(), MainWindow());
+            }
+        }
+    }
+#endif
+
     // Enhancements > Restored content (RESTORED_CONTENT.md, restored_content.cpp): the other Stadium releases that have
     // what the ROM lacks (one, or two beside USA 1.0 and a French, German, Spanish or Italian ROM), and the choices they
     // make possible (each shown only when both versions of it are there)
@@ -3752,6 +3880,11 @@ class LauncherWindow : public Ship::GuiWindow {
             if (Button(row.path.empty() ? Tr("ADD") : Tr("CHANGE"), x + w - 190, ry, 84, 26)) {
                 Pick(&picked, false, FileKind::Rom, row.path.empty() ? s.rom : row.path);
             }
+#ifdef __ANDROID__
+            if (row.path.empty() && Recompa::installed && Button("Recompa", x + w - 100, ry, 84, 26)) {
+                RequestRecompa(RecompaAsset(row.kind));
+            }
+#endif
             if (!row.path.empty() && Button(Tr("REMOVE"), x + w - 100, ry, 84, 26)) {
                 if (!picked.empty()) picked.clear();
                 else SetExtraRom(row.kind, "");
@@ -4469,12 +4602,25 @@ class LauncherWindow : public Ship::GuiWindow {
         Text(cx + 42, cy + 263, romError.empty() ? Tr("ROM_OK") : romError, gFonts.game, romError.empty() ? Theme::green : Theme::red,
              cw - 42 - 24);
         Text(cx + 24, cy + 296, Shortened(Tr("SAVE_FILE", { FileName(s.Save()) }), cw - 48, gFonts.body), gFonts.body, Theme::dim);
-        if (Button(s.rom.empty() ? Tr("LOAD_ROM") : Tr("CHANGE_ROM"), cx + 24, cy + 340, 190, 56, gFonts.game)) {
+        float romY = cy + 340, romH = 56;
+#ifdef __ANDROID__
+        if (Recompa::installed) { // a second row; without Recompa the page stays as it was
+            romY = cy + 322;
+            romH = 42;
+        }
+#endif
+        if (Button(s.rom.empty() ? Tr("LOAD_ROM") : Tr("CHANGE_ROM"), cx + 24, romY, 190, romH, gFonts.game)) {
             Pick(&s.rom, false, FileKind::Rom);
         }
-        if (Button(Tr("IMPORT_SAVE"), cx + cw - 214, cy + 340, 190, 56, gFonts.game)) {
+        if (Button(Tr("IMPORT_SAVE"), cx + cw - 214, romY, 190, romH, gFonts.game)) {
             Pick(&s.Save(), false, FileKind::Save, s.Save(), true, SaveKind(s));
         }
+
+#ifdef __ANDROID__
+        if (Recompa::installed && Button(Tr("RECOMPA_PICK"), cx + 24, romY + 50, cw - 48, romH, gFonts.game)) {
+            RequestRecompa("rom");
+        }
+#endif
 
         // PLAY (the default focus: A starts the game right away)
         const float rx = 488, rw = DesignW() - 24 - rx;

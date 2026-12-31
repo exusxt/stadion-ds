@@ -1,0 +1,16 @@
+// Stands in for Recompa until Stadion DS is in its catalog: opens it with a ROM the way Recompa does.
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace = "io.github.exusxt.recompatest"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "io.github.exusxt.recompatest"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1"
+    }
+}

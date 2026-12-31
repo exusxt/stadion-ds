@@ -8,6 +8,11 @@ import java.io.IOException;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 
+import io.github.kalasyan.recompa.sdk.RecompaAsset;
+import io.github.kalasyan.recompa.sdk.RecompaLaunch;
+import io.github.kalasyan.recompa.sdk.RecompaPick;
+import io.github.kalasyan.recompa.sdk.RecompaProtocol;
+import io.github.kalasyan.recompa.sdk.RecompaSdk;
 import org.libsdl.app.SDLActivity;
 
 // The game is libmain.so (the repository's CMakeLists.txt); SDL itself is libSDL3.so.
@@ -29,10 +34,71 @@ public class StadionActivity extends SDLActivity {
         }
     }
 
+    // The ROMs through the Recompa app (recompa-sdk), by their asset ids in recompa.json, the game's own first: the
+    // others depend on it. The launcher imports them (ApplyRecompa in launcher.cpp) and checks the SHA-1 itself.
+    private static final String[] RECOMPA_ASSETS = { "rom", "restored-content-japan", "restored-content-english" };
+    private static final int PICK_RECOMPA = 0x5D17;
+    private static native void dsRecompaInstalled(boolean installed);
+    private static native void dsRecompaFile(String asset, String uri, String sha1, boolean asked);
+    private String recompaAsked; // the asset the launcher's button asked for
+
+    @Override protected void onCreate(android.os.Bundle state) {
+        super.onCreate(state);
+        if (state == null) receiveFromRecompa(getIntent());
+        else recompaAsked = state.getString("recompaAsked");
+    }
+
+    @Override protected void onSaveInstanceState(android.os.Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("recompaAsked", recompaAsked);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        receiveFromRecompa(intent);
+    }
+
+    private void receiveFromRecompa(Intent intent) {
+        if (mBrokenLibraries) return;
+        try {
+            RecompaLaunch launch = RecompaSdk.launch(intent);
+            if (launch == null) return;
+            for (String id : RECOMPA_ASSETS) {
+                RecompaAsset rom = launch.asset(id);
+                if (isContent(rom)) dsRecompaFile(id, rom.getUri().toString(), rom.getSha1(), false);
+            }
+        } catch (RuntimeException e) { // extras another app made up
+            android.util.Log.w("stadion", "Recompa launch ignored", e);
+        }
+    }
+
+    private static boolean isContent(RecompaAsset asset) {
+        return asset != null && "content".equals(asset.getUri().getScheme());
+    }
+
+    // The launcher's buttons, from the game's thread
+    public void requestRecompa(String asset) {
+        runOnUiThread(() -> {
+            recompaAsked = asset;
+            if (!RecompaSdk.requestAsset(this, asset, PICK_RECOMPA)) dsRecompaFile(asset, null, null, true);
+        });
+    }
+
+    private void recompaPicked(int result, Intent data) {
+        if (recompaAsked == null) return;
+        RecompaPick pick = RecompaSdk.pickResult(result, data);
+        RecompaAsset rom = pick.getAsset();
+        if (isContent(rom)) dsRecompaFile(recompaAsked, rom.getUri().toString(), rom.getSha1(), true);
+        else if (!RecompaProtocol.ERROR_CANCELLED.equals(pick.getError())) dsRecompaFile(recompaAsked, null, null, true);
+    }
+
     @Override protected void onResume() {
         recordDisplay(true);
         super.onResume();
-        if (!mBrokenLibraries) displays.start();
+        if (!mBrokenLibraries) {
+            dsRecompaInstalled(RecompaSdk.isRecompaInstalled(this));
+            displays.start();
+        }
     }
 
     @Override protected void onPause() {
@@ -93,6 +159,7 @@ public class StadionActivity extends SDLActivity {
     }
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
+        if (request==PICK_RECOMPA) { if (!mBrokenLibraries) recompaPicked(result,data); return; }
         if (request!=SAVE_REPORT) { super.onActivityResult(request,result,data); return; }
         if (result!=RESULT_OK) { exporting=false; reportBytes=null; return; }
         Uri uri=data==null?null:data.getData();

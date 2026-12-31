@@ -1,5 +1,10 @@
 # Stadion DS changelog
 
+## Unreleased
+
+- Take ROMs from the Recompa app: automatically when Recompa opens Stadion DS and the place is still empty, or with the launcher's Recompa buttons when Recompa is installed. This covers the game ROM and the optional ROMs for restored content. The file picker works as before.
+- Describe the optional ROMs for restored content in the Recompa manifest.
+
 ## 0.1.6
 
 Android versionCode 6 · Based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa).

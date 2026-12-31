@@ -12,7 +12,15 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        maven { // only for recompa-sdk
+            url = uri("https://jitpack.io")
+            content { includeModule("com.github.kalasyan", "recompa-sdk") }
+        }
     }
 }
 rootProject.name = "stadion"
 include ":app"
+// A stand-in for Recompa that opens Stadion DS with a ROM (docs/STADION_DS.md): -PrecompaTest
+if (providers.gradleProperty("recompaTest").isPresent()) {
+    include ":recompa-test"
+}
