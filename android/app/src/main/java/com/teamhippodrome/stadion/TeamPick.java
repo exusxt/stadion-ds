@@ -42,7 +42,7 @@ final class TeamPick {
     private int[] moveTypes;
     private int rentals, rule, ball, round, low, high, cap, unique, registering, trainers;
     private int source, page, filter;
-    private boolean suggesting;
+    private boolean suggesting, wanted;                                          // wanted: the setting is on
     private Advice[] advice=new Advice[3];
     private boolean[][] tired=new boolean[3][];                                  // species left out of the next ones
     private Rating builder;
@@ -78,6 +78,7 @@ final class TeamPick {
             rentals=root.getInt(3); rule=root.getInt(4); ball=root.getInt(5); round=root.getInt(6);
             low=root.getInt(7); high=root.getInt(8); cap=root.getInt(9); unique=root.getInt(10);
             registering=root.getInt(11);
+            wanted=root.getInt(12)!=0;
             int[][] table=new int[moves.length()][3];
             moveNames=new String[table.length];
             moveTypes=new int[table.length];
@@ -124,8 +125,8 @@ final class TeamPick {
             for (Entry e : list) source=Math.min(source,e.source);
             page=0;
             filter=ALL;
-            suggesting=trainers>0;
-            if (trainers>0) suggest(dex.index,table,candidates,foes.toArray(new TeamBuilder.Mon[0][]));
+            suggesting=wanted && trainers>0;
+            if (suggesting) suggest(dex.index,table,candidates,foes.toArray(new TeamBuilder.Mon[0][]));
             return true;
         } catch (JSONException | RuntimeException invalid) {
             android.util.Log.e("StadionDS","Invalid pick data",invalid);
@@ -370,10 +371,14 @@ final class TeamPick {
         if (state[1]>READY) { question(c,w); return; }
         int box=nextBox();
         boolean inBox=!suggesting && source>0 && source<rentals;
-        button(c,16,62,186,42,"★ "+w[1],suggesting,GOLD,trainers>0 ? () -> suggesting=true : null);
-        button(c,210,62,186,42,w[2],!suggesting && source==0,TEXT,has(0) ? () -> show(0) : null);
-        button(c,404,62,186,42,w[3]+(inBox ? " "+source : "")+(box>0 ? "  ▸" : ""),inBox,TEXT,box>0 ? () -> show(box) : null);
-        button(c,598,62,186,42,w[4],!suggesting && source==rentals,TEXT,has(rentals) ? () -> show(rentals) : null);
+        float wide=wanted ? 186 : 250.7f, step=wide+8, left=16;
+        if (wanted) {
+            button(c,left,62,wide,42,"★ "+w[1],suggesting,GOLD,trainers>0 ? () -> suggesting=true : null);
+            left+=step;
+        }
+        button(c,left,62,wide,42,w[2],!suggesting && source==0,TEXT,has(0) ? () -> show(0) : null);
+        button(c,left+step,62,wide,42,w[3]+(inBox ? " "+source : "")+(box>0 ? "  ▸" : ""),inBox,TEXT,box>0 ? () -> show(box) : null);
+        button(c,left+2*step,62,wide,42,w[4],!suggesting && source==rentals,TEXT,has(rentals) ? () -> show(rentals) : null);
         if (suggesting) advice(c,dex,w);
         else list(c,dex,w);
     }

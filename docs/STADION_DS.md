@@ -106,6 +106,7 @@ When you pick your Pokémon for a battle against the CPU, the opponent's team ap
 
 - ▲ lists the opponents a Pokémon is strong against, ▼ those it is weak against. The value compares the best type multiplier among your damaging moves with the best multiplier of the opponent's own types against you. At least twice as good is strong, at most half as good is weak.
 - ★ marks the three that together are strong against the most opponents, within the cup's level limit. Without a choice of three there are no stars.
+- **★1** (since v0.1.10) marks who of the three should start: the one that does best against all six, because the opponent's first Pokémon is not known yet. The Pokémon you pick first starts the battle. The order of the other two does not matter, as you choose freely after a KO.
 - Tap an opponent to see its weaknesses and, on each of your cards, the move with the best type multiplier. Tap it again to go back.
 
 The helper uses the original Gen I chart: optional type rules are only loaded when the battle starts. Stats, move power, accuracy and same-type bonus do not count. Status moves, special damage formulas and Dream Eater are left out. The opponent's moves and its three picks are not shown. With two human players the panel shows no teams, as before.
@@ -122,7 +123,7 @@ The rating is in `TeamHelper.java` (tested by `tools/test_ds_team_helper.py`), t
 
 On the screen where you pick your six, for a battle or to register a team, the lower screen shows the party, the rentals and, with a Game Boy save loaded, your own party and boxes. Tap a Pokémon to pick it and a slot to empty it. Only Pokémon the cup allows are listed. The upper screen follows, and the buttons keep working. Its questions, such as the final confirmation, can be answered with A and B on the lower screen. This is for player 1 only.
 
-**Suggestion** recommends six for the Poké, Petit, Pika and Prime Cup by ball, for the Gym Leader Castle and for Vs. Mewtwo (both since v0.1.10), in both rounds. Free Battle has no suggestion.
+**Suggestion** has its own switch since v0.1.10, **Team recommendation** below **Team building**. It is off by default and only works while **Team building** is on. Without it the lower screen just picks, without stars or ratings. It recommends six for the Poké, Petit, Pika and Prime Cup by ball, for the Gym Leader Castle and for Vs. Mewtwo (both since v0.1.10), in both rounds. Free Battle has no suggestion.
 
 In the castle you pick a new team for every gym, so the suggestion is for the gym you chose on the map. The Elite Four and the rival (**R**) are fought with the same six, so they are rated together. The rival's team depends on the Game Boy save you picked, as in the game. With **Continues in the Gym Leader Castle** set to **Cup** it covers both gyms of the pair. The team list for registering opens before the map, so a registered team is rated against the eight gym leaders. From level 51 the castle's opponents rise to your highest level, and the rating accounts for that. Against Mewtwo all six fight, so they are rated by what they achieve one after the other. The **Harder Vs Mewtwo Fight** option is not taken into account.
 

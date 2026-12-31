@@ -43,7 +43,8 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Animate", 0) ? DS_ANIMATE : 0) |
               (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0) |
               (CVarGetInteger("gDS.Team", 0) ? DS_TEAM : 0) |
-              (CVarGetInteger("gDS.Pick", 0) ? DS_PICK : 0);
+              (CVarGetInteger("gDS.Pick", 0) ? DS_PICK : 0) |
+              (CVarGetInteger("gDS.Suggest", 0) ? DS_SUGGEST : 0); // only looked at while picking
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
 int StadionDsPanelEnabled() { return enabled == 1; }

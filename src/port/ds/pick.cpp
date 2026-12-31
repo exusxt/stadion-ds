@@ -43,7 +43,7 @@ void StadionDsPublishPool(const DsPickPool* p) {
     }
     for (const auto& m : p->moves) moves.push_back({m.name, m.type, m.value, m.accuracy});
     auto bytes = Json({mons, foes, moves, p->rentals, p->rule, p->ball, p->round2, p->minLevel, p->maxLevel,
-                       p->levelCap, p->unique, p->registering}).dump(-1, ' ', false, Json::error_handler_t::replace);
+                       p->levelCap, p->unique, p->registering, p->suggest}).dump(-1, ' ', false, Json::error_handler_t::replace);
     std::lock_guard<std::mutex> guard(lock);
     pool.swap(bytes);
     ++generation;

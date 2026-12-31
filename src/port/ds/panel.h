@@ -3,7 +3,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16, DS_TEAM = 32, DS_PICK = 64 };
+enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16, DS_TEAM = 32, DS_PICK = 64, DS_SUGGEST = 128 };
 // One immutable, localized catalog per game process. Indexed by National Dex number.
 typedef struct {
     char names[152][64], types[15][32];
@@ -46,6 +46,7 @@ typedef struct {
     int minLevel, maxLevel, levelCap;       // cap: the total of the three in battle, 0 none
     int unique;                             // 1 one of each species, 0 not the same Pokémon twice, -1 anything
     int registering;
+    int suggest;                            // the recommendation is wanted
     int trainers;                           // 0: no cup, no recommendation
     unsigned char foes[DS_PICK_TRAINERS][6][2]; // species and level only, never the moves
     // type, value and accuracy are what the rating uses. value: average power per turn, negative for a fixed damage

@@ -58,6 +58,12 @@ final class TeamHelperTest {
         check("cap allows 50 50 55", TeamHelper.suggest(table(v), new int[]{50, 55, 50, 50, 50, 50}, 155), 2 | 4 | 8);
         check("cap forbids 55 55 50", TeamHelper.suggest(table(v), new int[]{50, 55, 55, 50, 50, 50}, 155), 1 | 2 | 8);
         check("no legal three", TeamHelper.suggest(table(v), new int[]{60, 60, 60, 60, 60, 60}, 155), 0);
+        check("lead", TeamHelper.lead(table(v), 2 | 4 | 8), 1);
+        check("lead only among the three", TeamHelper.lead(table(v), 4 | 16 | 32), 2);
+        check("no three, no lead", TeamHelper.lead(table(v), 0), -1);
+        TeamHelper.Matchup[][] tie = table(new int[][]{{0}, {0}});
+        tie[0][0].attack = 4; tie[0][0].defense = 4; tie[1][0].attack = 4; tie[1][0].defense = 3;
+        check("lead on a tie", TeamHelper.lead(tie, 3), 1);
         int[] full = {100, 100, 100}, ok = {0, 0, 0};
         advise("strong reserve", new int[]{4, 8, 4}, new int[]{4, 4, 4}, full, ok, false, 1);
         advise("active already strong", new int[]{8, 16, 4}, new int[]{4, 2, 4}, full, ok, false, 0);

@@ -244,6 +244,7 @@ static void LoadRules(const RentalCarouselState* c) { // Rental_BuildBoxFilterIn
     sPool.maxLevel = high;
     sPool.levelCap = cap;
     sPool.registering = c->registerTeam != 0;
+    sPool.suggest = (StadionDsOptions() & DS_SUGGEST) != 0;
 }
 
 static void LoadPool(const RentalCarouselState* c) {

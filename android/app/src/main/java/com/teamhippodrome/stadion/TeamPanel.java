@@ -13,7 +13,7 @@ final class TeamPanel {
     private final BattlePanel.Board board;
     private JSONArray source;
     private String foeKey="";
-    private int selected=-1, stars;
+    private int selected=-1, stars, lead;
     private TeamHelper.Matchup[][] table;
 
     TeamPanel(BattlePanel.Board board) { this.board=board; }
@@ -51,6 +51,7 @@ final class TeamPanel {
             }
         }
         stars=helper.optInt(0)==3 && n>3 ? TeamHelper.suggest(result,levels,helper.optInt(1)) : 0;
+        lead=TeamHelper.lead(result,stars);
         table=result;
         return true;
     }
@@ -77,20 +78,23 @@ final class TeamPanel {
 
     private static String[] words(int region) {
         switch (region) {
-            case 5: return new String[]{"Conseil","fort","faible","faible à","subit"};
-            case 6: return new String[]{"Vorschlag","stark","schwach","schwach gegen","erhält"};
-            case 7: return new String[]{"Sugerencia","fuerte","débil","débil a","recibe"};
-            case 8: return new String[]{"Consiglio","forte","debole","debole a","subisce"};
-            case 9: return new String[]{"おすすめ","有利","不利","弱点","被ダメ"};
-            default: return new String[]{"Suggested","strong","weak","weak to","takes"};
+            case 5: return new String[]{"Conseil","fort","faible","faible à","subit","commence"};
+            case 6: return new String[]{"Vorschlag","stark","schwach","schwach gegen","erhält","beginnt"};
+            case 7: return new String[]{"Sugerencia","fuerte","débil","débil a","recibe","empieza"};
+            case 8: return new String[]{"Consiglio","forte","debole","debole a","subisce","inizia"};
+            case 9: return new String[]{"おすすめ","有利","不利","弱点","被ダメ","先発"};
+            default: return new String[]{"Suggested","strong","weak","weak to","takes","starts"};
         }
     }
 
     private void header(Canvas c, Pokedex dex, JSONArray foes, String[] words) {
         if (selected<0) {
             board.label(c,"1P",20,34,56,24,GOLD);
-            board.label(c,"STADION  DS",82,34,160,22,TEXT);
-            if (stars!=0) board.label(c,"★ "+words[0],262,34,125,19,GOLD);
+            if (stars==0) board.label(c,"STADION  DS",82,34,160,22,TEXT);
+            else {
+                float x=82+board.label(c,"★ "+words[0],82,34,140,19,GOLD)+20;
+                board.label(c,"★1 "+words[5],x,34,380-x,19,GOLD);
+            }
             board.label(c,"▲ "+words[1],400,34,95,19,GREEN);
             board.label(c,"▼ "+words[2],508,34,130,19,WARN);
             return;
@@ -134,7 +138,7 @@ final class TeamPanel {
             board.box(c,new RectF(x,y,x+378,y+121),card.optInt(7),card.optBoolean(8));
             board.picture(c,card.optInt(6),x+10,y+60,70);
             board.label(c,card.optString(0),x+92,y+25,185,24,TEXT);
-            if ((stars & 1<<i)!=0) board.label(c,"★",x+288,y+25,30,24,GOLD);
+            if ((stars & 1<<i)!=0) board.label(c,i==lead ? "★1" : "★",x+282,y+25,38,24,GOLD);
             board.label(c,BattlePanel.Board.PICK[i],x+324,y+25,44,20,GOLD);
             types(c,dex,entry,x+92,y+54,250,18,false);
             if (selected<0) overview(c,dex,foes,table[i],x+92,y+91);

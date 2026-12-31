@@ -6,6 +6,8 @@ Android versionCode 10 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfa
 
 - Recommend six Pokémon in the Gym Leader Castle too: for the gym you chose, and for the Elite Four together with the rival, in both rounds. A team you register there is rated against the eight gym leaders.
 - Recommend six Pokémon against Mewtwo, where all six fight.
+- Make the recommendation optional: turn on **Team recommendation** below **Team building**. It is off by default, also after an update from 0.1.9. Picking by touch works without it.
+- Mark who should start (★1) among the three that the team helper suggests before a battle.
 
 ## 0.1.9
 

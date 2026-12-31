@@ -67,4 +67,23 @@ final class TeamHelper {
         }
         return best;
     }
+
+    // Who of the suggested three should start: the opponent's first one is not known yet, so the one that does well
+    // against the most of the six. -1 for none.
+    static int lead(Matchup[][] table, int three) {
+        int best = -1;
+        double bestScore = 0;
+        for (int i=0; i<table.length; i++) {
+            if ((three & 1<<i)==0) continue;
+            int balance = 0;
+            double ratio = 0;
+            for (Matchup m : table[i]) {
+                balance += m.verdict;
+                ratio += m.attack/(double)Math.max(1,m.attack+m.defense);
+            }
+            double score = balance+ratio/(table[i].length+1); // the ratio only decides a tie
+            if (best<0 || score>bestScore) { best = i; bestScore = score; }
+        }
+        return best;
+    }
 }
