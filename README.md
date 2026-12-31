@@ -28,23 +28,36 @@ Other dual-screen devices with Android 10 or newer may work too. Tried one? Plea
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.1.7
+## Download v0.1.8
 
-You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.7, use the signed APK below.
+You can also find Stadion DS on [Quiver Launcher](https://quiverlauncher.com/apps/pokemon-stadium-stadion-dual). Search for **Stadion Dual** in the Android catalog. For v0.1.8, use the signed APK below.
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-v0.1.7_Stadion-v0.1.1-ad7dfaa.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-v0.1.8_Stadion-v0.1.1-ad7dfaa.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.7) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.8) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
 **Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
 
-## What’s new in v0.1.7
+## What’s new in v0.1.8
+
+- **Team helper.** Before a battle against the CPU, the lower screen shows both teams with their types. ▲ and ▼ mark the opponents each of your Pokémon is strong or weak against, and ★ suggests three. Tap an opponent to see its weaknesses. Turn it on under **Battle Panel Plus → Team helper**.
+- **Advice after a KO.** The switch question recommends staying in or switching to one of your reserves, with the reason. This needs the team helper plus **Switch after KO** and **Next opponent** under **Enhancements → Quality of Life**. It is only a hint, and you can still pick any answer.
+
+| Compare both teams | Tap an opponent | Advice after a KO |
+| --- | --- | --- |
+| ![Illustration of the team helper with both teams and three suggested Pokémon](docs/assets/team-helper/overview.png) | ![Illustration of the team helper showing the weaknesses of a tapped opponent](docs/assets/team-helper/opponent.png) | ![Illustration of the switch question recommending Blastoise](docs/assets/team-helper/switch.png) |
+
+*Illustrations with sample data, with the panel in German.*
+
+[See the team helper on the project website](https://exusxt.github.io/stadion-ds/#team-helper). See the [team helper guide](docs/STADION_DS.md#team-helper-v018) for how matchups are rated.
+
+## Added in v0.1.7
 
 - **ROMs from Recompa.** When Recompa opens Stadion DS with a prepared ROM, the launcher takes it if none is set yet. This also covers the optional ROMs for **Enhancements → Restored content**. A ROM you chose is never replaced, and the file picker works as before.
 - **Confirm sound after a KO.** Keeping your Pokémon at the switch question now plays the menu sound, just like switching.
@@ -104,7 +117,7 @@ The app now uses the green dual-screen icon from the [project website](https://e
 
 ## Battle Panel Plus
 
-Enable the second display under **Tools → Stadion DS**, then open **Battle Panel Plus** before starting the game. All five options are **off by default**. Choose any combination or leave them off to keep the original layout.
+Enable the second display under **Tools → Stadion DS**, then open **Battle Panel Plus** before starting the game. All options are **off by default**. Choose any combination or leave them off to keep the original layout.
 
 | Option | On the lower screen |
 | --- | --- |
@@ -113,8 +126,9 @@ Enable the second display under **Tools → Stadion DS**, then open **Battle Pan
 | **Opponent info** | See the active opponent’s name, types, HP bar and status. The panel keeps the opponent’s moves, reserves and exact HP hidden. |
 | **Animated HP bars** | HP bars move smoothly as the main screen shows damage or healing. Switching Pokémon resets the bar to the new Pokémon’s HP. |
 | **Stat changes** | During command selection, 1P and VS show boosts and drops in Attack, Defense, Speed, Special, Accuracy and Evasion. Only changed stats appear. |
+| **Team helper** | Before a battle against the CPU, compare both teams by type and see a suggested three. After a KO, get a recommendation to stay in or switch. |
 
-All five options were tested on the AYN Thor. [Explore Battle Panel Plus on the project website](https://exusxt.github.io/stadion-ds/#plus).
+All options were tested on the AYN Thor. [Explore Battle Panel Plus on the project website](https://exusxt.github.io/stadion-ds/#plus).
 
 ## HD textures and release details
 
@@ -122,8 +136,8 @@ All five options were tested on the AYN Thor. [Explore Battle Panel Plus on the 
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese Pokémon Stadium 2 ROM.
-- **Independent versioning.** Stadion DS v0.1.7 (Android versionCode 7) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.1.8 (Android versionCode 8) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
