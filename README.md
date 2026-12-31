@@ -28,7 +28,7 @@ Other dual-screen devices with Android 10 or newer may work too. Tried one? Plea
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.1.8
+## Download v0.1.9
 
 Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
@@ -40,17 +40,30 @@ Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-v0.1.8_Stadion-v0.1.1-ad7dfaa.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.1.9/Stadion-DS-v0.1.9_Stadion-v0.1.1-ad7dfaa.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.1.9/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.1.9/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.8) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.1.9) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
 **Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
 
-## What’s new in v0.1.8
+## What’s new in v0.1.9
+
+- **Team building on the lower screen.** When you enter or register a team, pick and remove your six Pokémon by touch. Choose from the rentals and, with a Game Boy save loaded, from your own party and boxes. Only Pokémon the cup allows are listed, and the buttons work as before. Turn it on under **Battle Panel Plus → Team building**.
+- **A recommended team for each cup.** **Suggestion** recommends six for the Poké, Petit, Pika and Prime Cup, by ball and round, within the cup's rules. Use your own Pokémon, rentals or both, ask for another suggestion, or take the whole team with one tap.
+
+| Pick your six | Get a recommended team |
+| --- | --- |
+| ![Illustration of the team building screen with rentals and three picked Pokémon](docs/assets/team-building/pick.png) | ![Illustration of six recommended Pokémon for the Poké Cup](docs/assets/team-building/suggestion.png) |
+
+*Illustrations with sample data, with the panel in German.*
+
+[See team building on the project website](https://exusxt.github.io/stadion-ds/#team-building). See the [team building guide](docs/STADION_DS.md#team-building-v019) for how teams are rated.
+
+## Added in v0.1.8
 
 - **Team helper.** Before a battle against the CPU, the lower screen shows both teams with their types. ▲ and ▼ mark the opponents each of your Pokémon is strong or weak against, and ★ suggests three. Tap an opponent to see its weaknesses. Turn it on under **Battle Panel Plus → Team helper**.
 - **Advice after a KO.** The switch question recommends staying in or switching to one of your reserves, with the reason. This needs the team helper plus **Switch after KO** and **Next opponent** under **Enhancements → Quality of Life**. It is only a hint, and you can still pick any answer.
@@ -132,6 +145,7 @@ Enable the second display under **Tools → Stadion DS**, then open **Battle Pan
 | **Opponent info** | See the active opponent’s name, types, HP bar and status. The panel keeps the opponent’s moves, reserves and exact HP hidden. |
 | **Animated HP bars** | HP bars move smoothly as the main screen shows damage or healing. Switching Pokémon resets the bar to the new Pokémon’s HP. |
 | **Stat changes** | During command selection, 1P and VS show boosts and drops in Attack, Defense, Speed, Special, Accuracy and Evasion. Only changed stats appear. |
+| **Team building** | Pick and remove your six by touch when you enter or register a team. Get a recommended team for each cup, ball and round. |
 | **Team helper** | Before a battle against the CPU, compare both teams by type and see a suggested three. After a KO, get a recommendation to stay in or switch. |
 
 All options were tested on the AYN Thor. [Explore Battle Panel Plus on the project website](https://exusxt.github.io/stadion-ds/#plus).
@@ -142,8 +156,8 @@ All options were tested on the AYN Thor. [Explore Battle Panel Plus on the proje
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese ROM.
-- **Independent versioning.** Stadion DS v0.1.8 (Android versionCode 8) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.8/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.1.9 (Android versionCode 9) is based on [Stadion v0.1.1 plus 114 commits](https://github.com/team-hippodrome/stadion/compare/v0.1.1...ad7dfaa). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.1.9/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
