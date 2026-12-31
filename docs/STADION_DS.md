@@ -238,8 +238,11 @@ Saves are not touched by these steps. To start without a valid ROM, choose any o
 4. Send other optional ROMs. The ones already set stay.
 5. Without a valid ROM, send a file that isn't a supported ROM. Nothing is taken and **Load ROM** still works.
 
-The buttons need the catalog entry. Until then Recompa answers `unknown_port` and the launcher asks you to load the ROM
-yourself.
+The handover needs the asset ids above in the catalog. Since 2026-12-31 Stadion DS is listed as a version of
+[pokemon-stadium-recomp](https://recompa.app/port/pokemon-stadium-recomp/), without assets of its own. Recompa therefore uses
+that port's single manual asset `game`, sends nothing when it opens the app and answers `unknown_asset` to the buttons.
+The launcher then asks you to load the ROM yourself. Once the entry has the assets from recompa.json, update the
+notes about this in the README and on the website.
 
 ## HD regression checks
 
