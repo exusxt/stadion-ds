@@ -89,14 +89,15 @@ final class BattlePanel extends Presentation {
     }
 
     static final class Board extends View implements Runnable {
-        private static final int TEXT=0xffe6e9ee, DIM=0xffa4afbe, CARD=0xff1a1f27, GOLD=0xfff0b429;
+        static final int TEXT=0xffe6e9ee, DIM=0xffa4afbe, CARD=0xff1a1f27, GOLD=0xfff0b429;
         private static final int[] TYPES={0xb7b8a4,0xe56448,0xb6abff,0xd18edb,0xe6bc79,0xcbbb74,
             0xa9ce42,0x998ad2,0xaabbd1,0xff8848,0x67abff,0x80ce68,0xffd452,0xff77a3,
             0x7be2e2,0x957bff,0xaa9587,0xf5ace4,0x8b95a3};
-        private static final String[] KEYS={"C▲","C▶","C▼","C◀"}, PICK={"B","C◀","C▲","A","C▼","C▶"};
+        private static final String[] KEYS={"C▲","C▶","C▼","C◀"};
+        static final String[] PICK={"B","C◀","C▲","A","C▼","C▶"};
         private static final String[] STATUS={"","SLP","PSN","TOX","PAR","FRZ","BRN"};
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final RectF[] hits = new RectF[37];
+        private final RectF[] hits = new RectF[TeamPanel.FOE+6];
         private final LruCache<Integer,Bitmap> icons = new LruCache<>(32);
         private byte[] last;
         private JSONArray data;
@@ -117,6 +118,7 @@ final class BattlePanel extends Presentation {
         private static final long started = SystemClock.elapsedRealtime();
         private long nextTick, nextCatalog;
         private Pokedex dex;
+        private final TeamPanel team = new TeamPanel(this);
         private boolean dexTouch, oled;
 
         int typeColor(int type) { return 0xff000000 | TYPES[type]; }
@@ -165,6 +167,7 @@ final class BattlePanel extends Presentation {
                 last = next;
                 try { data = next == null ? null : new JSONArray(new String(next, java.nio.charset.StandardCharsets.UTF_8)); }
                 catch (JSONException invalid) { data = null; }
+                if (data == null || !data.optBoolean(0)) team.clear();
                 if (data == null || data.optBoolean(0)) Arrays.fill(bars,null);
                 invalidate();
             }
@@ -202,12 +205,13 @@ final class BattlePanel extends Presentation {
             } else if (data != null) nextTick = 0;
             postDelayed(this, data == null ? 180 : 50);
         }
-        void label(Canvas c, String text, float x, float y, float w, float size, int color) {
+        float label(Canvas c, String text, float x, float y, float w, float size, int color) {
             p.setTextSize(size);
             p.setColor(color);
             float width = p.measureText(text);
             if (width > w) p.setTextSize(size*w/width);
             c.drawText(text,x,y-(p.descent()+p.ascent())/2,p);
+            return Math.min(width,w);
         }
         void surface(Canvas c, float left, float top, float right, float bottom,
                      int normal, boolean active, boolean pressed) {
@@ -225,7 +229,20 @@ final class BattlePanel extends Presentation {
                 p.setStrokeWidth(width);
             }
         }
-        private void box(Canvas c, RectF b, int action, boolean active) {
+        float measure(String text, float size) {
+            p.setTextSize(size);
+            return p.measureText(text);
+        }
+        void ring(Canvas c, RectF b, int color) {
+            float width = p.getStrokeWidth();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.5f);
+            p.setColor(color);
+            c.drawRoundRect(b,12,12,p);
+            p.setStyle(Paint.Style.FILL);
+            p.setStrokeWidth(width);
+        }
+        void box(Canvas c, RectF b, int action, boolean active) {
             surface(c,b.left,b.top,b.right,b.bottom,CARD,active,action!=0 && down==action);
             if (action>0) hits[action]=b;
         }
@@ -383,6 +400,7 @@ final class BattlePanel extends Presentation {
             }
             if (data==null) { idle(c); return; }
             boolean pick=data.optBoolean(0);
+            if (pick && dex!=null && team.draw(c,data,dex,info[0])) return;
             JSONArray team=data.optJSONArray(1), moves=data.optJSONArray(2);
             float top = header(c);
             if (pick) {
@@ -503,7 +521,9 @@ final class BattlePanel extends Presentation {
                     if (down != hit(e)) { cancelTouch(); confirmation.clear(); }
                     break;
                 case MotionEvent.ACTION_UP:
-                    if (detail<0 && down != 0 && down == hit(e) &&
+                    if (down>=TeamPanel.FOE) {
+                        if (down==hit(e)) team.tap(down);
+                    } else if (detail<0 && down != 0 && down == hit(e) &&
                             (down<10 || down>13 || data.optJSONArray(2).optJSONArray(down-10).optInt(1)>0)) {
                         boolean send = confirmation.accept(down, SystemClock.elapsedRealtime());
                         if (down >= 20 && down <= 25) {

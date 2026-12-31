@@ -41,7 +41,8 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Matchup", 0) ? DS_MATCHUP : 0) |
               (CVarGetInteger("gDS.Foe", 0) ? DS_FOE : 0) |
               (CVarGetInteger("gDS.Animate", 0) ? DS_ANIMATE : 0) |
-              (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0);
+              (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0) |
+              (CVarGetInteger("gDS.Team", 0) ? DS_TEAM : 0);
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
 int StadionDsPanelEnabled() { return enabled == 1; }
@@ -264,8 +265,22 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
             break;
         }
     }
+    // Team helper: [how many to pick, level cap, own [species, level, damaging moves], opponent [name, species]]
+    nlohmann::json helper = nlohmann::json::array();
+    if (v.orderSelect && v.dsTeam) {
+        nlohmann::json own = nlohmann::json::array(), foes = nlohmann::json::array();
+        for (int i = 0; i < side.count; ++i) {
+            nlohmann::json attacks = nlohmann::json::array();
+            for (int k = 0; k < 4; ++k)
+                if (v.dsDamaging[i][k]) attacks.push_back(nlohmann::json::array({v.moves[0][i][k], v.moveTypes[0][i][k]}));
+            own.push_back(nlohmann::json::array({side.cards[i].species, side.cards[i].level, attacks}));
+        }
+        for (int i = 0; i < v.sides[1].count; ++i)
+            foes.push_back(nlohmann::json::array({v.names[1][i], v.sides[1].cards[i].species}));
+        helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes});
+    }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming}).dump(
+                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

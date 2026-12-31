@@ -673,6 +673,7 @@ DS_RENDERER_HINT,OpenGL ES is the default. Vulkan is experimental.,OpenGL ES es 
 DS_RENDERER_RESTART,Active: {0}. Close and reopen the app to switch.,Activo: {0}. Cierra y vuelve a abrir la app para cambiar.,使用中：{0}。アプリを再起動すると切り替わります。,Ativo: {0}. Feche e reabra o app para trocar.,Aktiv: {0}. Zum Wechseln die App schließen und neu öffnen.,사용 중: {0}. 앱을 다시 열면 바뀝니다.,Actif : {0}. Fermez et rouvrez l’app pour changer.,Attivo: {0}. Chiudi e riapri l’app per cambiare.,{0}: the renderer in use
 DS_RENDERER_FAILED,Vulkan did not start. Active: {0}.,Vulkan no se inició. Activo: {0}.,Vulkanを起動できませんでした。使用中：{0},Vulkan não iniciou. Ativo: {0}.,Vulkan startete nicht. Aktiv: {0}.,Vulkan을 시작하지 못했습니다. 사용 중: {0},Vulkan n’a pas démarré. Actif : {0}.,Vulkan non si è avviato. Attivo: {0}.,{0}: the renderer in use
 DS_STAGES,Stat changes,Cambios de características,能力ランク,Alterações de atributos,Statuswertänderungen,능력치 변화,Variations de stats,Modifiche alle statistiche,
+DS_TEAM,Team selection helper,Ayuda para elegir equipo,チーム選びのヒント,Ajuda para escolher a equipe,Hilfe bei der Teamauswahl,팀 선택 도우미,Aide au choix de l’équipe,Aiuto per la scelta della squadra,
 DS_COMFORT,Comfort,Comodidad,便利機能,Conforto,Komfort,편의 기능,Confort,Comodità,
 DS_BACKUP,Back up save,Crear copia,セーブを保存,Fazer backup,Spielstand sichern,저장 백업,Sauvegarder,Crea backup,
 DS_RESTORE,Restore save,Restaurar copia,セーブを復元,Restaurar backup,Wiederherstellen,저장 복원,Restaurer,Ripristina,

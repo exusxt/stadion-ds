@@ -732,11 +732,33 @@ void StadionDsLoadCatalog(void) {
 
 // Only the game thread touches battle memory or ROM string tables. Never
 // inspect the incoming opponent while the HUD still shows the outgoing one.
+static u8 OrderLevelCap(void) { // as BattleMenu_PicksExceedLevelCap checks three picks
+    const s32 rule = gSessionContext.ruleCategory;
+    if (PortCheat_EntryFree(sRosters[0][0]->controllerPort)) return 0;
+    if (rule == LEVEL_CAP_CUP || rule == RULE_CATEGORY_NINTENDO_CUP_97) return 155;
+    return rule == RULE_CATEGORY_PETIT_CUP ? 80 : rule == RULE_CATEGORY_PIKA_CUP ? 50 : 0;
+}
+
+// The opponent's six are on the game's own order screen. Its moves are not, so the helper never gets them.
+static void TeamHelper(PortEnhBattleView* v) {
+    int i, k;
+    v->dsTeam = 1;
+    v->dsLevelCap = OrderLevelCap();
+    for (i = 0; i < sSides[0].count; ++i) {
+        for (k = 0; k < 4; ++k) {
+            const int move = sSides[0].cards[i].moves[k];
+            // Power 0 and 1 are status moves and special formulas. Dream Eater needs a sleeping target.
+            v->dsDamaging[i][k] = move >= 1 && move <= STRUGGLE && move != DREAM_EATER && gMoveData[move - 1].power >= 2;
+        }
+    }
+}
+
 static void PanelPlus(PortEnhBattleView* v) {
     int flags = v->dsOptions = StadionDsOptions();
     BattleMonRuntime* foe = NULL;
     int s, k;
     memset(v->dsQuarter, -1, sizeof(v->dsQuarter));
+    if (sOrderSelect && (flags & DS_TEAM)) TeamHelper(v);
     if (sOrderSelect || !(flags & (DS_DETAILS | DS_MATCHUP | DS_FOE | DS_STAGES))) return;
     for (s = 1; s >= 0; --s) {
         int i = CardOf(s, 0);

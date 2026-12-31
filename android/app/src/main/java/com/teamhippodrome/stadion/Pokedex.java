@@ -16,9 +16,9 @@ final class Pokedex {
     private static final int PAGE=12, KEYS=40;
     private final BattlePanel.Board board;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final DexIndex index=new DexIndex();
-    private final JSONArray[] entries=new JSONArray[152];
-    private final String[] types=new String[15];
+    final DexIndex index=new DexIndex();
+    final JSONArray[] entries=new JSONArray[152];
+    final String[] types=new String[15];
     private final String[] labels;
     private final String[] stats;
     private int screen, page, selected=1, opponent, type, keyboard;
@@ -211,7 +211,7 @@ final class Pokedex {
         button(c,201,437,585,84,labels[7]+"  ·  "+index.count+"   →",true,()->screen=LIST);
     }
 
-    private int color(int t) { return board.typeColor(t<8?t:t+1); }
+    int color(int t) { return board.typeColor(t<8?t:t+1); }
 
     private void entry(Canvas c) {
         JSONArray mon=entries[selected], values=mon.optJSONArray(4);

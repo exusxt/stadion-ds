@@ -2,7 +2,7 @@ package com.teamhippodrome.stadion;
 
 // Keep the option bits aligned with src/port/ds/panel.h.
 final class PanelPlus {
-    static final int DETAILS=1, MATCHUP=2, FOE=4, ANIMATE=8, STAGES=16;
+    static final int DETAILS=1, MATCHUP=2, FOE=4, ANIMATE=8, STAGES=16, TEAM=32;
 
     static String matchup(int quarters) {
         switch (quarters) {
