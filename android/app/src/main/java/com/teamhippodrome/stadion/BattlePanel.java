@@ -119,7 +119,10 @@ final class BattlePanel extends Presentation {
         private long nextTick, nextCatalog;
         private Pokedex dex;
         private final TeamPanel team = new TeamPanel(this);
-        private boolean dexTouch, oled;
+        private final TeamPick pick = new TeamPick(this);
+        private boolean dexTouch, pickTouch, oled;
+
+        private boolean picking() { return data==null && dex!=null && pick.active(); }
 
         int typeColor(int type) { return 0xff000000 | TYPES[type]; }
 
@@ -197,13 +200,14 @@ final class BattlePanel extends Presentation {
                 dex.opponent(data==null?0:data.optInt(7));
                 dex.updateTools(now);
             }
+            if (dex!=null && pick.poll(dex) && data==null) invalidate();
             if (confirmation.expire(now)) invalidate();
             if (data == null && now >= nextTick) {
                 info = stats();
                 nextTick = now + 1000;
                 invalidate();
             } else if (data != null) nextTick = 0;
-            postDelayed(this, data == null ? 180 : 50);
+            postDelayed(this, data == null && !pick.active() ? 180 : 50);
         }
         float label(Canvas c, String text, float x, float y, float w, float size, int color) {
             p.setTextSize(size);
@@ -393,11 +397,12 @@ final class BattlePanel extends Presentation {
             c.drawColor(oled ? Color.BLACK : 0xff12161d);
             c.scale(getWidth()/800f,getHeight()/600f);
             if (dex!=null) {
-                dex.draw(c,data!=null);
+                dex.draw(c,data!=null,picking()?TeamPick.title(info[0]):null);
                 if (dex.open()) return;
                 c.clipRect(0,0,800,Pokedex.HEIGHT);
                 c.scale(1,Pokedex.HEIGHT/600f);
             }
+            if (picking()) { pick.draw(c,dex,info[0]); return; }
             if (data==null) { idle(c); return; }
             boolean pick=data.optBoolean(0);
             if (pick && dex!=null && team.draw(c,data,dex,info[0])) return;
@@ -500,7 +505,8 @@ final class BattlePanel extends Presentation {
             float x=e.getX()*800/getWidth(), y=e.getY()*600/getHeight();
             if (e.getActionMasked()==MotionEvent.ACTION_DOWN) {
                 dexTouch=dex!=null && (dex.open() || y>=Pokedex.HEIGHT);
-                if (dexTouch) {
+                pickTouch=!dexTouch && picking();
+                if (dexTouch || pickTouch) {
                     cancelTouch();
                     confirmation.clear();
                 }
@@ -512,6 +518,18 @@ final class BattlePanel extends Presentation {
                     case MotionEvent.ACTION_UP: dex.finish(x,y); dexTouch=false; break;
                     case MotionEvent.ACTION_POINTER_DOWN:
                     case MotionEvent.ACTION_CANCEL: dex.cancel(); break;
+                }
+                invalidate();
+                return true;
+            }
+            if (pickTouch) {
+                y*=600f/Pokedex.HEIGHT;
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: pick.start(x,y); break;
+                    case MotionEvent.ACTION_MOVE: pick.move(x,y); break;
+                    case MotionEvent.ACTION_UP: pick.finish(x,y); pickTouch=false; break;
+                    case MotionEvent.ACTION_POINTER_DOWN:
+                    case MotionEvent.ACTION_CANCEL: pick.cancel(); break;
                 }
                 invalidate();
                 return true;

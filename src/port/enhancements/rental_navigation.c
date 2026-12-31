@@ -19,6 +19,9 @@
 
 #include "StadionPort.h"
 #include "enhancements.h"
+#ifdef __ANDROID__
+#include "../ds/panel.h"
+#endif
 
 #include <hippodrome/rental_nav.h>
 
@@ -95,6 +98,9 @@ void PortEnh_RentalNavReset(void) {
     sSorted = 0;
     sPageRows = 0;
     sOrderSource = -1;
+#ifdef __ANDROID__
+    StadionDsPickReset();
+#endif
 }
 
 void PortEnh_RentalNavPrepareRow(void* carousel) {
@@ -284,6 +290,44 @@ static void EnterParty(RentalCarouselState* c, RentalTeamTray* t) {
     Audio_PlaySoundEffectById(SFX_MENU_CONFIRM);
 }
 
+#ifdef __ANDROID__
+// ---- the lower screen's taps (team_pick.c), while the tray is picking ----
+
+// Closes the gap. The first empty slot is hovered afterwards, as after a pick.
+void StadionDsPickRemove(void* tray, int slot) {
+    RentalTeamTray* t = tray;
+    if (slot < 0 || slot >= SLOTS || t->slots[slot].unk_004.species.id == 0) return;
+    Unflag(t, Hovered(t));
+    hu_rn_remove_slot(t->slots, SLOTS, sizeof t->slots[0], slot);
+    t->slots[SLOTS - 1].unk_004.species.id = 0;
+    t->slots[SLOTS - 1].raw = 0;
+    t->pokemonCount--;
+    for (slot = 0; slot < SLOTS - 1 && t->slots[slot].unk_004.species.id != 0; slot++) {
+    }
+    SetHovered(t, slot);
+    t->slots[slot].raw |= SLOT_HOVERED;
+    t->targetCount = SLOTS;
+    t->redrawFrames = 4;
+    Audio_PlaySoundEffectById(SFX_MENU_BACK);
+}
+
+// Without better rental navigation a cup takes six only, as with Start.
+int StadionDsPickCanEnter(void* tray) {
+    RentalTeamTray* t = tray;
+    s32 i;
+    if (t->pokemonCount < ((On() || PartyMinimum() == 1) ? PartyMinimum() : SLOTS)) return 0;
+    for (i = 0; i < t->pokemonCount; i++) {
+        if (t->slots[i].unk_004.species.id == 0) return 0; // a gap: the game reads the first pokemonCount slots
+    }
+    return 1;
+}
+
+void StadionDsPickEnter(void* carousel) {
+    RentalCarouselState* c = carousel;
+    if (StadionDsPickCanEnter(c->teamTray)) EnterParty(c, c->teamTray);
+}
+#endif
+
 // ---- the buttons ----
 
 int PortEnh_RentalNavInput(void* carousel) {
@@ -327,6 +371,9 @@ void PortEnh_RentalNavBeforePoll(void* carousel) {
     if (On() && c->state >= RENTAL_CAROUSEL_INPUT && c->state != RENTAL_CAROUSEL_CARD) {
         PortEnh_LZClaim(c->controllerIndex);
     }
+#ifdef __ANDROID__
+    StadionDsPickFrame(carousel);
+#endif
 }
 
 // After the controllers are read, each frame: trainer memory opens with C-Left while the list takes buttons.
@@ -338,4 +385,7 @@ void PortEnh_RentalNavFrame(int list_ready) {
 
 void PortEnh_RentalNavEnd(void) {
     PortEnh_MemoryScreenEnd();
+#ifdef __ANDROID__
+    StadionDsPickEnd();
+#endif
 }

@@ -1,5 +1,12 @@
 # Stadion DS changelog
 
+## 0.1.9
+
+Android versionCode 9 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
+
+- Add optional team building on the lower screen. Turn on **Team building** under **Battle Panel Plus**. When you enter or register a team, you can pick and remove your six Pokémon by touch, from the rentals and from the party and boxes of a loaded Game Boy save. The buttons work as before. It defaults to off.
+- Recommend six Pokémon for each cup and ball, for both rounds, within the cup's rules. Use your own Pokémon, rentals or both, ask for another suggestion, or take the whole team with one tap.
+
 ## 0.1.8
 
 Android versionCode 8 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
