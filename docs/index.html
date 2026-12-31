@@ -28,13 +28,13 @@
 <main id="home">
 <div class="hero wrap">
 <section class="intro">
-<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.1.6</div>
+<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.1.7</div>
 <h1>Stadion <em>DS</em></h1>
 <h2>Two screens. <br>One battle.</h2>
 <p>Play Pokémon Stadium on Android. Watch the battle on top while you choose moves, <a href="#pokedex">search the Pokédex</a> or check type matchups on the lower screen.</p>
 <p role="note"><strong>Playing on a single screen?</strong> We recommend <a href="https://github.com/team-hippodrome/stadion">the original Stadion project</a>. Stadion DS is designed for dual-screen handhelds such as the AYN Thor.</p>
 <div class="actions">
-<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-v0.1.6_Stadion-v0.1.1-ad7dfaa.apk"><svg><use href="#down"/></svg>Download APK</a>
+<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-v0.1.7_Stadion-v0.1.1-ad7dfaa.apk"><svg><use href="#down"/></svg>Download APK</a>
 <a class="play" href="https://youtu.be/eVmzkqltE8s"><span>▶</span>Watch gameplay</a>
 </div>
 <p class="spec">Android 10+ · ARM64 · <a href="#setup">Your own ROM required</a></p>
@@ -115,14 +115,14 @@
 <details><summary>Type effectiveness</summary><p>During command selection, regular damaging moves show 0× (immune), ¼×, ½×, 1×, 2× or 4× under the current battle rules. Status moves and moves with special damage formulas have no badge.</p></details>
 <details><summary>Opponent info</summary><p>See the active opponent’s name, types, HP bar and status. The panel keeps the opponent’s moves, reserves and exact HP hidden.</p></details>
 <details><summary>Animated HP bars</summary><p>HP bars move smoothly as the main screen shows damage or healing. Switching Pokémon resets the bar to the new Pokémon’s HP.</p></details>
-<details><summary>Tools tab</summary><p>New in v0.1.6 and off by default. See live FPS and RAM, export diagnostics, adjust the sound or switch the OLED theme without leaving the game.</p></details>
+<details><summary>Tools tab</summary><p>Off by default. See live FPS and RAM, export diagnostics, adjust the sound or switch the OLED theme without leaving the game.</p></details>
 <details><summary>Stat changes</summary><p>During command selection, 1P and VS show boosts and drops in Attack, Defense, Speed, Special, Accuracy and Evasion. Only changed stats appear.</p></details>
 </div>
 </div></section>
 <section class="dark" id="textures"><div class="wrap block split">
-<div><div class="eyebrow">Stadium4x Builder V4 / v0.1.6 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
+<div><div class="eyebrow">Stadium4x Builder V4 / v0.1.7 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
 <p>Build a pack from your own cartridge dump. Already using V4? Keep your existing pack for the same ROM. The renderer keeps individual Pokémon colors and supports all four island backgrounds, including the night transition.</p>
-<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
+<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
 <div class="guide"><ol>
 <li><h3>Export the artwork</h3>Extract the builder. Run Stadium4x.cmd on Windows or <code>bash Stadium4x.sh</code> on Linux. Choose 1 and select the ROM you play.</li>
 <li><h3>Upscale in chaiNNer</h3>Install <a href="https://github.com/chaiNNer-org/chaiNNer/releases/tag/v0.26.1">chaiNNer 0.26.1</a> and its PyTorch dependency. Run the non-empty workflows 01–04.</li>
@@ -132,12 +132,13 @@
 <section class="wrap block split" id="faq"><div><div class="eyebrow">Getting started</div><h2>Quick answers.</h2></div>
 <div>
 <details id="setup" open><summary>How do I start playing?</summary><p>Install the signed APK, open Stadion DS and tap Add. Select your own 32 MiB big-endian .z64 file. No games or HD packs are bundled. <a href="https://github.com/exusxt/stadion-ds/blob/main/docs/USAGE.md#1-verify-your-rom">Check the supported ROMs</a>.</p></details>
-<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.6/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
+<details><summary>Can Recompa hand over my ROM?</summary><p>Yes, from v0.1.7. When Recompa opens Stadion DS with a prepared ROM, the launcher takes it if none is set yet. A ROM you chose is never replaced.</p></details>
+<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.1.7/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
 <details><summary>Can I play on one screen?</summary><p>Yes. Turn off the second display in Tools → Stadion DS before starting the game. The panel is enabled by default on supported dual-screen devices.</p></details>
 <details><summary>Can I keep the original Stadion installed?</summary><p>Yes. The two apps have separate settings, saves and imported files. To update Stadion DS, install its new APK over the previous version.</p></details>
 <details><summary>Will my HD pack still work?</summary><p>Keep your existing .sds4 pack for the same ROM. Missing artwork uses the original resolution. To add V4 artwork to a Japanese project, run option 4 and the listed workflows, then rebuild with option 3. Japanese coverage is partial. Legacy .htc files are incompatible.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.1.6">Release notes ↗</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.1.7">Release notes ↗</a></div></footer>
 <dialog aria-label="AYN Thor gameplay screenshot"><button aria-label="Close screenshot" autofocus>×</button><img src="assets/thor.png" alt="Mewtwo battling on the upper screen with team HP and four moves on the lower touch panel"></dialog>
 </body></html>
