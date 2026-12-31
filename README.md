@@ -9,6 +9,21 @@ Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/st
 > [!IMPORTANT]
 > **Playing on a single screen?** We recommend [the original Stadion project](https://github.com/team-hippodrome/stadion). Stadion DS is designed for dual-screen handhelds such as the AYN Thor.
 
+### Dual-screen devices
+
+| Device | Android | Status |
+| --- | --- | --- |
+| AYN Thor | 13 | Tested |
+| Retroid Pocket Duo | 16 | Not tested yet |
+| Retroid Pocket Duo Lite Plus | 16 | Not tested yet |
+| Retroid Pocket Duo Lite | 15 | Not tested yet |
+| AYANEO Pocket DS | 13 | Not tested yet |
+| Anbernic RG DDS | 16 | Not tested yet |
+| Anbernic RG DS | 14 | Not tested yet, HD textures may be too demanding |
+| ONEXSUGAR Sugar 1 | n/a | Not tested yet |
+
+Other dual-screen devices with Android 10 or newer may work too. Tried one? Please [open an issue](https://github.com/exusxt/stadion-ds/issues/new/choose) with your device, whether the lower screen and touch work, and how it runs. If something goes wrong, attach the report from **Files & help → Export diagnostics**. Please don't upload any ROMs.
+
 [![Stadion DS gameplay on the AYN Thor showing both screens](https://i.ytimg.com/vi/eVmzkqltE8s/hqdefault.jpg)](https://youtu.be/eVmzkqltE8s)
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
