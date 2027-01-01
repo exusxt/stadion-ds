@@ -12,7 +12,7 @@ def package(models, target, pillow):
     for name, digest in MODELS.items():
         checked(models / name, digest)
     with tarfile.open(target, 'x:gz', compresslevel=1) as archive:
-        for name in ('Stadium4x.sh', 'builder.py', 'rom.py', 'layout.json', 'extra.json', 'README.md'):
+        for name in ('Stadium4x.sh', 'builder.py', 'rom.py', 'effects.py', 'layout.json', 'extra.json', 'README.md'):
             archive.add(HERE / name, base + name)
         archive.add(HERE / 'COPYING', base + 'COPYING')
         for group in GROUPS:

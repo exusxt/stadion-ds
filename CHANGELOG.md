@@ -1,5 +1,11 @@
 # Stadion DS changelog
 
+## Unreleased
+
+- With an HD pack, battle effects that the pack does not contain, such as Surf's water, are enlarged smoothly instead of showing large texels. Existing packs need no rebuild.
+- With an HD pack, the reflections on Voltorb, Magnemite and Magneton no longer show creases and streaks.
+- The HD pack builder now finds the textures of the battle effects. Option 4 adds them to an existing project, and only the new pictures are upscaled.
+
 ## 0.3.0
 
 🎁 **Happy New Year!** We know, most people give socks. You get two new cups with eight leagues, an assistant that sets everything up for you, and a red door. Unwrapping takes one tap on the APK, and there is no need to keep the receipt: your saves and settings stay where they are.

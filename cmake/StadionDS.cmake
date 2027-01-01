@@ -54,6 +54,10 @@ ds_fast_patch(ds_fast "            memcpy(bounds, &tt.uls, sizeof bounds); // ul
                                   GetTileSizeFromCoordinates(tt.ult, tt.lrt), tt.masks, tt.maskt, tt.cms, tt.cmt);
                 }
             }\n")
+# Reflections (Voltorb, Magnemite) are drawn from the smooth original, not from the HD pack. See texture_pack.cpp.
+ds_fast_patch(ds_fast "void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {\n"
+"void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {
+    StadionDsReflection((mRsp->geometry_mode & G_TEXTURE_GEN) != 0);\n")
 set(ds_timing "#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/port/ds/frame_timing.h\"\n")
 ds_fast_patch(ds_fast "void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_replacements) {\n"
               "void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_replacements) {\n    DsTiming::Run dsTiming;\n")

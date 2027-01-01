@@ -18,6 +18,7 @@
 #include "rom_version.h"
 #include "ds/texture_cache.h"
 #ifdef __ANDROID__
+#include "ds/smooth_texture.h"
 #include "ds/textures.h"
 #include <SDL3/SDL_system.h>
 #include <zlib.h>
@@ -243,6 +244,19 @@ const uint8_t* TintedPicture(uint64_t key, const Tint& t, uint32_t width, uint32
     return gCache.insert(Kind::Tinted, key, size, std::move(image));
 }
 
+#ifdef __ANDROID__
+// Battle effects that the pack does not have, or that upscaling spoils
+const uint8_t* SmoothPicture(uint64_t key, const uint8_t* pixels, uint32_t width, uint32_t height) {
+    static_assert(DsTextures::kSmoothScale == kScale);
+    if (const uint8_t* hit = gCache.find(Kind::Smooth, key)) return hit;
+    const size_t size = PackedBytes(width, height);
+    auto image = gCache.allocate(size);
+    if (!image) return nullptr;
+    DsTextures::Smooth(pixels, width, height, image.get());
+    return gCache.insert(Kind::Smooth, key, size, std::move(image));
+}
+#endif
+
 constexpr uint32_t kBlock = 16, kPictureW = 320, kPictureH = 240;
 
 const uint8_t* JpegPicture(uint64_t key, const JpegStream& stream) {
@@ -297,7 +311,11 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
 #endif
     if (!gActive) return false; // (capturing without a pack)
     const char* how = "pack";
-    const uint8_t* found = PackPicture(key, w, h);
+    const uint8_t* found = nullptr;
+#ifdef __ANDROID__
+    if (StadionDsIsReflection()) found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+#endif
+    if (found == nullptr) found = PackPicture(key, w, h);
     if (found == nullptr && ((found = gCache.find(Kind::Background, key)) != nullptr ||
                              (found = gCache.find(Kind::Tinted, key)) != nullptr)) {
         how = "made";
@@ -320,6 +338,9 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
             found = TintedPicture(key, tint, w, h), how = "tint";
         }
     }
+#ifdef __ANDROID__
+    if (found == nullptr && StadionDsIsEffect(key)) found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+#endif
     static const bool trace = getenv("PORT_TRACE_TEXTURE_PACK") != nullptr; // debug: every texture and how it was found
     if (trace) fprintf(stderr, "[textures] %s %016llx %ux%u\n", found ? how : "none", (unsigned long long)key, w, h);
     if (found == nullptr) return false;

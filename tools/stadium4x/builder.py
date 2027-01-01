@@ -14,6 +14,7 @@ from collections import defaultdict
 from functools import lru_cache
 
 from PIL import Image
+from effects import archive, textures
 from rom import jpeg_bytes, decode_pixels, decoder, rgba16, yay0
 
 HERE = Path(__file__).resolve().parent
@@ -208,6 +209,12 @@ def add_display_assets(folder, version, rows, rom):
 FONT_CELLS = ((16,10), (16,12), (16,16), (24,20), (24,24), (32,32))
 
 
+def archive_base(version):
+    """Where a release keeps its battle effects. JP: see game/src/display_object_textures.c."""
+    effect = next(spec for name,spec in FILES.items() if name.startswith('Effekte_'))
+    return layout['addresses'][str(effect['us'][0])][3][version] or 0x8C8000
+
+
 def add_rom_extras(folder, version, rows, rom):
     extra = json.loads((HERE/'extra.json').read_bytes())
     archives = {int(size): specs for size,specs in extra['archives'].items()}
@@ -217,11 +224,13 @@ def add_rom_extras(folder, version, rows, rom):
     def save(image, expected=None, prefix='rom'):
         key = fingerprint(image)
         if key in rows or (expected and key != expected) or not image.getbbox():
-            return
-        group = GROUPS[3 if max(image.size)<=48 else 1]
+            return False
+        # the effects known before are in the first group, too
+        group = GROUPS[0 if prefix == 'effect' else 3 if max(image.size)<=48 else 1]
         rel = f'{group}/{prefix}_{key}.png'
         image.save(folder/'Input'/rel)
         register(folder,rows,rel,image)
+        return True
 
     # Reuse full, already upscaled menu art for the strips uploaded by Fast3D.
     for name,spec in FILES.items():
@@ -235,6 +244,12 @@ def add_rom_extras(folder, version, rows, rom):
             with Image.open(path) as im:
                 register(folder, rows, rel, im.convert('RGBA'),
                          [(0,y,w,min(step,h-y)) for y in range(0,h,step)])
+
+    count = 0
+    for _,data in archive(rom,archive_base(version)):
+        for _,offset,fmt,w,h in textures(data):
+            count += save(decode_pixels(data,offset,fmt,w,h),prefix='effect')
+    print(count,'additional battle effect images')
 
     for bases,specs in extra['fragments'].values():
         base = bases[version]

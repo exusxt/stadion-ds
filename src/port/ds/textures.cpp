@@ -2,7 +2,9 @@
 #include "textures.h"
 #include "texture_cache.h"
 #include <libultraship/bridge/consolevariablebridge.h>
+#include <algorithm>
 #include <atomic>
+#include <iterator>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -41,6 +43,17 @@ void StadionDsStats(int values[5]) {
 }
 
 void StadionDsReplaced() { ++replacements; }
+
+static bool reflection = false; // render thread
+void StadionDsReflection(bool value) { reflection = value; }
+bool StadionDsIsReflection() { return reflection; }
+
+bool StadionDsIsEffect(uint64_t key) {
+    static constexpr uint64_t keys[] = {
+#include "effect_keys.inc"
+    };
+    return std::binary_search(std::begin(keys), std::end(keys), key);
+}
 
 static std::atomic<unsigned> gpuTextures{0};
 static std::atomic<uint64_t> gpuBytes{0};

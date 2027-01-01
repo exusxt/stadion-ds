@@ -12,13 +12,13 @@ Read only the section you need: `docs/STADION_DS.md` (fork features, diagnostics
 | Lower screen: Battle Panel, Battle Panel Plus, Pokédex, Tools tab | `android/app/src/main/java/com/teamhippodrome/stadion/` (`BattlePanel`, `PanelPlus`, `Pokedex`, `DexIndex`, `PanelTools`, `SwitchConfirmation`, `TeamPanel`, `TeamHelper`, `TeamPick`, `TeamBuilder`, `TeamCreator`, `Duel`, `BattleAdvice`, `BattleHints`; touch controller and one-screen mode: `TouchPad`, `PadKeys`, `PanelLayout`, `SplitPlan`; mini-games: `MiniGames`, `MiniText`) |
 | Native side of the lower screen | `src/port/ds/panel.cpp`, `panel.h` (battle, catalog, settings), `pick.cpp` (picking the six, game side in `src/port/enhancements/team_pick.c`), `mini.cpp` (mini-games, game side in `mini_games.c` there), `tools.cpp` (Tools tab); battle data comes from `battle_enhancements.c` and `battle_menus.c` in `src/port/enhancements/` |
 | Custom cups (Ultra Cup, Junior Cup) | teams in `src/port/enhancements/custom_cups_data.inc`, texts in `translation/ds_cups.csv`, code in `custom_cups.c` there and `src/port/ds/cups.cpp` |
-| HD textures | `src/port/texture_pack.cpp` (upstream loader; `.sds4` format and key described at its top), `src/port/ds/texture_cache.h` (shared 128 MiB cache), `src/port/ds/textures.cpp` (missing-texture capture, counters, preview scaling) |
+| HD textures | `src/port/texture_pack.cpp` (upstream loader; `.sds4` format and key described at its top), `src/port/ds/texture_cache.h` (shared 128 MiB cache), `src/port/ds/textures.cpp` (missing-texture capture, counters, preview scaling), `smooth_texture.h` and `effect_keys.inc` (smooth battle effects and reflections) |
 | Diagnostics (`[ds-audio]`, `[ds-hd]`, `[ds-mem]`) | `src/port/ds/audio_diagnostics.h`, `frame_timing.h`, `session_diagnostics.h`; the export is put together in `src/port/launcher_reliability.cpp` |
 | Backup of settings and saves | `src/port/ds/backup.cpp`, `backup.h`; favorites through `StadionActivity.dexFavorites` |
 | Setup assistant (recommended settings) | `src/port/ds/assistant.h` (answers to settings), pages in `launcher.cpp` (`Assistant*`), texts `DS_SETUP_*` |
 | Update check | `src/port/ds/updates.h`, `ReleaseCheck.java` |
 | Fast3D changes | `cmake/StadionDS.cmake` patches a build-tree copy of libultraship |
-| HD pack builder | `tools/stadium4x/` (GPLv3; `builder.py`, chaiNNer workflows) |
+| HD pack builder | `tools/stadium4x/` (GPLv3; `builder.py`, `effects.py` for the battle effects, chaiNNer workflows) |
 | Website (GitHub Pages) | `docs/index.html`, `docs/assets/` |
 | Recompa manifest | `recompa.json`; its ROM hashes must match `src/port/rom_check.h` |
 
@@ -33,12 +33,14 @@ python3 tools/check_port_decls.py
 python3 tools/check_rules.py
 python3 tools/test_rom_layouts.py
 python3 -m unittest discover -s tools -p 'test_launcher_*.py'   # needs clang++ or g++, libultraship and nlohmann-json (nlohmann-json3-dev)
+python3 tools/test_ds_effects.py       # needs Pillow
 python3 tools/test_ds_backup.py        # needs clang++ or g++ and nlohmann-json
 python3 tools/test_ds_team_helper.py   # needs a JDK
 python3 tools/test_ds_team_builder.py  # needs a JDK
 python3 tools/test_ds_battle_advice.py # needs a JDK
 python3 tools/test_ds_touch.py         # needs a JDK
 c++ -std=c++17 tools/test_ds_texture_cache.cpp -o /tmp/test-cache && /tmp/test-cache
+c++ -std=c++17 -O2 tools/test_ds_smooth_texture.cpp -o /tmp/test-smooth && /tmp/test-smooth
 c++ -std=c++17 tools/test_ds_assistant.cpp -o /tmp/test-assistant && /tmp/test-assistant
 c++ -std=c++17 tools/test_ds_mini_records.cpp -o /tmp/test-records && /tmp/test-records
 ```
