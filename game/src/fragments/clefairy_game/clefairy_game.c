@@ -1315,16 +1315,21 @@ void ClefairyGame_DrawProgressBars(s32 arg0) {
 
 #ifdef __ANDROID__ // PORT: for the lower screen
 static void ClefairyGame_ToPanel(void) {
-    int score[4];
-    int i;
+    int score[4], extra[4];
+    int i, j;
     for (i = 0; i < 4; i++) {
+        // the length of the sequence that just came back without a mistake
+        extra[i] = D_86105498 == 0xC && D_861054C0[i].unk_1AC == 0 ? D_861054A0 : 0;
+        for (j = 0; j < D_861054A0 && j < 12; j++) {
+            if (D_861054C0[i].unk_18E[j] != D_86106450[j].unk_000) extra[i] = 0;
+        }
         score[i] = D_861054C0[i].unk_1A8 * 100 / MAX(D_861054C0[i].unk_1AA, 1);
     }
     StadionDsMiniFrame(DS_MINI_CLEFAIRY, D_86105498 == 0      ? DS_MINI_HELP
                                          : D_86105498 == 1 || D_86105498 == 0x12 ? DS_MINI_COUNTDOWN
                                          : D_86105498 < 0xF ? DS_MINI_PLAY
                                                             : DS_MINI_RESULT,
-                       -1, score, NULL);
+                       -1, score, extra);
 }
 #endif
 

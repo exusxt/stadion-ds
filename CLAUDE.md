@@ -35,6 +35,7 @@ python3 tools/test_ds_team_builder.py  # needs a JDK
 python3 tools/test_ds_battle_advice.py # needs a JDK
 python3 tools/test_ds_touch.py         # needs a JDK
 c++ -std=c++17 tools/test_ds_texture_cache.cpp -o /tmp/test-cache && /tmp/test-cache
+c++ -std=c++17 tools/test_ds_mini_records.cpp -o /tmp/test-records && /tmp/test-records
 ```
 
 `tools/text/check_tables.py` already reports 9 errors on v0.1.6. Compare before and after instead of expecting none.

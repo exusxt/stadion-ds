@@ -24,7 +24,16 @@ The controller acts as controller 1, on top of a connected one. While it is ther
 
 While one of the nine Kids Club games runs, the first tab shows it instead of the overview, in every mode of the panel. Before the start it has the instructions, then the score of all four, the remaining time where the game has a clock, and in a tournament the wins as stars. With a touch controller only the needed buttons are there from the countdown to the end. The pause menu and the result bring the usual ones back.
 
-The texts are the game's own (text file 0x1D), so they follow the ROM and the chosen text language. The Japanese ROM has no such file: it gets them from the `jp` column of `translation/en.csv`. Scores: hits (Magikarp), points (Ekans), money and the multiplier (Lickitung), percent of energy left (Clefairy, Drowzee, Metapod), percent of the way (Rattata, dynamo, Sandshrew). The game saves no records for these games, only whether the fourth CPU strength is unlocked, so none are shown.
+The texts are the game's own (text file 0x1D), so they follow the ROM and the chosen text language. The Japanese ROM has no such file: it gets them from the `jp` column of `translation/en.csv`. Scores: hits (Magikarp), points (Ekans), money and the multiplier (Lickitung), percent of energy left (Clefairy, Drowzee, Metapod), percent of the way (Rattata, dynamo, Sandshrew).
+
+The game saves no records for these games, so the fork does (`src/port/ds/mini_records.h`, test: `tools/test_ds_mini_records.cpp`): the best result of any human player, one value per game, also while the panel is hidden. They are CVars, `gDS.Record.Mini<number>` with the numbers of `DS_MINI_*`, in `stadion.cfg.json`:
+
+| Games | Value | Better |
+| --- | --- | --- |
+| Magikarp (1), Lickitung (9), Ekans (13) | points or money at the end | higher |
+| Rattata (3), dynamo (6), Sandshrew (16) | hundredths of a second from the start signal to the finish | lower |
+| Clefairy (2) | longest sequence repeated without a mistake, 4 to 12 | higher |
+| Drowzee (5), Metapod (15) | percent left when winning | higher |
 
 Each game's draw function calls `StadionDsMiniFrame()` (`enhancements/mini_games.c`), `mini.cpp` hands the state over, `MiniGames.java` draws it. `MiniText.java` and `PadKeys.mini()` know which game needs what.
 

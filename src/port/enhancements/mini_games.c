@@ -60,8 +60,7 @@ static void Texts(int game) {
 void StadionDsMiniFrame(int game, int phase, int seconds, const int score[4], const int extra[4]) {
     DsMiniGame now;
     int i;
-    if (!StadionDsVisible() || D_8780FC92 != 0) return; // nobody looks, or the game is being left
-    if (StadionDsMiniStarts(game)) Texts(game);
+    if (D_8780FC92 != 0) return; // the game is being left
     now.game = game;
     now.phase = phase;
     now.paused = D_8780FC94 != 0;
@@ -75,6 +74,9 @@ void StadionDsMiniFrame(int game, int phase, int seconds, const int score[4], co
         now.score[i] = score[i];
         now.extra[i] = extra != NULL ? extra[i] : 0;
     }
+    StadionDsMiniJudge(&now); // also counts while nobody looks at the panel
+    if (!StadionDsVisible()) return;
+    if (StadionDsMiniStarts(game)) Texts(game);
     StadionDsPublishMini(&now);
 }
 #endif

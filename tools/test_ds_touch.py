@@ -98,6 +98,10 @@ final class TouchTest {
             check("stick of " + game, stick == (game == MiniText.SUSHI || game == MiniText.EKANS));
             check("signs of " + game, java.util.Arrays.asList(MiniText.keys(game)).contains("") == stick);
         }
+        java.util.Locale.setDefault(java.util.Locale.GERMANY);
+        check("records", MiniText.record(MiniText.RATTATA, 1234).equals("12,34 s") && MiniText.record(MiniText.SUSHI, 1450).equals("¥1450")
+                && MiniText.record(MiniText.CLEFAIRY, 8).equals("8") && MiniText.record(MiniText.METAPOD, 40).equals("40 %")
+                && MiniText.record(MiniText.EKANS, 21).equals("21"));
         check("joined", MiniText.join("Aボタンで 寿司を食べよう。").equals("Aボタンで寿司を食べよう。")
                 && MiniText.join("A버튼을 눌러  먹자 ").equals("A버튼을 눌러 먹자"));
         PadKeys k = PadKeys.full();

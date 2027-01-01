@@ -10,9 +10,9 @@ final class MiniGames {
     private static native int[] state(); // the fields of DsMiniGame (panel.h), null outside the games
     private static native byte[] texts();
 
-    private static final int GAME=0, PHASE=1, PAUSED=2, SECONDS=3, TOURNAMENT=4, GOAL=5, LEVEL=6, HUMAN=7, WINS=11, SCORE=15, EXTRA=19;
+    private static final int GAME=0, PHASE=1, PAUSED=2, SECONDS=3, TOURNAMENT=4, GOAL=5, LEVEL=6, HUMAN=7, WINS=11, SCORE=15, EXTRA=19, RECORD=23, FRESH=24;
     private static final int HELP=0, RESULT=3;
-    private static final int TIME=0, TITLE_WINS=1, WEAK=3; // in the shared texts
+    private static final int TIME=0, TITLE_WINS=1, WEAK=3, BEST=7, NEW=8, SEQUENCE=9; // in the shared texts
     private static final int GREEN=0xff54d68a, RED=0xffe5484d;
     private static final int[] COLORS={0xff7ba0ff,0xff5fd06a,0xffff7a70,0xffe8b83e}; // as the game marks the four
 
@@ -60,13 +60,22 @@ final class MiniGames {
         JSONArray mon=dex.entries[MiniText.species(now[GAME])];
         if (mon!=null) board.picture(c,mon.optInt(1),14,46,76);
         boolean clock=now[SECONDS]>=0;
-        board.label(c,title,104,34,clock ? 500 : 672,30,BattlePanel.Board.TEXT);
+        float room=clock ? 500 : 672;
+        if (now[RECORD]>0) {
+            boolean fresh=now[FRESH]!=0;
+            String word=shared[fresh ? NEW : now[GAME]==MiniText.CLEFAIRY ? SEQUENCE : BEST], value=MiniText.record(now[GAME],now[RECORD]);
+            float w=Math.min(200,Math.max(board.measure(word,18),board.measure(value,28))), edge=104+room+(clock ? 0 : 8);
+            right(c,word,edge,30,w,18,fresh ? GREEN : BattlePanel.Board.DIM);
+            right(c,value,edge,61,w,28,fresh ? GREEN : BattlePanel.Board.GOLD);
+            room-=w+18;
+        }
+        board.label(c,title,104,34,room,30,BattlePanel.Board.TEXT);
         String rule="";
         boolean com=false;
         for (int i=0;i<4;i++) com|=now[HUMAN+i]==0;
         if (now[TOURNAMENT]!=0) rule=shared[TITLE_WINS].replace("#01",Integer.toString(now[GOAL]));
         if (com && now[LEVEL]>=0 && now[LEVEL]<4) rule+=(rule.isEmpty() ? "COM: " : "   ·   COM: ")+shared[WEAK+now[LEVEL]];
-        board.label(c,rule,104,69,clock ? 500 : 672,19,BattlePanel.Board.DIM);
+        board.label(c,rule,104,69,room,19,BattlePanel.Board.DIM);
         if (clock) {
             right(c,shared[TIME],694,46,80,20,BattlePanel.Board.DIM);
             right(c,Integer.toString(now[SECONDS]),784,46,80,52,now[SECONDS]<=5 ? RED : BattlePanel.Board.GOLD);
@@ -96,7 +105,7 @@ final class MiniGames {
             if (score==best && best>worst) board.ring(c,b,BattlePanel.Board.GOLD);
             board.label(c,human ? (i+1)+"P" : "COM",x+14,top+26,70,21,COLORS[i]);
             // the plates of the same kind in a row
-            if (now[EXTRA+i]>1 && now[PHASE]!=RESULT) right(c,"×"+now[EXTRA+i],x+170,top+26,70,24,BattlePanel.Board.GOLD);
+            if (unit=='¥' && now[EXTRA+i]>1 && now[PHASE]!=RESULT) right(c,"×"+now[EXTRA+i],x+170,top+26,70,24,BattlePanel.Board.GOLD);
             String value=unit=='%' ? score+" %" : unit=='#' ? Integer.toString(score) : unit+Integer.toString(score);
             board.label(c,value,x+14,mid+4,156,38,BattlePanel.Board.TEXT);
             if (unit=='%') board.meter(c,x+14,mid+31,156,score/100f,

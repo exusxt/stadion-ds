@@ -115,15 +115,18 @@ typedef struct {
     int tournament, goal, level;            // goal: wins for the title; level: 0 weak to 3 hyper
     int human[4], wins[4];
     int score[4];                           // points, money or percent, by game
-    int extra[4];                           // Sushi: the multiplier of the plates in a row
+    int extra[4];                           // Sushi: the multiplier of the plates in a row; Clefairy: see its game
+    int record, fresh;                      // mini_records.h, 0: none yet; fresh: set in this round
 } DsMiniGame;
 typedef char DsMiniText[384];
-enum { DS_MINI_SHARED = 7 };                // time, wins for the title, start, the four strengths
+enum { DS_MINI_SHARED = 7 };                // time, wins for the title, start, the four strengths; mini.cpp adds its own
 typedef struct {
     DsMiniText title, help[4], actions[2], shared[DS_MINI_SHARED];
     int lines;
 } DsMiniTexts;
 void StadionDsMiniFrame(int game, int phase, int seconds, const int score[4], const int extra[4]); // by the games
+void StadionDsMiniJudge(DsMiniGame* state); // keeps a new record and fills in the last two fields
+void StadionDsSaveMiniRecords(void);        // window thread
 int StadionDsMiniStarts(int game);          // its texts are not there yet
 void StadionDsPublishMiniTexts(const DsMiniTexts* texts);
 void StadionDsPublishMini(const DsMiniGame* state);

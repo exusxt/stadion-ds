@@ -22,6 +22,12 @@ final class MiniText {
     }
     // '#' points, '¥' money, '%' how far or how much is left
     static char unit(int game) { return game==SUSHI ? '¥' : game==MAGIKARP || game==EKANS ? '#' : '%'; }
+    // As mini_records.h counts it
+    static String record(int game, int value) {
+        if (game==RATTATA || game==DYNAMO || game==SANDSHREW) return String.format("%.2f s",value/100.0);
+        if (game==CLEFAIRY) return Integer.toString(value);
+        return unit(game)=='%' ? value+" %" : unit(game)=='¥' ? "¥"+value : Integer.toString(value);
+    }
     // The percent are what a player has left, not how far one has come.
     static boolean life(int game) { return game==CLEFAIRY || game==DROWZEE || game==METAPOD; }
     // The buttons whose meaning the game's texts name, in their order (mini_games.c). Empty: the stick.

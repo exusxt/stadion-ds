@@ -1,5 +1,6 @@
 #include "pad_assign.h"
 #ifdef __ANDROID__
+#include "ds/panel.h"
 #include "ds/tools.h"
 #endif
 #include "Engine.h"
@@ -968,6 +969,7 @@ bool PumpFrame() {
     }
 #ifdef __ANDROID__
     DsTools::pump();
+    StadionDsSaveMiniRecords();
 #endif
     Port_ProcessControllerInitRequests();
     sWindow->HandleEvents();
