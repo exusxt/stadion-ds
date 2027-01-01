@@ -49,7 +49,8 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Team", 0) ? DS_TEAM : 0) |
               (CVarGetInteger("gDS.Pick", 0) ? DS_PICK : 0) |
               (CVarGetInteger("gDS.Suggest", 0) ? DS_SUGGEST : 0) | // these two are only looked at while picking
-              (CVarGetInteger("gDS.Create", 0) ? DS_CREATE : 0);
+              (CVarGetInteger("gDS.Create", 0) ? DS_CREATE : 0) |
+              (CVarGetInteger("gDS.Advice", 0) ? DS_ADVICE : 0);
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
 int StadionDsPanelEnabled() { return enabled == 1; }
@@ -208,7 +209,12 @@ extern "C" JNIEXPORT void JNICALL DS_JNI(press)(JNIEnv*, jclass, jint code) {
     if (v.dsKoChoice == 3) return; // CPU still deciding
     const bool party = v.dsKoChoice != 1 && code >= 20 && code <= 25;
     const bool command = v.dsKoChoice == 1 ? code == 26 || code == 27
-                       : v.dsKoChoice == 2 ? code == 28 : code >= 10 && code <= 13;
+                       : v.dsKoChoice == 2 ? code == 28 : code >= 10 && code <= 14;
+    if (!v.orderSelect && !v.dsKoChoice) {
+        if (code == 14 && v.dsLock < DS_LOCK_BIDE) return; // only when there is no move to choose
+        if (code >= 10 && code <= 13 && (v.dsLock || v.dsBlocked[code - 10])) return;
+        if (party && v.dsStuck) return;
+    }
     if (v.orderSelect ? (code < 30 || code > 36) : !(party || command)) return;
     std::lock_guard<std::mutex> guard(lock);
     tap = {code, -1, false, bool(v.dsKoChoice), Clock::now() + std::chrono::milliseconds(v.orderSelect ? 110 : 350)};
@@ -252,7 +258,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         const auto& c = side.cards[i];
         const bool active = c.flags & HU_CARD_F_ACTIVE;
         int action = v.orderSelect ? 30 + i : (!active && c.hp && v.dsParty[i] ? 19 + v.dsParty[i] : 0);
-        if (v.dsKoChoice == 1 || v.dsKoChoice == 3) action = 0;
+        if (v.dsKoChoice == 1 || v.dsKoChoice == 3 || (!v.orderSelect && v.dsStuck)) action = 0;
         team.push_back({v.names[0][i], c.level, c.hp, c.max_hp, c.status, active,
                         v.iconKey[0][i], action, bool(c.flags & HU_CARD_F_PICKED)});
         if (v.dsAdvice) {
@@ -260,8 +266,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
         }
         if (active && !v.orderSelect && !v.dsKoChoice) {
             for (int k = 0; k < 4; ++k)
-                moves.push_back({v.moves[0][i][k], v.dsPP[k], v.moveTypes[0][i][k],
-                                 v.dsQuarter[k], v.dsType[k], v.dsPower[k], v.dsAccuracy[k], v.dsDescription[k]});
+                moves.push_back({v.dsMoveName[k][0] ? v.dsMoveName[k] : v.moves[0][i][k], v.dsPP[k],
+                                 v.dsMoveName[k][0] ? v.dsMoveType[k] : v.moveTypes[0][i][k],
+                                 v.dsQuarter[k], v.dsType[k], v.dsPower[k], v.dsAccuracy[k], v.dsDescription[k], bool(v.dsBlocked[k])});
         }
     }
     nlohmann::json foe = nlohmann::json::array();
@@ -292,8 +299,25 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
                                                   v.dsStats[1][i], v.dsMoveData[1][i]}));
         helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes, v.dsSleep, bool(v.dsRecharge)});
     }
+    // Advice: [replacing, turns asleep, Hyper Beam recharges, type chart, opponents not out yet, it cannot be frozen,
+    // second action of 256, which may attack, own in the order of the team, opponents]
+    nlohmann::json battle = nlohmann::json::array();
+    if (v.dsAdvise && !v.orderSelect) {
+        nlohmann::json own = nlohmann::json::array(), foes = nlohmann::json::array();
+        auto fighter = [](const DsFighter& f, bool active) {
+            return nlohmann::json::array({f.species, f.level, f.types, f.stats, f.hp, f.status, f.poison, f.pp, f.moves, f.stages,
+                                          f.flags, f.disabled, f.substitute, f.charging, active});
+        };
+        for (int row = 0; row < count; ++row)
+            own.push_back(fighter(v.dsFighters[0][cards[row]], side.cards[cards[row]].flags & HU_CARD_F_ACTIVE));
+        for (int i = 0; i < v.sides[1].count; ++i)
+            if (v.dsFighters[1][i].species) foes.push_back(fighter(v.dsFighters[1][i], v.sides[1].cards[i].flags & HU_CARD_F_ACTIVE));
+        battle = nlohmann::json::array({bool(v.dsReplacing), v.dsSleep, bool(v.dsRecharge), v.dsChart, v.dsHidden, bool(v.dsNoFreeze),
+                                        v.dsSecond, bool(v.dsSecondAttack), own, foes});
+    }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
-                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper, advice}).dump(
+                                      v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper, advice, battle,
+                                      v.dsLock}).dump(
         -1, ' ', false, nlohmann::json::error_handler_t::replace);
     auto result = env->NewByteArray(static_cast<jsize>(data.size()));
     if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(data.size()),

@@ -7,6 +7,10 @@ Android versionCode 11 · Based on [Stadion v0.2.0](https://github.com/team-hipp
 - Update the Stadion base to v0.2.0. It adds **Level adjustment** under **Enhancements → Gameplay**, on by default: Game Boy Pokémon outside a cup's level range are levelled up or down when you pick them, in the cups and in Event Battle. Those that cannot be levelled down are greyed out with the reason. Your save is never changed.
 - Moves brought back from Gold, Silver and Crystal no longer count as illegal in battle (also from Stadion v0.2.0).
 - Show and rate your own Pokémon at their adjusted level in **Team building** and **Team recommendation** on the lower screen.
+- Add optional **Battle advice** under **Battle Panel Plus**, off by default. In battles against the CPU, ★ marks the move that is worth most this turn, or the Pokémon to switch to when that is clearly better, also after one of yours fainted. It simulates the rest of the battle from the current HP, status, PP, stat changes and blocked moves.
+- Show on the lower screen which move is blocked, for example by Disable. It is struck through and cannot be tapped. The same goes for all moves when your Pokémon cannot choose one: asleep, frozen, held by a trapping move, recharging or locked into its attack. The reason is shown, and where the turn needs a confirmation, **Continue** or **Struggle** gives it.
+- Use Struggle by touch. Before, this needed the buttons.
+- After Mimic or Transform, name the moves on the lower screen that the buttons really use.
 
 ## 0.1.10
 

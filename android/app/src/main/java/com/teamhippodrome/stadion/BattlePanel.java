@@ -120,6 +120,7 @@ final class BattlePanel extends Presentation {
         private Pokedex dex;
         private final TeamPanel team = new TeamPanel(this);
         private final TeamPick pick = new TeamPick(this);
+        private final BattleHints hints = new BattleHints(this);
         private boolean dexTouch, pickTouch, oled;
 
         private boolean picking() { return data==null && dex!=null && pick.active(); }
@@ -151,6 +152,7 @@ final class BattlePanel extends Presentation {
             confirmation.clear();
             cancelTouch();
             removeCallbacks(this);
+            hints.clear();
             cry(0);
             visible(false);
             super.onDetachedFromWindow();
@@ -196,6 +198,7 @@ final class BattlePanel extends Presentation {
                     }
                 }
             }
+            hints.update(data,dex==null?null:dex.index,dex==null?null:dex.entries);
             if (dex!=null) {
                 dex.opponent(data==null?0:data.optInt(7));
                 dex.updateTools(now);
@@ -415,6 +418,7 @@ final class BattlePanel extends Presentation {
             int rows=pick ? 3 : Math.max(3,team.length());
             float h=(578-top)/rows;
             int advised=!pick && data.optInt(3)!=0 ? TeamPanel.advised(data) : -1;
+            int change=pick || data.optInt(3)!=0 ? -1 : hints.change();
             for(int i=0;i<team.length();i++) {
                 JSONArray a=team.optJSONArray(i);
                 float x=16+(pick ? i%2*390 : 0), y=top+(pick ? i/2 : i)*h;
@@ -422,9 +426,10 @@ final class BattlePanel extends Presentation {
                 int action = a.optInt(7);
                 boolean armed = confirmation.armed(action);
                 box(c,new RectF(x,y,x+378,y+h-10),action,armed||a.optBoolean(5)||(pick&&a.optBoolean(8)));
-                if (i==advised) ring(c,new RectF(x,y,x+378,y+h-10),GOLD);
+                if (i==advised || i==change) ring(c,new RectF(x,y,x+378,y+h-10),GOLD);
                 picture(c,a.optInt(6),x+8,mid,size);
-                label(c,a.optString(0),x+90,mid-15,182,24,TEXT);
+                label(c,a.optString(0),x+90,mid-15,i==change?152:182,24,TEXT);
+                if (i==change) label(c,"★",x+254,mid-15,30,24,GOLD);
                 label(c,pick?PICK[i]:"Lv. "+a.optInt(1),x+289,mid-15,78,20,GOLD);
                 if (armed) {
                     label(c,switchHint(),x+90,mid+16,274,20,GOLD);
@@ -478,23 +483,50 @@ final class BattlePanel extends Presentation {
                 }
                 if (advised>=0) this.team.advice(c,data,advised,info[0],choices[1],choices[2]);
             }
-            if (!pick) for(int k=0;k<moves.length();k++) {
-                JSONArray a=moves.optJSONArray(k);
-                String name=a.optString(0);
-                if(name.isEmpty()) continue;
-                float step=(578-top)/4, y=top+k*step;
-                int color=0xff000000|TYPES[Math.min(TYPES.length-1,a.optInt(2))];
-                box(c,new RectF(406,y,784,y+step-10),a.optInt(1)>0 || option(PanelPlus.DETAILS)?10+k:0,false);
-                label(c,KEYS[k],428,y+33,80,21,color);
-                if (option(PanelPlus.MATCHUP)) {
-                    int q=a.optInt(3,-1);
-                    label(c,PanelPlus.matchup(q),545,y+33,96,23,q>4?0xff54d68a:q<4?0xffff9269:DIM);
-                }
-                label(c,a.optInt(1)+" PP",661,y+33,106,20,DIM);
-                label(c,name,428,y+80,336,29,TEXT);
-            }
+            if (!pick && moves.length()>0) moves(c,moves,top,change);
             if (detail>=0 && detail<moves.length()) description(c,moves.optJSONArray(detail));
         }
+        private void moves(Canvas c, JSONArray moves, float top, int change) {
+            int lock=BattleHints.lock(data), best=lock==0 ? hints.move() : -1;
+            boolean pass=BattleHints.canPass(data);
+            float step=(578-top)/(lock==0 ? 4 : 4.9f), line=step<115 ? 27 : 33;
+            for(int k=0;k<moves.length();k++) {
+                JSONArray a=moves.optJSONArray(k);
+                String name=a.optString(0).trim();
+                if(name.isEmpty()) continue;
+                float y=top+k*step;
+                boolean usable=BattleHints.usable(data,a), blocked=BattleHints.blocked(a);
+                int color=usable ? 0xff000000|TYPES[Math.min(TYPES.length-1,a.optInt(2))] : 0xff5b6675;
+                RectF b=new RectF(406,y,784,y+step-10);
+                box(c,b,usable || option(PanelPlus.DETAILS)?10+k:0,false);
+                label(c,KEYS[k],428,y+line,60,21,color);
+                // The best move keeps a pale star when a switch is better still.
+                if (k==best && usable) {
+                    if (change<0) ring(c,b,GOLD);
+                    label(c,change<0?"★":"☆",500,y+line,34,24,change<0?GOLD:DIM);
+                }
+                if (blocked) label(c,BattleHints.disabled(info[0]),500,y+line,150,20,0xffff9269);
+                else if (option(PanelPlus.MATCHUP)) {
+                    int q=a.optInt(3,-1);
+                    label(c,PanelPlus.matchup(q),545,y+line,96,23,q>4?0xff54d68a:q<4?0xffff9269:DIM);
+                }
+                label(c,a.optInt(1)+" PP",661,y+line,106,20,usable?DIM:a.optInt(1)==0?0xffff9269:0xff5b6675);
+                float below=y+(step<115 ? step-35 : 80);
+                float width=label(c,name,428,below,336,step<115?25:29,usable?TEXT:0xff7b8696);
+                if (blocked) { // struck through
+                    p.setColor(0xffff9269);
+                    c.drawRect(424,below-1.5f,432+width,below+1.5f,p);
+                }
+            }
+            if (lock==0) return;
+            float y=top+4*step;
+            if (pass) box(c,new RectF(406,y,784,578),BattleHints.PASS,true);
+            String reason=BattleHints.reason(info[0],lock);
+            float mid=(y+578)/2;
+            label(c,reason,428,mid,pass?206:336,21,GOLD);
+            if (pass) label(c,"▶  "+BattleHints.pass(info[0],lock),646,mid,122,22,TEXT);
+        }
+
         private int hit(MotionEvent e) {
             for(int i=1;i<hits.length;i++) if(hits[i]!=null && hits[i].contains(
                     e.getX()*800/getWidth(),e.getY()*600/getHeight()*(dex==null?1f:600f/Pokedex.HEIGHT))) return i;
@@ -547,7 +579,7 @@ final class BattlePanel extends Presentation {
                     if (down>=TeamPanel.FOE) {
                         if (down==hit(e)) team.tap(down);
                     } else if (detail<0 && down != 0 && down == hit(e) &&
-                            (down<10 || down>13 || data.optJSONArray(2).optJSONArray(down-10).optInt(1)>0)) {
+                            (down<10 || down>13 || BattleHints.usable(data,data.optJSONArray(2).optJSONArray(down-10)))) {
                         boolean send = confirmation.accept(down, SystemClock.elapsedRealtime());
                         if (down >= 20 && down <= 25) {
                             performHapticFeedback(send ? HapticFeedbackConstants.VIRTUAL_KEY

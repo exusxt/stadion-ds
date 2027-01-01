@@ -204,7 +204,7 @@ class TeamBuilder(unittest.TestCase):
             main = Path(tmp) / "TeamBuilderTest.java"
             main.write_text(MAIN % {"names": names, "rows": chart_rows()}, encoding="utf-8")
             subprocess.run(["javac", "-encoding", "UTF-8", "-d", tmp, main, JAVA / "DexIndex.java",
-                            JAVA / "TeamBuilder.java", JAVA / "TeamCreator.java", JAVA / "Duel.java"], check=True, capture_output=True)
+                            JAVA / "TeamBuilder.java", JAVA / "TeamCreator.java", JAVA / "Duel.java", JAVA / "BattleAdvice.java"], check=True, capture_output=True)
             run = subprocess.run(["java", "-cp", tmp, "com.teamhippodrome.stadion.TeamBuilderTest"],
                                  capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

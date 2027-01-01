@@ -580,6 +580,7 @@ void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* f
             if (action == 1) bits = BTN_A;
             if (action == 2) bits = BTN_B;
             if (action >= 10 && action < 14 && MoveLegal(a, action - 10)) bits = kMoveButton[action - 10];
+            if (action == 14) bits = BTN_A; // no move is left (panel.cpp checks that): confirms Struggle
             if (action >= 20 && action < 26 && SwitchLegal(a, action - 20)) {
                 int slot = action - 20;
                 bits = TeamOf(a)->numberOfPokemonBrought < 4 ? kSwitch3[slot % 3] : kSwitch6[slot];

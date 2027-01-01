@@ -5,7 +5,7 @@ import java.util.Arrays;
 // A battle calculation for the suggestions, independent of Android: single Pokémon or teams fight each other many times
 // with their real stats, moves and types, and both sides choose sensible moves. It follows the game's default rules, but
 // leaves out what rarely decides a battle (PP, Substitute, copied moves, the exact trapping turns), so it is an estimate.
-final class Duel {
+final class Duel implements BattleAdvice.Battle {
     static final class Fighter {
         int species, level, type1, type2, baseSpeed;
         int[] stats = new int[5];          // HP, attack, defense, speed, special
@@ -47,14 +47,14 @@ final class Duel {
         FLINCH_HIT2 = 0x25, KNOCK_OUT = 0x26, CHARGE = 0x27, HALF_HP = 0x28, SPECIAL_DAMAGE = 0x29, TRAP = 0x2A, FLY = 0x2B,
         TWO_HITS = 0x2C, RECOIL = 0x30, CONFUSE = 0x31, UP2 = 0x32, HEAL = 0x38, DOWN2 = 0x3A, LIGHT_SCREEN = 0x40,
         REFLECT = 0x41, POISON = 0x42, PARALYZE = 0x43, DOWN_HIT = 0x44, CONFUSE_HIT = 0x4C, TWINEEDLE = 0x4D, RECHARGE = 0x50,
-        LEECH_SEED = 0x54;
+        SUBSTITUTE = 0x4F, LEECH_SEED = 0x54;
     private static final int KARATE_CHOP = 2, SONICBOOM = 49, SEISMIC_TOSS = 69, RAZOR_LEAF = 75, DRAGON_RAGE = 82, DIG = 91,
         TOXIC = 92, NIGHT_SHADE = 101, PSYWAVE = 149, CRABHAMMER = 152, REST = 156, SLASH = 163;
     // Types as in DexIndex; from Fire on they are special
     private static final int POISON_TYPE = 3, FIRE = 8, GRASS = 10, ELECTRIC = 11, ICE = 13;
 
     // Status: 0 none. TOXIC_POISON gets worse each turn
-    private static final int POISONED = 1, TOXIC_POISON = 2, BURNED = 3, FROZEN = 4, PARALYZED = 5, ASLEEP = 6;
+    static final int POISONED = 1, TOXIC_POISON = 2, BURNED = 3, FROZEN = 4, PARALYZED = 5, ASLEEP = 6;
     // Stats, and the stages of two more
     private static final int ATTACK = 1, DEFENSE = 2, SPEED = 3, SPECIAL = 4, AIM = 5, EVASION = 6;
 
@@ -64,12 +64,16 @@ final class Duel {
         int[] charging;                    // the move that comes next turn
         final int[] stages = new int[7];
         boolean reflect, screen, seeded, recharging, flinched, rested;
+        // Only in a battle that goes on from a Position:
+        int[] pp;                          // what is left per move, null: not counted
+        int disabled = -1, disabledFor, substitute;
 
         void start(Fighter fighter) {
             f = fighter;
             hp = f == null ? 0 : f.stats[0];
             status = sleep = 0;
             rested = false;
+            pp = null;
             enter();
         }
 
@@ -78,6 +82,8 @@ final class Duel {
             confused = 0;
             charging = null;
             reflect = screen = seeded = recharging = flinched = false;
+            disabled = -1;
+            substitute = 0;
             if (status == TOXIC_POISON) status = POISONED;
         }
 
@@ -90,14 +96,14 @@ final class Duel {
 
     private final DexIndex dex;
     private final Rules rules;
-    private final Side[][] sides = new Side[2][3];
+    private final Side[][] sides = new Side[2][6];
     private final int[] out = new int[2];
     private long seed = 1;
 
     Duel(DexIndex dex, Rules rules) {
         this.dex = dex;
         this.rules = rules;
-        for (Side[] side : sides) for (int i = 0; i < 3; i++) side[i] = new Side();
+        for (Side[] side : sides) for (int i = 0; i < 6; i++) side[i] = new Side();
     }
 
     void seed(long value) { seed = value * 0x9E3779B97F4A7C15L | 1; }
@@ -138,6 +144,8 @@ final class Duel {
             default: return 0;
         }
     }
+
+    private static final int[] STRUGGLE = move(165, 0, 50, 255, RECOIL);
 
     private static double stage(int n) { return n >= 0 ? (2 + n) / 2.0 : 2.0 / (2 - n); }
     private double effectiveness(int type, Side d) { return dex.multiplier(type, d.f.type1, d.f.type2) / 4.0; }
@@ -200,6 +208,7 @@ final class Duel {
     // How good a move looks now: the share of the target's HP, more for a win, and what a status move is worth
     private double worth(Side a, Side d, int[] m) {
         int effect = m[EFFECT];
+        if (d.substitute > 0 && !attacks(m) && !own(effect)) return .01;
         double sure = accuracy(a, d, m), health = a.hp / (double) a.f.stats[0];
         if (effect == KNOCK_OUT) return effectiveness(m[TYPE], d) > 0 ? .9 * sure : 0;
         double expected = damage(a, d, m, false) * (m[POWER] < 0 ? 1 : .925) * hits(effect);
@@ -234,6 +243,7 @@ final class Duel {
             case HEAL: return health < (m[NUMBER] == REST ? .35 : .45) ? .7 : 0;
             case REFLECT: return a.reflect ? 0 : .25;
             case LIGHT_SCREEN: return a.screen ? 0 : .25;
+            case SUBSTITUTE: return a.pp != null && a.substitute <= 0 && health > .7 ? .15 : .02;
             default: return .02;
         }
     }
@@ -241,14 +251,16 @@ final class Duel {
     private int[] choose(Side a, Side d, double chance, boolean attacks) {
         int[] best = null;
         double top = -2;
-        for (int[] m : a.f.moves) {
+        for (int i = 0; i < a.f.moves.length; i++) {
+            int[] m = a.f.moves[i];
+            if (a.disabled == i || a.pp != null && a.pp[i] <= 0) continue;
             if (!attacks && (m[POWER] != 0 || worth(a, d, m) < .05)) continue;
             double x = worth(a, d, m) + chance * random();
             if (x <= top) continue;
             top = x;
             best = m;
         }
-        return best;
+        return best != null || a.pp == null || !attacks ? best : STRUGGLE;
     }
 
     // ---- a turn ----
@@ -281,6 +293,7 @@ final class Duel {
         }
         if (m == null) return;
         int effect = m[EFFECT];
+        if (a.charging == null) spend(a, m);
         if (a.charging == null && charges(effect)) {
             a.charging = m;
             return;
@@ -299,6 +312,11 @@ final class Duel {
         }
     }
 
+    private static void spend(Side a, int[] m) {
+        if (a.pp == null) return;
+        for (int i = 0; i < a.pp.length; i++) if (a.f.moves[i] == m) a.pp[i]--;
+    }
+
     private static final int[] MANY = { 2, 2, 2, 3, 3, 3, 4, 5 };
 
     private void strike(Side a, Side d, int[] m, boolean first) {
@@ -308,6 +326,13 @@ final class Duel {
         double critical = Math.min(255, (a.f.baseSpeed + 76) / 4 * (sharp ? 8 : 1)) / 256.0;
         double total = m[POWER] == WAVE ? 1 + random(Math.max(1, a.f.level * 3 / 2)) : m[POWER] < 0 ? damage(a, d, m, false)
                 : times * damage(a, d, m, random() < critical) * (217 + random(39)) / 255;
+        if (d.substitute > 0) { // it takes the hit and everything that comes with it
+            d.substitute -= Math.max(1, (int) total);
+            if (effect == EXPLODE && d.substitute < 0) d.substitute = 0;
+            if (effect == RECOIL) a.hurt(total / 4);
+            if (effect == RECHARGE && (d.substitute > 0 || rules.rechargeOnKnockout)) a.recharging = true;
+            return;
+        }
         total = Math.min(d.hp, total);
         d.hurt(total);
         if (effect == DRAIN || effect == DREAM_EATER) a.heal(Math.max(1, total / 2));
@@ -336,6 +361,11 @@ final class Duel {
 
     private void status(Side a, Side d, int[] m) {
         int effect = m[EFFECT], full = a.f.stats[0];
+        if (effect == SUBSTITUTE && a.pp != null && a.substitute <= 0 && a.hp > full / 4) {
+            a.hp -= full / 4;
+            a.substitute = full / 4 + 1;
+        }
+        if (d.substitute > 0 && !own(effect)) return;
         if (effect >= UP && effect < UP + 6) a.raise(effect - UP + 1, 1);
         else if (effect >= UP2 && effect < UP2 + 6) a.raise(effect - UP2 + 1, 2);
         else if (effect >= DOWN && effect < DOWN + 6) d.raise(effect - DOWN + 1, -1);
@@ -362,6 +392,7 @@ final class Duel {
 
     private static void end(Side a, Side d) {
         a.flinched = false;
+        if (a.disabled >= 0 && --a.disabledFor <= 0) a.disabled = -1;
         if (a.hp <= 0 || d.hp <= 0) return;
         int full = a.f.stats[0];
         if (a.status == POISONED || a.status == BURNED) a.hurt(full / 16);
@@ -374,7 +405,10 @@ final class Duel {
 
     // a is the player's. The computer's choice is a little less sure.
     private void turn(Side a, Side b) {
-        int[] mine = a.charging != null ? a.charging : choose(a, b, .02, true);
+        turn(a, b, a.charging != null ? a.charging : choose(a, b, .02, true));
+    }
+
+    private void turn(Side a, Side b, int[] mine) {
         int[] theirs = b.charging != null ? b.charging : choose(b, a, .1, true);
         double fast = a.speed(), other = b.speed();
         // Quick Attack goes first, Counter last; only the former matters here
@@ -516,6 +550,159 @@ final class Duel {
             }
         }
         return false;
+    }
+
+    // ---- a battle that goes on from where it is (for BattleAdvice) ----
+
+    // A Pokémon as it stands now. What the player cannot know (how long it sleeps, for example) is drawn anew each game.
+    static final class Now {
+        Fighter f;
+        int hp, status, poison;            // status as above; poison: Toxic's next damage in sixteenths
+        int[] pp;                          // null: not counted
+        int[] stages = new int[7];         // from ATTACK on
+        int substitute, disabled = -1;     // HP of the doll; place of the disabled move
+        int[] charging;                    // the move that comes this turn
+        boolean confused, seeded, reflect, screen, recharging;
+    }
+
+    static final class Position {
+        Now[] own, foe;                    // foe: those that were out. Six at most, the fainted ones may be left out
+        int active, foeActive;
+        Fighter[] hidden = {};             // who else the opponent may have brought,
+        int hiddenCount;                   // and how many of them it did
+        boolean replacing;                 // the own one fainted and the next one comes in before the turn
+        boolean trapped;                   // held by a trapping move: no move, but a switch is possible
+    }
+
+    // Options: 0 to 3 a move, from SWITCH on one of own, WAIT when no move can be chosen (asleep, trapped, out of PP).
+    static final int SWITCH = 10, WAIT = -1;
+    private static final int LONGEST = 100;
+
+    private Position at;
+    private final int[] size = new int[2];
+    private int turns;
+
+    void position(Position p) { at = p; }
+
+    int[] options() {
+        int[] found = new int[10];
+        int n = 0;
+        Now me = at.own[at.active];
+        if (!at.replacing) {
+            boolean choice = false;
+            if (!at.trapped && me.status != ASLEEP && me.status != FROZEN) {
+                for (int i = 0; i < me.f.moves.length; i++) {
+                    if (i == me.disabled || me.f.moves[i][NUMBER] == 0 || me.pp != null && me.pp[i] <= 0) continue;
+                    found[n++] = i;
+                    choice = true;
+                }
+            }
+            if (!choice) found[n++] = WAIT;
+        }
+        for (int i = 0; i < at.own.length; i++) if (i != at.active && at.own[i].hp > 0) found[n++] = SWITCH + i;
+        return Arrays.copyOf(found, n);
+    }
+
+    private void set(Side s, Now now) {
+        s.start(now.f);
+        s.hp = now.hp;
+        s.status = now.status;
+        s.poison = Math.max(1, now.poison);
+        if (s.status == ASLEEP) s.sleep = 1 + random(rules.sleep);
+        s.pp = now.pp == null ? null : now.pp.clone();
+        System.arraycopy(now.stages, 0, s.stages, 0, 7);
+        s.confused = now.confused ? 1 + random(4) : 0;
+        s.charging = now.charging;
+        s.reflect = now.reflect;
+        s.screen = now.screen;
+        s.seeded = now.seeded;
+        s.recharging = now.recharging;
+        s.substitute = now.substitute;
+        s.disabled = now.disabled;
+        s.disabledFor = 1 + random(6);
+    }
+
+    @Override public void begin(int game, int option) {
+        if ((game & 31) == 0) stop();
+        seed(game + 1); // the same luck for every option
+        size[0] = at.own.length;
+        size[1] = at.foe.length;
+        out[0] = at.active;
+        out[1] = at.foeActive;
+        for (Side[] side : sides) for (Side s : side) s.start(null);
+        for (int i = 0; i < size[0]; i++) set(sides[0][i], at.own[i]);
+        for (int i = 0; i < size[1]; i++) set(sides[1][i], at.foe[i]);
+        int left = at.hidden.length;
+        for (int i = 0, need = Math.min(at.hiddenCount, 6 - size[1]); i < left && need > 0; i++) {
+            if (random(left - i) >= need) continue;
+            sides[1][size[1]++].start(at.hidden[i]);
+            need--;
+        }
+        turns = 0;
+        if (at.replacing) {
+            out[0] = option - SWITCH;
+            sides[0][out[0]].enter();
+        } else {
+            sides[0][out[0]].flinched = at.trapped;
+            move(option);
+        }
+    }
+
+    private void move(int option) {
+        Side a = sides[0][out[0]], b = sides[1][out[1]];
+        if (option >= SWITCH) { // the opponent has chosen its move for the one that leaves
+            int[] theirs = b.charging != null ? b.charging : choose(b, a, .1, true);
+            out[0] = option - SWITCH;
+            a = sides[0][out[0]];
+            a.enter();
+            foe(b, a, theirs, true);
+            end(a, b);
+            end(b, a);
+        } else if (option >= 0 && a.charging == null) {
+            turn(a, b, a.f.moves[option]);
+        } else {
+            turn(a, b);
+        }
+        turns++;
+        replace();
+    }
+
+    private void replace() {
+        for (int s = 0; s < 2; s++) {
+            if (sides[s][out[s]].hp > 0) continue;
+            Side against = sides[1 - s][out[1 - s]];
+            int best = -1;
+            double top = 0;
+            for (int i = 0; i < size[s]; i++) {
+                if (sides[s][i].hp <= 0) continue;
+                double x = match(sides[s][i], against);
+                if (best >= 0 && x <= top) continue;
+                best = i;
+                top = x;
+            }
+            if (best < 0) continue;
+            out[s] = best;
+            sides[s][best].enter();
+        }
+    }
+
+    @Override public boolean over() { return left(0) <= 0 || left(1) <= 0 || turns >= LONGEST; }
+    @Override public void turn() { move(WAIT); }
+
+    // What is left of a team, 1 for all in full health
+    private double left(int s) {
+        double sum = 0;
+        for (int i = 0; i < size[s]; i++) {
+            Side x = sides[s][i];
+            if (x.hp > 0) sum += (.3 + .7 * x.hp / x.f.stats[0]) * (x.status == 0 ? 1 : x.status == FROZEN || x.status == ASLEEP ? .6 : .85);
+        }
+        return sum / Math.max(1, size[s]);
+    }
+
+    // Winning is what counts. What is left tells close options apart.
+    @Override public double result() {
+        double mine = left(0), theirs = left(1);
+        return (mine > 0 && theirs <= 0 ? .8 : 0) + .1 * (1 + mine - theirs);
     }
 
     private static boolean alive(Side[] side) { return side[0].hp > 0 || side[1].hp > 0 || side[2].hp > 0; }

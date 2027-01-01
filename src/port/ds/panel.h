@@ -3,7 +3,21 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16, DS_TEAM = 32, DS_PICK = 64, DS_SUGGEST = 128, DS_CREATE = 256 };
+enum { DS_DETAILS = 1, DS_MATCHUP = 2, DS_FOE = 4, DS_ANIMATE = 8, DS_STAGES = 16, DS_TEAM = 32, DS_PICK = 64, DS_SUGGEST = 128, DS_CREATE = 256, DS_ADVICE = 512 };
+// What keeps the own active Pokémon from choosing freely. Up to DS_LOCK_BIDE_ON the turn goes on without the menu.
+enum { DS_LOCK_NONE, DS_LOCK_RECHARGE, DS_LOCK_RAMPAGE, DS_LOCK_CHARGE, DS_LOCK_RAGE, DS_LOCK_BIDE_ON, DS_LOCK_BIDE, DS_LOCK_HOLDING,
+       DS_LOCK_ASLEEP, DS_LOCK_FROZEN, DS_LOCK_NO_MOVES, DS_LOCK_HELD };
+// A Pokémon as it stands in the battle, for the advice (BattleAdvice.java)
+enum { DS_IS_CONFUSED = 1, DS_IS_SEEDED = 2, DS_IS_REFLECT = 4, DS_IS_SCREEN = 8, DS_IS_RECHARGING = 16, DS_WAS_OUT = 32 };
+enum { DS_FIGHTER_MOVES = 9 };
+typedef struct {
+    unsigned char species, level, types[2], status, poison; // types as in DsCatalog, status a hu_status
+    unsigned char disabled, substitute, charging, flags;    // disabled: the slot + 1; charging: the move
+    unsigned char pp[4], moves[DS_FIGHTER_MOVES][5];        // number, type, power, accuracy, effect
+    signed char stages[6];
+    unsigned short hp, stats[5];
+} DsFighter;
+
 // One immutable, localized catalog per game process. Indexed by National Dex number.
 typedef struct {
     char names[152][64], types[15][32];
@@ -20,6 +34,7 @@ void StadionDsPublishCatalog(const DsCatalog* catalog);
 #define StadionDsPickCanEnter StadionDsPickCanEnterJp
 #define StadionDsPickDonor StadionDsPickDonorJp
 #define StadionDsBattleRules StadionDsBattleRulesJp
+#define StadionDsHarderMewtwo StadionDsHarderMewtwoJp
 #endif
 void StadionDsLoadCatalog(void);
 int StadionDsOptions(void);
@@ -79,6 +94,7 @@ void StadionDsPickReset(void);
 void StadionDsPickDonor(const void* roster); // Round 2's Prime Cup rentals: names and trainer of the created Pokémon
 int StadionDsCreatedMoves(int created, unsigned char moves[4]); // what the lower screen chose, 0: nothing yet
 void StadionDsBattleRules(unsigned char* sleep, unsigned char* recharge); // as DsPickPool's
+int StadionDsHarderMewtwo(unsigned char moves[DS_PICK_FOE_MOVES], int* second, int* secondAttack); // 0: it is off
 void StadionDsPickFrame(void* carousel);
 void StadionDsPickRemove(void* tray, int slot);
 int StadionDsPickCanEnter(void* tray);
