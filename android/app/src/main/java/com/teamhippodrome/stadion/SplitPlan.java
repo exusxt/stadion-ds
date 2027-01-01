@@ -32,4 +32,11 @@ final class SplitPlan {
         panel=new int[]{split,edge,end,edge+height};
         right=new int[]{split,edge+height,end,h-edge};
     }
+
+    // for a screen that does not begin at the corner
+    SplitPlan shift(int dx, int dy) {
+        for (int[] r : new int[][]{game,panel,left,right})
+            for (int i=0;i<4;i++) r[i]+=i%2==0 ? dx : dy;
+        return this;
+    }
 }

@@ -69,6 +69,9 @@ final class TouchTest {
                 for (int j = 0; j < i; j++)
                     check(name + " overlap " + i + j, all[i][0] >= all[j][2] || all[j][0] >= all[i][2] || all[i][1] >= all[j][3] || all[j][1] >= all[i][3]);
             }
+            int[] before = p.game.clone();
+            p.shift(5, 7);
+            check(name + " shifted", p.game[0] == before[0] + 5 && p.game[1] == before[1] + 7 && p.game[2] == before[2] + 5 && p.game[3] == before[3] + 7);
             int pw = p.panel[2] - p.panel[0], ph = p.panel[3] - p.panel[1];
             check(name + " panel", Math.abs(pw * 3 - ph * 4) <= 4);
             PadKeys k = p.beside ? PadKeys.leftBeside() : PadKeys.leftBelow();

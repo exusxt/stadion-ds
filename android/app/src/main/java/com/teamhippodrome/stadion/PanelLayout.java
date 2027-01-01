@@ -13,6 +13,8 @@ final class PanelLayout extends ViewGroup {
     private TouchPad pad, right, line, small;
     private SplitPlan plan;
     private int planWidth, planHeight, cutLeft, cutRight, edge;
+    private final int[] bars=new int[4]; // left, top, right, bottom: system bars that do not go away
+    private final Runnable keepClear=this::keepClear;
     private boolean overTabs=true; // before the game has started there are no tabs
 
     // side: one screen, beside the game
@@ -88,14 +90,35 @@ final class PanelLayout extends ViewGroup {
             edge=radius/5;
             plan=null;
             requestLayout();
+            // A bar that comes back for a moment only lies over the buttons. SDL hides it again after two seconds.
+            removeCallbacks(keepClear);
+            postDelayed(keepClear,barsShown(insets) ? 3000 : 0);
         }
         return super.onApplyWindowInsets(insets);
+    }
+
+    private static boolean barsShown(WindowInsets insets) {
+        return android.os.Build.VERSION.SDK_INT>=30 && (insets.isVisible(WindowInsets.Type.navigationBars()) ||
+                insets.isVisible(WindowInsets.Type.statusBars()));
+    }
+
+    // A bar that stays gets its own place, so that no button is under it.
+    private void keepClear() {
+        WindowInsets insets=getRootWindowInsets();
+        if (insets==null || android.os.Build.VERSION.SDK_INT<30) return;
+        android.graphics.Insets b=insets.getInsets(WindowInsets.Type.navigationBars()|WindowInsets.Type.statusBars());
+        int[] now={b.left,b.top,b.right,b.bottom};
+        if (java.util.Arrays.equals(now,bars)) return;
+        System.arraycopy(now,0,bars,0,4);
+        plan=null;
+        requestLayout();
     }
 
     private void plan(int w, int h) {
         if (board==null || w<=0 || h<=0 || (plan!=null && planWidth==w && planHeight==h)) return;
         boolean wide=TouchPad.split()==2;
-        plan=new SplitPlan(w,h,wide ? 16 : 4,wide ? 9 : 3,cutLeft,cutRight,edge);
+        plan=new SplitPlan(w-bars[0]-bars[2],h-bars[1]-bars[3],wide ? 16 : 4,wide ? 9 : 3,
+                Math.max(0,cutLeft-bars[0]),Math.max(0,cutRight-bars[2]),edge).shift(bars[0],bars[1]);
         planWidth=w;
         planHeight=h;
         final SplitPlan now=plan;
