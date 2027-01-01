@@ -65,6 +65,10 @@ Much more to play, and much easier to set up.
 | **Leagues** | Four, from Poké Ball to Master Ball | Four, from Poké Ball to Master Ball |
 | **Trainers** | New ones with their own teams and lines | New ones with their own teams and lines |
 
+![Cup selection with the Junior Cup at the bottom left and the Ultra Cup at the bottom right, beside the Prime Cup](docs/assets/cups/selection.jpg)
+
+*Screenshot from the AYN Thor, with the German ROM and an HD pack.*
+
 - **Your own progress and teams.** Both cups keep their own medals and registered teams, apart from the Prime Cup.
 - **A rival who comes back.** While the Ultra Cup is on, Pokémon Trainer Exus is the last opponent there and of the Prime Cup's Master Ball.
 - **On the lower screen too.** Team recommendation, team helper and battle advice work in both cups.
@@ -79,13 +83,17 @@ Turn them on under **Tools → Stadion DS → Extra cups**. Both are off by defa
 
 | How hard should it be? | How much help do you want? |
 | --- | --- |
-| ![Illustration of the assistant asking for the difficulty, from as easy to as hard as possible](docs/assets/easy/level.png) | ![Illustration of the assistant asking for the help you want: full help, only info or no help](docs/assets/easy/help.png) |
+| ![Assistant asking for the difficulty, from as easy to as hard as possible](docs/assets/easy/level.png) | ![Assistant asking for the help you want: full help, only info or no help](docs/assets/easy/help.png) |
 
 | The red door | It asks first |
 | --- | --- |
-| ![Illustration of the lower screen in battle with a red door button at the end of the tabs](docs/assets/easy/door.png) | ![Illustration of the question before going back to the launcher, with the buttons to keep playing or leave](docs/assets/easy/question.png) |
+| ![Lower screen with the touch controller and the red door button at the end of the tabs](docs/assets/easy/door.png) | ![Question before going back to the launcher, with the buttons to keep playing or leave](docs/assets/easy/question.png) |
 
-*Illustrations with sample data, with the panel in German.*
+| Or touch the picture | Auto-play |
+| --- | --- |
+| ![Red door button at the top of the game's picture](docs/assets/easy/door-picture.jpg) | ![Launcher with the Auto-play switch below the PLAY button](docs/assets/easy/auto-play.png) |
+
+*Screenshots from the AYN Thor, in German.*
 
 See the guides to the [cups](docs/STADION_DS.md#custom-cups-extra-cups), the [assistant](docs/STADION_DS.md#setup-assistant) and the [way back to the launcher](docs/STADION_DS.md#back-to-the-launcher) for details.
 
@@ -99,13 +107,13 @@ See the guides to the [cups](docs/STADION_DS.md#custom-cups-extra-cups), the [as
 
 | Touch controller | A mini-game |
 | --- | --- |
-| ![Illustration of the lower screen with a full N64 touch controller](docs/assets/touch/controls.png) | ![Illustration of the lower screen in a mini-game with scores, record, stick and a large A button](docs/assets/touch/mini-game.png) |
+| ![Lower screen with a full N64 touch controller](docs/assets/touch/controls.png) | ![Illustration of the lower screen in a mini-game with scores, record, stick and a large A button](docs/assets/touch/mini-game.png) |
 
 | One screen | On a phone |
 | --- | --- |
 | ![Illustration of the one-screen mode with a mini-game on the left and the panel on the right](docs/assets/touch/one-screen.png) | ![Layout sketch of the one-screen mode on a phone with a placeholder for the game picture](docs/assets/touch/phone.png) |
 
-*Illustrations with sample data, with the panel in German. The phone is a layout sketch with a placeholder for the game's picture.*
+*The controller is a screenshot from the AYN Thor. The other images are illustrations with sample data. The panel is in German. The phone is a layout sketch with a placeholder for the game's picture.*
 
 See the [touch and one-screen guide](docs/STADION_DS.md#touch-controller-and-one-screen-v021) for details.
 

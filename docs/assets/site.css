@@ -161,3 +161,4 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:600px){:is(#team-helper,#team-building,#battle-advice,#touch,#easy) .thor-grid{grid-template-columns:1fr}}
 .thor-grid .wide>a{aspect-ratio:16/9}
 .thor-grid figcaption a{display:inline;background:none;border-radius:0;text-decoration:underline}
+#cups img{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:24px}
