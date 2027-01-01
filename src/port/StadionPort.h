@@ -499,6 +499,7 @@ void PortEnh_DisableShown(void);
 // image the screen tiles), so the bars there sit on the screen's own background; nothing at 4:3.
 #ifdef __ANDROID__
 int StadionDsHasHD(void);
+int StadionDsCreating(void); // the lower screen also offers created Pokémon (team_pick.c)
 #endif
 void PortEnh_OrderSelectFrame(const uint8_t required[2], const uint8_t picked[2]);
 void PortEnh_OrderSelectEnd(void);

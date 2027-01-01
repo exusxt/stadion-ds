@@ -12,8 +12,8 @@ final class TeamPanel {
             GOLD=BattlePanel.Board.GOLD, GREEN=0xff54d68a, WARN=0xffff9269;
     private final BattlePanel.Board board;
     private JSONArray source;
-    private String foeKey="";
-    private int selected=-1, stars;
+    private String foeKey="", picked="";                 // picked: whom the suggested three are for
+    private int selected=-1, stars, lead;
     private TeamHelper.Matchup[][] table;
 
     TeamPanel(BattlePanel.Board board) { this.board=board; }
@@ -38,11 +38,9 @@ final class TeamPanel {
         for (int i=0;i<m;i++) if (!known(foes.optJSONArray(i).optInt(1))) return false;
         String key=foes.toString();
         if (!key.equals(foeKey)) { foeKey=key; selected=-1; }
-        int[] levels=new int[n];
         TeamHelper.Matchup[][] result=new TeamHelper.Matchup[n][m];
         for (int i=0;i<n;i++) {
             JSONArray mon=own.optJSONArray(i), attacks=mon.optJSONArray(2), entry=dex.entries[mon.optInt(0)];
-            levels[i]=mon.optInt(1);
             int[] moves=new int[attacks.length()];
             for (int k=0;k<moves.length;k++) moves[k]=type(attacks.optJSONArray(k));
             for (int f=0;f<m;f++) {
@@ -50,9 +48,55 @@ final class TeamPanel {
                 result[i][f]=TeamHelper.rate(dex.index,moves,entry.optInt(2),entry.optInt(3),foe.optInt(2),foe.optInt(3));
             }
         }
-        stars=helper.optInt(0)==3 && n>3 ? TeamHelper.suggest(result,levels,helper.optInt(1)) : 0;
+        if (helper.optInt(0)==3 && n>3) suggest(helper,own,foes,dex);
+        else { picked=""; stars=0; }
         table=result;
         return true;
+    }
+
+    // The three that win the most calculated battles, and who of them begins. It takes a moment, so the stars follow.
+    private void suggest(JSONArray helper, JSONArray own, JSONArray foes, Pokedex dex) {
+        String key=helper.toString();
+        if (key.equals(picked)) return;
+        picked=key;
+        stars=0;
+        final Duel.Fighter[] mine=fighters(own,0,1,dex), theirs=fighters(foes,1,2,dex);
+        final Duel.Rules rules=new Duel.Rules();
+        rules.sleep=helper.optInt(4);
+        rules.rechargeOnKnockout=helper.optBoolean(5);
+        final DexIndex index=dex.index;
+        final int cap=helper.optInt(1);
+        TeamPick.background(() -> {
+            int[] three=new Duel(index,rules).pick(mine,theirs,cap,100,new double[1]);
+            board.post(() -> {
+                if (three==null || !key.equals(picked)) return;
+                for (int i : three) stars|=1<<i;
+                lead=three[0];
+                board.invalidate();
+            });
+        });
+    }
+
+    private static Duel.Fighter[] fighters(JSONArray list, int species, int level, Pokedex dex) {
+        Duel.Fighter[] out=new Duel.Fighter[list.length()];
+        for (int i=0;i<out.length;i++) {
+            JSONArray mon=list.optJSONArray(i), stats=mon.optJSONArray(3), rows=mon.optJSONArray(4), entry=dex.entries[mon.optInt(species)];
+            Duel.Fighter f=out[i]=new Duel.Fighter();
+            f.species=mon.optInt(species);
+            f.level=mon.optInt(level);
+            f.type1=entry.optInt(2);
+            f.type2=entry.optInt(3);
+            f.baseSpeed=entry.optJSONArray(4).optInt(3);
+            for (int k=0;k<5;k++) f.stats[k]=Math.max(1,stats.optInt(k));
+            int[][] moves=new int[4][];
+            int n=0;
+            for (int k=0;k<4;k++) {
+                JSONArray row=rows.optJSONArray(k);
+                if (row.optInt(0)!=0) moves[n++]=Duel.move(row.optInt(0),type(row),row.optInt(2),row.optInt(3),row.optInt(4));
+            }
+            f.moves=java.util.Arrays.copyOf(moves,n);
+        }
+        return out;
     }
 
     // The game's move types leave a gap for Steel, the chart does not.
@@ -77,20 +121,23 @@ final class TeamPanel {
 
     private static String[] words(int region) {
         switch (region) {
-            case 5: return new String[]{"Conseil","fort","faible","faible à","subit"};
-            case 6: return new String[]{"Vorschlag","stark","schwach","schwach gegen","erhält"};
-            case 7: return new String[]{"Sugerencia","fuerte","débil","débil a","recibe"};
-            case 8: return new String[]{"Consiglio","forte","debole","debole a","subisce"};
-            case 9: return new String[]{"おすすめ","有利","不利","弱点","被ダメ"};
-            default: return new String[]{"Suggested","strong","weak","weak to","takes"};
+            case 5: return new String[]{"Conseil","fort","faible","faible à","subit","commence"};
+            case 6: return new String[]{"Vorschlag","stark","schwach","schwach gegen","erhält","beginnt"};
+            case 7: return new String[]{"Sugerencia","fuerte","débil","débil a","recibe","empieza"};
+            case 8: return new String[]{"Consiglio","forte","debole","debole a","subisce","inizia"};
+            case 9: return new String[]{"おすすめ","有利","不利","弱点","被ダメ","先発"};
+            default: return new String[]{"Suggested","strong","weak","weak to","takes","starts"};
         }
     }
 
     private void header(Canvas c, Pokedex dex, JSONArray foes, String[] words) {
         if (selected<0) {
             board.label(c,"1P",20,34,56,24,GOLD);
-            board.label(c,"STADION  DS",82,34,160,22,TEXT);
-            if (stars!=0) board.label(c,"★ "+words[0],262,34,125,19,GOLD);
+            if (stars==0) board.label(c,"STADION  DS",82,34,160,22,TEXT);
+            else {
+                float x=82+board.label(c,"★ "+words[0],82,34,140,19,GOLD)+20;
+                board.label(c,"★1 "+words[5],x,34,380-x,19,GOLD);
+            }
             board.label(c,"▲ "+words[1],400,34,95,19,GREEN);
             board.label(c,"▼ "+words[2],508,34,130,19,WARN);
             return;
@@ -134,7 +181,7 @@ final class TeamPanel {
             board.box(c,new RectF(x,y,x+378,y+121),card.optInt(7),card.optBoolean(8));
             board.picture(c,card.optInt(6),x+10,y+60,70);
             board.label(c,card.optString(0),x+92,y+25,185,24,TEXT);
-            if ((stars & 1<<i)!=0) board.label(c,"★",x+288,y+25,30,24,GOLD);
+            if ((stars & 1<<i)!=0) board.label(c,i==lead ? "★1" : "★",x+282,y+25,38,24,GOLD);
             board.label(c,BattlePanel.Board.PICK[i],x+324,y+25,44,20,GOLD);
             types(c,dex,entry,x+92,y+54,250,18,false);
             if (selected<0) overview(c,dex,foes,table[i],x+92,y+91);

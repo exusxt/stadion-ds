@@ -31,14 +31,6 @@ final class TeamHelperTest {
     static void advise(String what, int[] attack, int[] defense, int[] hp, int[] status, boolean raised, int want) {
         check(what, TeamHelper.advise(attack, defense, hp, new int[]{100, 100, 100}, status, 0, raised), want);
     }
-    static TeamHelper.Matchup[][] table(int[][] verdicts) {
-        TeamHelper.Matchup[][] t = new TeamHelper.Matchup[verdicts.length][verdicts[0].length];
-        for (int i = 0; i < t.length; i++) for (int j = 0; j < t[i].length; j++) {
-            t[i][j] = new TeamHelper.Matchup();
-            t[i][j].verdict = verdicts[i][j];
-        }
-        return t;
-    }
     public static void main(String[] args) {
         for (int[] row : dex.chart) java.util.Arrays.fill(row, 10);
         int[][] rows = {%(rows)s};
@@ -52,12 +44,6 @@ final class TeamHelperTest {
         rate("Immune defender", new int[]{NORMAL}, FLYING, FLYING, GROUND, GROUND, 4, 0, 0, 1);
         rate("Both immune", new int[]{NORMAL}, NORMAL, NORMAL, GHOST, GHOST, 0, 0, 0, 0);
         rate("No damaging move", new int[]{}, WATER, WATER, NORMAL, NORMAL, 0, 4, -1, -1);
-        int[] fifty = {50, 50, 50, 50, 50, 50};
-        int[][] v = {{1,0,0,0}, {1,1,0,0}, {0,0,1,0}, {0,0,0,1}, {-1,-1,-1,-1}, {1,0,0,-1}};
-        check("coverage", TeamHelper.suggest(table(v), fifty, 0), 2 | 4 | 8);
-        check("cap allows 50 50 55", TeamHelper.suggest(table(v), new int[]{50, 55, 50, 50, 50, 50}, 155), 2 | 4 | 8);
-        check("cap forbids 55 55 50", TeamHelper.suggest(table(v), new int[]{50, 55, 55, 50, 50, 50}, 155), 1 | 2 | 8);
-        check("no legal three", TeamHelper.suggest(table(v), new int[]{60, 60, 60, 60, 60, 60}, 155), 0);
         int[] full = {100, 100, 100}, ok = {0, 0, 0};
         advise("strong reserve", new int[]{4, 8, 4}, new int[]{4, 4, 4}, full, ok, false, 1);
         advise("active already strong", new int[]{8, 16, 4}, new int[]{4, 2, 4}, full, ok, false, 0);

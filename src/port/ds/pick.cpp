@@ -6,6 +6,7 @@
 #include <chrono>
 #include <mutex>
 #include <string>
+#include <vector>
 #include <jni.h>
 #include <nlohmann/json.hpp>
 
@@ -14,6 +15,7 @@ using Clock = std::chrono::steady_clock;
 using Json = nlohmann::json;
 std::mutex lock;
 std::string pool;
+std::vector<std::array<unsigned char, 4>> created; // the moves of the created Pokémon
 int generation = 0;
 DsPickState state{};
 Clock::time_point published{};
@@ -34,18 +36,27 @@ void StadionDsPublishPool(const DsPickPool* p) {
     Json mons = Json::array(), foes = Json::array(), moves = Json::array();
     for (int i = 0; i < p->count; ++i) {
         const auto& m = p->mons[i];
-        mons.push_back({m.name, m.species, m.level, m.source, m.moves, m.stats});
+        Json known = m.moves;
+        if (i >= p->created) { // all that it can learn
+            known = Json::array();
+            for (int move = 1; move < DS_PICK_MOVES; ++move) {
+                if (p->learn[i - p->created][move / 8] >> (move % 8) & 1) known.push_back(move);
+            }
+        }
+        mons.push_back({m.name, m.species, m.level, m.source, known, m.stats});
     }
     for (int i = 0; i < p->trainers; ++i) {
         Json team = Json::array();
-        for (const auto& mon : p->foes[i]) if (mon[0]) team.push_back(Json::array({mon[0], mon[1]}));
+        for (const auto& mon : p->foes[i]) if (mon.species) team.push_back(Json::array({mon.species, mon.level, mon.moves, mon.stats}));
         foes.push_back(team);
     }
-    for (const auto& m : p->moves) moves.push_back({m.name, m.type, m.value, m.accuracy});
+    for (const auto& m : p->moves) moves.push_back({m.name, m.type, m.power, m.accuracy, m.effect});
     auto bytes = Json({mons, foes, moves, p->rentals, p->rule, p->ball, p->round2, p->minLevel, p->maxLevel,
-                       p->levelCap, p->unique, p->registering}).dump(-1, ' ', false, Json::error_handler_t::replace);
+                       p->levelCap, p->unique, p->registering, p->suggest,
+                       p->sleep, p->recharge, p->noFreeze, p->second, p->secondAttack}).dump(-1, ' ', false, Json::error_handler_t::replace);
     std::lock_guard<std::mutex> guard(lock);
     pool.swap(bytes);
+    created.clear();
     ++generation;
     tap = {};
 }
@@ -75,6 +86,13 @@ int StadionDsTakePick(int values[6]) {
 unsigned StadionDsPickButtons() {
     const unsigned held = buttons.load();
     return held && Clock::now().time_since_epoch().count() < buttonsUntil.load() ? held : 0;
+}
+
+int StadionDsCreatedMoves(int index, unsigned char moves[4]) {
+    std::lock_guard<std::mutex> guard(lock);
+    if (index < 0 || index >= static_cast<int>(created.size())) return 0;
+    std::copy(created[index].begin(), created[index].end(), moves);
+    return 1;
 }
 
 #define PICK_JNI(name) Java_com_teamhippodrome_stadion_TeamPick_##name
@@ -120,4 +138,13 @@ extern "C" JNIEXPORT void JNICALL PICK_JNI(send)(JNIEnv* env, jclass, jint from,
         tap.values = values;
         tap.deadline = Clock::now() + std::chrono::milliseconds(500);
     }
+}
+
+extern "C" JNIEXPORT void JNICALL PICK_JNI(create)(JNIEnv* env, jclass, jint from, jintArray given) {
+    std::vector<jint> values(given ? env->GetArrayLength(given) : 0);
+    if (!values.empty()) env->GetIntArrayRegion(given, 0, static_cast<jsize>(values.size()), values.data());
+    std::vector<std::array<unsigned char, 4>> next(values.size() / 4);
+    for (size_t i = 0; i < next.size() * 4; ++i) next[i / 4][i % 4] = static_cast<unsigned char>(values[i]);
+    std::lock_guard<std::mutex> guard(lock);
+    if (from == generation) created.swap(next);
 }

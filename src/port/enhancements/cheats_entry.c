@@ -21,6 +21,9 @@
 
 #include "StadionPort.h"
 #include "cheats.h"
+#ifdef __ANDROID__
+#include "../ds/panel.h"
+#endif
 
 #define SPECIES_COUNT 151
 #define RENTALS_MAX 256 // (a Pokémon's place in the list is kept in a byte)
@@ -127,6 +130,9 @@ void PortCheat_EntryRentalsLoad(const RentalRoster* roster, const RentalRoster* 
     free(sEntryRentals);
     free(sMewRentals);
     sEntryRentals = sMewRentals = NULL;
+#ifdef __ANDROID__
+    StadionDsPickDonor(donor);
+#endif
     if (roster == NULL || donor == NULL || roster->count == 0 || roster->count > RENTALS_MAX) {
         return;
     }

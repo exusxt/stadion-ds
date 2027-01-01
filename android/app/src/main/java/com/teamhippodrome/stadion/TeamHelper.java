@@ -50,21 +50,4 @@ final class TeamHelper {
     static int verdict(int attack, int defense) {
         return attack>0 && attack>=2*defense ? 1 : defense>0 && defense>=2*attack ? -1 : 0;
     }
-
-    // The three that are strong against the most opponents, then with the best balance. Bit mask, 0 for none.
-    static int suggest(Matchup[][] table, int[] levels, int cap) {
-        int best = 0, bestScore = Integer.MIN_VALUE, n = table.length;
-        for (int a=0; a<n; a++) for (int b=a+1; b<n; b++) for (int c=b+1; c<n; c++) {
-            if (cap>0 && levels[a]+levels[b]+levels[c]>cap) continue;
-            int covered = 0, balance = 0;
-            for (int f=0; f<table[a].length; f++) {
-                int x = table[a][f].verdict, y = table[b][f].verdict, z = table[c][f].verdict;
-                if (x>0 || y>0 || z>0) covered++;
-                balance += x+y+z;
-            }
-            int score = covered*100+balance;
-            if (score>bestScore) { bestScore = score; best = 1<<a | 1<<b | 1<<c; }
-        }
-        return best;
-    }
 }

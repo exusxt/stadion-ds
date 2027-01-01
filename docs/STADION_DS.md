@@ -105,10 +105,11 @@ On a handheld, test a long press followed by a short tap, switching with two tap
 When you pick your Pokémon for a battle against the CPU, the opponent's team appears above your own cards. Your cards keep their touch action and L still takes the picks back.
 
 - ▲ lists the opponents a Pokémon is strong against, ▼ those it is weak against. The value compares the best type multiplier among your damaging moves with the best multiplier of the opponent's own types against you. At least twice as good is strong, at most half as good is weak.
-- ★ marks the three that together are strong against the most opponents, within the cup's level limit. Without a choice of three there are no stars.
+- ★ marks the three to bring, within the cup's level limit. Since v0.1.10 they are the ones that win the most simulated battles (see [How a team is rated](#how-a-team-is-rated)), so they need not be the ones with the most ▲. The stars appear a moment after the cards. Without a choice of three there are none.
+- **★1** (since v0.1.10) marks who of the three should start in these battles. The opponent's first Pokémon is not known, so it is a random one of its three. The Pokémon you pick first starts the battle. The order of the other two does not matter, as you choose freely after a KO.
 - Tap an opponent to see its weaknesses and, on each of your cards, the move with the best type multiplier. Tap it again to go back.
 
-The helper uses the original Gen I chart: optional type rules are only loaded when the battle starts. Stats, move power, accuracy and same-type bonus do not count. Status moves, special damage formulas and Dream Eater are left out. The opponent's moves and its three picks are not shown. With two human players the panel shows no teams, as before.
+▲, ▼ and the weaknesses use the original Gen I chart: optional type rules are only loaded when the battle starts. Stats, move power, accuracy and same-type bonus do not count. Status moves, special damage formulas and Dream Eater are left out. The opponent's moves and stats go into the simulation but are never shown, and neither are its three picks. With two human players the panel shows no teams, as before.
 
 **After a KO:** with **Switch after KO** and its **Next opponent** option on, the switch question also recommends staying in or switching to one of your reserves. The recommended card gets a gold frame and the recommended answer is green. This is only a hint: nothing is preselected or blocked, and you can pick any answer and any healthy reserve as before.
 
@@ -116,23 +117,43 @@ The helper uses the original Gen I chart: optional type rules are only loaded wh
 - A switch is recommended only to a reserve that is at least even and a class better than the active Pokémon. Raised stats lift the active one by a class, because switching loses them. Fainted Pokémon are never suggested.
 - Only the announced species' types are used. Without the announcement there is no recommendation.
 
-The rating is in `TeamHelper.java` (tested by `tools/test_ds_team_helper.py`), the drawing in `TeamPanel.java`.
+The type comparison is in `TeamHelper.java` (tested by `tools/test_ds_team_helper.py`), the drawing in `TeamPanel.java`.
 
 ### Team building (v0.1.9)
 
 On the screen where you pick your six, for a battle or to register a team, the lower screen shows the party, the rentals and, with a Game Boy save loaded, your own party and boxes. Tap a Pokémon to pick it and a slot to empty it. Only Pokémon the cup allows are listed. The upper screen follows, and the buttons keep working. Its questions, such as the final confirmation, can be answered with A and B on the lower screen. This is for player 1 only.
 
-**Suggestion** recommends six for the Poké, Petit, Pika and Prime Cup, by ball and round. Free Battle, the Gym Leader Castle and Vs. Mewtwo have no suggestion.
+**Suggestion** has its own switch since v0.1.10: **Team recommendation** below **Team building**. It is off by default and only works while **Team building** is on. Without it the lower screen just picks, without stars or ratings. It recommends six for the Poké, Petit, Pika and Prime Cup by ball, for the Gym Leader Castle and for Vs. Mewtwo (both since v0.1.10), in both rounds. Free Battle has no suggestion.
 
-- Each of your Pokémon is compared with all six Pokémon of all eight trainers: the damage of its best move (power, accuracy, same-type bonus, type chart, stats, level) against the damage of a solid move of the opponent's own types. The faster one gets a small bonus. Moves that take two turns count half. Status moves and moves that faint the user do not count.
-- You bring three to a battle, so a team is rated by its best three against each trainer, within the cup's level total. The six with the best sum win, and the weakest trainer counts twice.
-- **5 / 8** means the Pokémon is one of the best three against five of the eight trainers. A green trainer number means strong, gold means close.
-- Of the opponents only species and level are used. Their names, teams and moves are not shown, and their moves are not used.
+In the castle you pick a new team for every gym, so the suggestion is for the gym you chose on the map. The Elite Four and the rival (**R**) are fought with the same six, so they are rated together. The rival's team depends on the Game Boy save you picked, as in the game. With **Continues in the Gym Leader Castle** set to **Cup** it covers both gyms of the pair. The team list for registering opens before the map, so a registered team is rated against the eight gym leaders. From level 51 the castle's opponents rise to your highest level, and the rating accounts for that. Against Mewtwo all six fight, so they are rated by what they achieve one after the other. The **Harder Vs Mewtwo Fight** option counts: its extra moves, that it cannot be frozen, and its second action in round 2.
+
+- **5 / 8** means the Pokémon is one of the best three against five of the eight trainers.
+- A trainer number is green (strong) if your best three win at least 65 % of the simulated battles, gold (close) from 35 %, and orange (hard) below.
+- The opponents' teams, moves and stats are used for the calculation but never shown.
 - **Another one** leaves out the three most used Pokémon of the current suggestion.
 
-The game side is in `src/port/enhancements/team_pick.c`, the hand-over in `src/port/ds/pick.cpp`, the rating in `TeamBuilder.java` (tested by `tools/test_ds_team_builder.py`) and the drawing in `TeamPick.java`.
+#### How a team is rated
 
-On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, and the same with **Better rental navigation** off.
+`Duel.java` simulates battles with the real level, stats, types and moves of both sides. It knows the usual rules: accuracy, critical hits, same-type bonus, status conditions, stat changes, healing, recoil, charging, recharging, trapping and fixed damage. Both sides choose sensible moves. The rules for sleep and for Hyper Beam after a knockout follow your battle rules, the others are the default ones. PP, Substitute, Transform, copied moves and the CPU's exact decisions are left out, so the result is an estimate, not a promise.
+
+Every Pokémon of yours fights every opponent on its own. `TeamBuilder.java` looks for the six whose best three do well against each trainer, within the cup's level total. The hard trainers count most, because all have to be beaten in a row. The trainer numbers then come from full battles of three against three. The calculation runs in the background and usually takes a few seconds at most.
+
+#### Create Pokémon (v0.1.10)
+
+**Create Pokémon** below **Team recommendation** adds a **Created** list and filter. It is off by default and needs the other two switches. There is one entry per species that the cup allows, or two when a level total applies: at the lowest and at the highest level.
+
+- Moves: the four that win the most simulated battles against the trainers ahead, out of those the species and the ones it evolves from learn by level-up up to that level (Red, Blue and Yellow) or from a TM or HM. The lists come from your ROM.
+- Stats: every DV and all stat experience at the maximum, three PP Ups.
+- Rules: the cup's species, level range and level total apply, and so does the level at which a species evolves or can first be caught. In the castle they are at level 50, since the opponents rise from 51 on. Mew and Mewtwo also need **Mew & Mewtwo** on. **Enter any Pokémon** does not loosen these rules.
+- The game treats them like rentals. They exist in the picked team, a registered team and a saved challenge, never on a Game Boy save.
+
+The game side is in `LoadCreated` (`team_pick.c`), the choice of moves in `TeamCreator.java`.
+
+#### Files and tests
+
+The game side is in `src/port/enhancements/team_pick.c`, the hand-over in `src/port/ds/pick.cpp`, the rating in `TeamBuilder.java` and `Duel.java` (tested by `tools/test_ds_team_builder.py`) and the drawing in `TeamPick.java`.
+
+On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, and the same with **Better rental navigation** off. With **Create Pokémon** on, check that the moves and level on the lower screen match the card and the battle, also after registering the team and after resuming a saved challenge.
 
 ## Build and test
 

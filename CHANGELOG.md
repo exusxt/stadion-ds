@@ -1,5 +1,16 @@
 # Stadion DS changelog
 
+## 0.1.10
+
+Android versionCode 10 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
+
+- Recommend six Pokémon in the Gym Leader Castle too: for the gym you chose, and for the Elite Four together with the rival, in both rounds. A team you register there is rated against the eight gym leaders.
+- Recommend six Pokémon against Mewtwo, where all six fight.
+- Make the recommendation optional: turn on **Team recommendation** below **Team building**. It is off by default, also after an update from 0.1.9. Picking by touch works without it.
+- Rate the suggestions by simulated battles against the trainers ahead, with their real moves and stats, instead of a comparison of types and stats. This covers every cup, ball and round, the castle and Mewtwo. Trainers you are likely to lose to are now marked as hard.
+- Suggest the three of the team helper with the same simulation and mark who should start (★1). ▲ and ▼ still compare types.
+- Add **Create Pokémon** below **Team recommendation**, off by default. It adds strong Pokémon that fit the cup to the list and the suggestion, with the highest regular stats and moves their species can learn at that level. The cup's species, level and level total rules apply. Mew and Mewtwo need the **Mew & Mewtwo** rental option and a cup that allows them. Game Boy saves are not changed.
+
 ## 0.1.9
 
 Android versionCode 9 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).

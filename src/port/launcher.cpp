@@ -1961,13 +1961,19 @@ class LauncherWindow : public Ship::GuiWindow {
                 return;
             }
             if (mDSPlus) {
-                row("gDS.Details", Tr("DS_DETAILS"), 56, 0);
-                row("gDS.Matchup", Tr("DS_MATCHUP"), 102, 0);
-                row("gDS.Foe", Tr("DS_FOE"), 148, 0);
-                row("gDS.Animate", Tr("DS_HP"), 194, 0);
-                row("gDS.Stages", Tr("DS_STAGES"), 240, 0);
-                row("gDS.Team", Tr("DS_TEAM"), 286, 0);
-                row("gDS.Pick", Tr("DS_PICK"), 332, 0);
+                row("gDS.Details", Tr("DS_DETAILS"), 54, 0);
+                row("gDS.Matchup", Tr("DS_MATCHUP"), 90, 0);
+                row("gDS.Foe", Tr("DS_FOE"), 126, 0);
+                row("gDS.Animate", Tr("DS_HP"), 162, 0);
+                row("gDS.Stages", Tr("DS_STAGES"), 198, 0);
+                row("gDS.Team", Tr("DS_TEAM"), 234, 0);
+                row("gDS.Pick", Tr("DS_PICK"), 270, 0);
+                ImGui::BeginDisabled(!CVarGetInteger("gDS.Pick", 0));
+                row("gDS.Suggest", "    " + Tr("DS_SUGGEST"), 306, 0);
+                ImGui::BeginDisabled(!CVarGetInteger("gDS.Suggest", 0));
+                row("gDS.Create", "        " + Tr("DS_CREATE"), 342, 0);
+                ImGui::EndDisabled();
+                ImGui::EndDisabled();
                 row("gDS.Tools", Tr("DS_TOOLS_TAB"), 378, 0);
                 return;
             }

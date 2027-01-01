@@ -35,6 +35,10 @@ static std::atomic<bool> oled{false};
 int StadionDsOled() { return oled.load(); }
 void StadionDsSetOled(int on) { oled = on != 0; }
 int StadionDsOptions() { return options.load(); }
+extern "C" int StadionDsCreating() { // StadionPort.h
+    const int all = DS_PICK | DS_SUGGEST | DS_CREATE;
+    return (options.load() & all) == all;
+}
 void StadionDsInitPanel() {
     StadionDsSetOled(CVarGetInteger("gDS.Oled", 0));
     options = (CVarGetInteger("gDS.Details", 0) ? DS_DETAILS : 0) |
@@ -43,7 +47,9 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Animate", 0) ? DS_ANIMATE : 0) |
               (CVarGetInteger("gDS.Stages", 0) ? DS_STAGES : 0) |
               (CVarGetInteger("gDS.Team", 0) ? DS_TEAM : 0) |
-              (CVarGetInteger("gDS.Pick", 0) ? DS_PICK : 0);
+              (CVarGetInteger("gDS.Pick", 0) ? DS_PICK : 0) |
+              (CVarGetInteger("gDS.Suggest", 0) ? DS_SUGGEST : 0) | // these two are only looked at while picking
+              (CVarGetInteger("gDS.Create", 0) ? DS_CREATE : 0);
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
 }
 int StadionDsPanelEnabled() { return enabled == 1; }
@@ -270,7 +276,8 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
             break;
         }
     }
-    // Team helper: [how many to pick, level cap, own [species, level, damaging moves], opponent [name, species]]
+    // Team helper: [how many to pick, level cap, own [species, level, damaging moves, stats, moves],
+    // opponent [name, species, level, stats, moves], turns asleep, Hyper Beam recharges]
     nlohmann::json helper = nlohmann::json::array();
     if (v.orderSelect && v.dsTeam) {
         nlohmann::json own = nlohmann::json::array(), foes = nlohmann::json::array();
@@ -278,11 +285,12 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(snapshot)(JNIEnv* env, jclass) {
             nlohmann::json attacks = nlohmann::json::array();
             for (int k = 0; k < 4; ++k)
                 if (v.dsDamaging[i][k]) attacks.push_back(nlohmann::json::array({v.moves[0][i][k], v.moveTypes[0][i][k]}));
-            own.push_back(nlohmann::json::array({side.cards[i].species, side.cards[i].level, attacks}));
+            own.push_back(nlohmann::json::array({side.cards[i].species, side.cards[i].level, attacks, v.dsStats[0][i], v.dsMoveData[0][i]}));
         }
         for (int i = 0; i < v.sides[1].count; ++i)
-            foes.push_back(nlohmann::json::array({v.names[1][i], v.sides[1].cards[i].species}));
-        helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes});
+            foes.push_back(nlohmann::json::array({v.names[1][i], v.sides[1].cards[i].species, v.dsLevels[i],
+                                                  v.dsStats[1][i], v.dsMoveData[1][i]}));
+        helper = nlohmann::json::array({side.brought, v.dsLevelCap, own, foes, v.dsSleep, bool(v.dsRecharge)});
     }
     const auto data = nlohmann::json({bool(v.orderSelect), team, moves, v.dsKoChoice,
                                       v.dsOptions, foe, v.dsStages, species, v.dsIncoming, helper, advice}).dump(
