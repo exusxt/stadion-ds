@@ -213,6 +213,30 @@ int Port_Enh_RivalLookup(uint64_t key); // -1: not known
 int Port_Enh_BetterRentalNavigationEnabled(void);
 void Port_Enh_SetBetterRentalNavigationEnabled(int on);
 
+// Level adjustment (LEVEL_ADJUSTMENT.md): gEnhancements.LevelAdjustment (PORT_LEVEL_ADJUSTMENT=0/1 overrides it). The
+// game side is level_adjustment.c, which publishes what was levelled, and what can't be, for level_adjustment.cpp to
+// draw over the game's picture: the highlighted Pokémon of the pick screen, or both parties in Event Battle.
+int Port_Enh_LevelAdjustmentEnabled(void);
+void Port_Enh_SetLevelAdjustmentEnabled(int on);
+enum { PORT_LEVEL_NOTE_NONE, PORT_LEVEL_NOTE_CHANGED, PORT_LEVEL_NOTE_MIN, PORT_LEVEL_NOTE_MOVES };
+typedef struct PortEnhLevelNote {
+    uint8_t status;    // PORT_LEVEL_NOTE_*: levelled, or not because of its lowest obtainable level or its moves
+    uint8_t from;      // its own level
+    uint8_t level;     // the new level, the lowest obtainable one (MIN) or the one it can't go down to (MOVES)
+    uint8_t player;    // Event Battle: 1 or 2
+    uint8_t moveCount; // MOVES: the moves in the way and the level each is learnt at
+    uint8_t moveLevels[4];
+    char name[PORT_ENH_TEXT]; // UTF-8, as the moves
+    char moves[4][PORT_ENH_TEXT];
+} PortEnhLevelNote;
+typedef struct PortEnhLevelView {
+    int32_t event; // Event Battle
+    int32_t count;
+    PortEnhLevelNote notes[12];
+} PortEnhLevelView;
+void Port_Enh_PublishLevels(const PortEnhLevelView* view);
+int Port_Enh_LatestLevels(PortEnhLevelView* out); // 0 when neither screen is showing
+
 // Harder vs Mewtwo (game_specific/1/HARDER_VS_MEWTWO.md, MEWTWO_AI_RULES.md): gEnhancements.HarderMewtwo, one of
 // PORT_MEWTWO_* (PORT_HARDER_MEWTWO=off / easy / medium / hard / lunatic / kaizo or the number overrides it). On by
 // default at Easy (the 10% tier, the spec's requested target).

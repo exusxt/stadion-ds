@@ -7015,6 +7015,13 @@
 #define PortEnh_IsGlitch PortEnh_IsGlitch_cp2j
 #define PortEnh_IsMissingno PortEnh_IsMissingno_cp2j
 #define PortEnh_LZClaim PortEnh_LZClaim_cp2j
+#define PortEnh_LevelAdjustFrame PortEnh_LevelAdjustFrame_cp2j
+#define PortEnh_LevelAdjustParty PortEnh_LevelAdjustParty_cp2j
+#define PortEnh_LevelAdjustPick PortEnh_LevelAdjustPick_cp2j
+#define PortEnh_LevelAdjustReset PortEnh_LevelAdjustReset_cp2j
+#define PortEnh_LevelBlocked PortEnh_LevelBlocked_cp2j
+#define PortEnh_LevelPartyFrame PortEnh_LevelPartyFrame_cp2j
+#define PortEnh_LevelPartyLoaded PortEnh_LevelPartyLoaded_cp2j
 #define PortEnh_MemoryScreenEnd PortEnh_MemoryScreenEnd_cp2j
 #define PortEnh_MemoryScreenFrame PortEnh_MemoryScreenFrame_cp2j
 #define PortEnh_MemoryScreenPickFrame PortEnh_MemoryScreenPickFrame_cp2j
@@ -7080,6 +7087,7 @@
 #define PortEnh_TmSpeedFromBattle PortEnh_TmSpeedFromBattle_cp2j
 #define PortEnh_TmSpeedToBattle PortEnh_TmSpeedToBattle_cp2j
 #define PortEnh_TmTrainerLoaded PortEnh_TmTrainerLoaded_cp2j
+#define PortEnh_TradebackMoves PortEnh_TradebackMoves_cp2j
 #define PortEnh_TurnOrder PortEnh_TurnOrder_cp2j
 #define PortReplay_Active PortReplay_Active_cp2j
 #define PortReplay_AfterMove PortReplay_AfterMove_cp2j

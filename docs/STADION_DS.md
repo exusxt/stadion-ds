@@ -121,7 +121,7 @@ The type comparison is in `TeamHelper.java` (tested by `tools/test_ds_team_helpe
 
 ### Team building (v0.1.9)
 
-On the screen where you pick your six, for a battle or to register a team, the lower screen shows the party, the rentals and, with a Game Boy save loaded, your own party and boxes. Tap a Pokémon to pick it and a slot to empty it. Only Pokémon the cup allows are listed. The upper screen follows, and the buttons keep working. Its questions, such as the final confirmation, can be answered with A and B on the lower screen. This is for player 1 only.
+On the screen where you pick your six, for a battle or to register a team, the lower screen shows the party, the rentals and, with a Game Boy save loaded, your own party and boxes. Tap a Pokémon to pick it and a slot to empty it. Only Pokémon the cup allows are listed. Since v0.2.0, with **Level adjustment** on (**Enhancements → Gameplay**, on by default), your own Pokémon appear at the level they would enter the cup with, and the suggestion is calculated with that level. Those that cannot be levelled down are left out; the upper screen shows them greyed out with the reason. The upper screen follows, and the buttons keep working. Its questions, such as the final confirmation, can be answered with A and B on the lower screen. This is for player 1 only.
 
 **Suggestion** has its own switch since v0.1.10: **Team recommendation** below **Team building**. It is off by default and only works while **Team building** is on. Without it the lower screen just picks, without stars or ratings. It recommends six for the Poké, Petit, Pika and Prime Cup by ball, for the Gym Leader Castle and for Vs. Mewtwo (both since v0.1.10), in both rounds. Free Battle has no suggestion.
 
@@ -153,7 +153,7 @@ The game side is in `LoadCreated` (`team_pick.c`), the choice of moves in `TeamC
 
 The game side is in `src/port/enhancements/team_pick.c`, the hand-over in `src/port/ds/pick.cpp`, the rating in `TeamBuilder.java` and `Duel.java` (tested by `tools/test_ds_team_builder.py`) and the drawing in `TeamPick.java`.
 
-On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, and the same with **Better rental navigation** off. With **Create Pokémon** on, check that the moves and level on the lower screen match the card and the battle, also after registering the team and after resuming a saved challenge.
+On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, a Pokémon that **Level adjustment** changes (the level on both screens and in battle) and one it cannot, and the same with **Better rental navigation** off. With **Create Pokémon** on, check that the moves and level on the lower screen match the card and the battle, also after registering the team and after resuming a saved challenge.
 
 ## Build and test
 
@@ -190,7 +190,7 @@ The ROM exporter uses Stadion segment tables and archive indices plus Stadium4x 
 
 ## Android versioning
 
-Edit `android/gradle.properties`. For each DS release, set `stadionDsVersion` to the GitHub release version without the leading v and increase `stadionDsVersionCode`. When integrating upstream, record the upstream release and the short upstream commit in `stadionBaseVersion` and `stadionBaseCommit`. The current base is [108 commits after v0.1.1](https://github.com/team-hippodrome/stadion/compare/v0.1.1...14c3af7).
+Edit `android/gradle.properties`. For each DS release, set `stadionDsVersion` to the GitHub release version without the leading v and increase `stadionDsVersionCode`. When integrating upstream, record the upstream release and the short upstream commit in `stadionBaseVersion` and `stadionBaseCommit`. The current base is [v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8).
 
 Android shows `<DS version>+stadion.<base version>.g<commit>`. The local signing script derives the filename from the signed manifest. GitHub tags use only the DS version. Existing release assets keep their original names.
 

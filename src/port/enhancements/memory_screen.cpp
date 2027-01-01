@@ -49,7 +49,7 @@ class MemoryScreenWindow : public Ship::GuiWindow {
 
         if (!v.open) {
             if (v.hint != PORT_MEM_HINT_NONE) {
-                DrawHint(v.hint == PORT_MEM_HINT_C_LEFT ? "PORT_MEMORY_HINT_C_LEFT" : "PORT_MEMORY_HINT");
+                DrawHint(PortOverlay::MemoryHintId(v.hint));
             }
             return;
         }
@@ -181,6 +181,10 @@ class MemoryScreenWindow : public Ship::GuiWindow {
 };
 
 } // namespace
+
+const char* PortOverlay::MemoryHintId(int hint) {
+    return hint == PORT_MEM_HINT_C_LEFT ? "PORT_MEMORY_HINT_C_LEFT" : "PORT_MEMORY_HINT";
+}
 
 void PortOverlay::InstallMemoryScreen(void* gui) {
     auto w = std::make_shared<MemoryScreenWindow>();

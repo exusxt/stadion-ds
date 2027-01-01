@@ -1,5 +1,13 @@
 # Stadion DS changelog
 
+## 0.2.0
+
+Android versionCode 11 · Based on [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8).
+
+- Update the Stadion base to v0.2.0. It adds **Level adjustment** under **Enhancements → Gameplay**, on by default: Game Boy Pokémon outside a cup's level range are levelled up or down when you pick them, in the cups and in Event Battle. Those that cannot be levelled down are greyed out with the reason. Your save is never changed.
+- Moves brought back from Gold, Silver and Crystal no longer count as illegal in battle (also from Stadion v0.2.0).
+- Show and rate your own Pokémon at their adjusted level in **Team building** and **Team recommendation** on the lower screen.
+
 ## 0.1.10
 
 Android versionCode 10 · Stadion base unchanged at v0.1.1 + 114 commits (ad7dfaa).
