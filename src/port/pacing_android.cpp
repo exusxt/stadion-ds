@@ -30,6 +30,7 @@ int gMisses = 0;     // timestamps far off the grid in a row (a refresh-rate swi
 int64_t gLast = 0;   // previous callback's timestamp
 int64_t gDeltas[8] = {};
 int gDeltaCount = 0;
+int gOtherRate = 0;  // callbacks in a row whose refresh is not the grid's
 
 // the shortest of the recent callback intervals: one refresh (callbacks that came late skip refreshes, never add any)
 double RecentRefresh() {
@@ -45,7 +46,11 @@ void OnVsync(int64_t t) {
     std::lock_guard<std::mutex> g(gGridLock);
     if (gLast != 0) gDeltas[gDeltaCount++ % 8] = t - gLast;
     gLast = t;
-    if (gAnchor != 0 && gPeriod > 0) {
+    // A switch between 120 and 60 Hz can leave every (or every other) timestamp on the old grid, so the misses below
+    // never add up: in-between frames then stayed planned for 120 Hz on a 60 Hz display, all of them late.
+    const double recent = gDeltaCount >= 8 ? RecentRefresh() : 0;
+    gOtherRate = gPeriod > 0 && recent > 0 && std::fabs(recent - gPeriod) > gPeriod / 10 ? gOtherRate + 1 : 0;
+    if (gAnchor != 0 && gPeriod > 0 && gOtherRate < 30) {
         double cycles = std::round((double)(t - gAnchor) / gPeriod);
         int64_t predicted = gAnchor + (int64_t)(cycles * gPeriod);
         int64_t err = t - predicted;
@@ -65,11 +70,15 @@ void OnVsync(int64_t t) {
     if (Port_PacingTrace() && std::fabs(refresh - gPeriod) > 100000) {
         fprintf(stderr, "[pacing] display clock: Choreographer, %.2f Hz\n", 1e9 / refresh);
     }
+    if (gPeriod > 0 && std::fabs(refresh - gPeriod) > gPeriod / 10) { // ([ds-audio] lines go into the diagnostics)
+        fprintf(stderr, "[ds-audio] display refresh %.2f -> %.2f Hz\n", 1e9 / gPeriod, 1e9 / refresh);
+    }
     gPeriod = refresh;
     gAnchor = t;
     gBaseT = t;
     gBaseN = 0;
     gMisses = 0;
+    gOtherRate = 0;
 }
 
 void FrameCallback(int64_t frameTimeNanos, void* data) {
