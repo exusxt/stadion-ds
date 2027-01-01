@@ -108,9 +108,9 @@ std::string CartHeader(const fs::path& rom) {
     return in.read(reinterpret_cast<char*>(header.data()), header.size()) ? Encode(header) : "";
 }
 
-// The enhancements' files beside a Stadium save: <save>.hue, .memory, .mewtwo, .rival
+// The enhancements' files beside a Stadium save: <save>.hue, .memory, .mewtwo, .rival, .cups
 void ReadSide(const fs::path& save, std::map<std::string, std::vector<uint8_t>>& side) {
-    for (const char* suffix : { ".hue", ".memory", ".mewtwo", ".rival" }) {
+    for (const char* suffix : { ".hue", ".memory", ".mewtwo", ".rival", ".cups" }) {
         std::vector<uint8_t> data;
         if (ReadFile(fs::u8path(Port::PathUtf8(save) + suffix), data, kSaveLimit)) side[suffix] = std::move(data);
     }
@@ -242,7 +242,7 @@ bool Read(const fs::path& file, Pack& pack, std::string& error) {
                 std::string unused;
                 if (!Port::NormalizeStadiumSave(save.data, normalized, unused, stadium->kind)) return false;
                 save.data = std::move(normalized);
-                for (const char* suffix : { ".hue", ".memory", ".mewtwo", ".rival" })
+                for (const char* suffix : { ".hue", ".memory", ".mewtwo", ".rival", ".cups" })
                     if (entry.at("side").contains(suffix))
                         save.side[suffix] = Decode(entry.at("side").at(suffix).get<std::string>());
             }

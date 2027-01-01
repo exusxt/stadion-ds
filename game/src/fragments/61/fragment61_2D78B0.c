@@ -1232,6 +1232,7 @@ void Rental_LoadRosterForMode(void) {
             var_a1 += 0x1F;
         }
         D_84211B38 = Rental_LoadRosterFile(temp_a0, var_a1); // PORT: was BinArchive_GetFile
+        StadionDsCupRentals(D_84211B38); // PORT: Stadion DS's custom cups
         // PORT: the Missingno Rental gag (src/port/enhancements/gags.c)
         D_84211B38 = PortEnh_MissingnoRentals(D_84211B38);
         // PORT: Both rental extensions use Round 2's Prime Cup as their donor, and so do the created Pokémon.

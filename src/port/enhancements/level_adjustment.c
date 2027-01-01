@@ -64,6 +64,10 @@ static s32 CupRules(hu_la_rules* rules, s32 port) {
         case 5:
             Rules(rules, port, 15, 20, 50);
             return 1;
+        case 6: // Stadion DS's custom cups: no total
+            if (StadionDsCup() == DS_CUP_NONE) return 0;
+            Rules(rules, port, 1, StadionDsCupMaxLevel(), 0);
+            return 1;
         default:
             return 0;
     }

@@ -875,6 +875,8 @@ static s16 Rental_CategorySpeciesMask(s16 category) {
             return 8;
         case 5:
             return 0x10;
+        case 6: // (Stadion DS's custom cups)
+            return 0x20;
         default:
             return 1;
     }
@@ -943,8 +945,9 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
                         var_s0 = Rental_MonMeetsCategoryFilter(&sp50, 0xF, 0x14, 0x10);
                         break;
 
-                    case 6:
-                        var_s0 = Rental_MonMeetsCategoryFilter(&sp50, 1, 0x64, 0x20);
+                    case 6: // PORT: also Stadion DS's custom cups
+                        var_s0 = StadionDsCupTakes(sp50.species.id) &&
+                                 Rental_MonMeetsCategoryFilter(&sp50, 1, StadionDsCupMaxLevel(), 0x20);
                         break;
 
                     case 7:
@@ -958,7 +961,8 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
 
                 // PORT: level adjustment: one that can't be levelled is listed too, greyed out with the reason
                 if (fits == PORT_LEVEL_BLOCKED) {
-                    var_s0 = Rental_MonMeetsCategoryFilter(&sp50, 1, 0x64, Rental_CategorySpeciesMask(arg2));
+                    var_s0 = StadionDsCupTakes(sp50.species.id) &&
+                             Rental_MonMeetsCategoryFilter(&sp50, 1, 0x64, Rental_CategorySpeciesMask(arg2));
                     blocked += var_s0;
                 }
 

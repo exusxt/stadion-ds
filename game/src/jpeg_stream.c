@@ -1175,6 +1175,10 @@ void* BinArchive_GetFile(BinArchive* archive, s32 file_number) {
         if (glc != NULL) {
             return glc;
         }
+        glc = StadionDsTrainerFile(archive, file_number); // (Stadion DS's custom cups)
+        if (glc != NULL) {
+            return glc;
+        }
     }
 
     if (PORT_GETENV_ONCE("PORT_TRACE"))

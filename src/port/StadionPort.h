@@ -149,6 +149,53 @@ int Port_NcBackgroundFile(int mode, int file);
 // The marked offset of a Japanese ROM offset (0: no Japanese ROM)
 uint32_t Port_NcJapanRom(uint32_t jpOffset);
 
+// Stadion DS's custom cups (ds/cups.cpp, enhancements/custom_cups.c; "Custom cups" in docs/STADION_DS.md). Both run as
+// the Prime Cup (mode and rule category 6); while StadionDsCup() names one, its trainers, rentals, rules, names and
+// progress stand in for the Prime Cup's. Session_SetMode clears it; the stadium select screen and a resumed session set
+// it. Without Android, and in the Japanese game's code, there are none.
+#define DS_CUP_NONE 0
+#define DS_CUP_ULTRA 1  // all at level 75
+#define DS_CUP_JUNIOR 2 // levels 35 to 40, no second evolutions
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+int StadionDsCup(void);
+void StadionDsSetCup(int cup);
+// Whether the cup is switched on in the launcher (and the loaded ROM can have it)
+int StadionDsCupOn(int cup);
+int StadionDsCupMaxLevel(void); // of the cup being played
+// Divisions cleared (0-4), in Round 1 or 2; setting only raises it
+int StadionDsCupClears(int cup, int round2);
+void StadionDsSetCupClears(int cup, int round2, int clears);
+// A row of translation/ds_cups.csv in the chosen text language and the game's encoding; upper: in capitals
+const char* StadionDsCupText(const char* id, int upper);
+const char* StadionDsCupName(int cup); // in capitals, as the game writes its cups
+// The name of the cup being played where the game's tables say Prime Cup (NULL: none is played, or another string)
+const char* StadionDsCupTableText(uint32_t table, uint32_t index);
+// custom_cups.c: whether the cup being played takes the species; a trainer's name and picture number for the trainer
+// memory (slot: the place in the cup); what the trainer of the current battle says before it, or once beaten (NULL: nothing)
+int StadionDsCupTakes(int species);
+const char* StadionDsTrainerName(int cup, int division, int slot);
+int StadionDsTrainerPortrait(int cup, int division, int slot);
+const char* StadionDsTrainerLine(int beaten);
+// Exus in the Prime Cup is another trainer than the one he stands in for, so the memory keeps him apart
+#define DS_MEMORY_EXUS 8
+int StadionDsIsPrimeExus(int mode, int division, int slot);
+struct BinArchive;
+// A file of the trainer archive with the custom cups' trainers, or the Prime Cup's with Exus, in a main pool block
+// (NULL: the ROM's own)
+void* StadionDsTrainerFile(struct BinArchive* archive, int number);
+// The Prime Cup's rentals (a RentalRoster in host order) become the custom cup's, if one is being played
+void StadionDsCupRentals(void* roster);
+#else
+#define StadionDsCup() 0
+#define StadionDsSetCup(cup) ((void)0)
+#define StadionDsCupOn(cup) 0
+#define StadionDsCupMaxLevel() 100
+#define StadionDsCupTakes(species) 1
+#define StadionDsTrainerLine(beaten) NULL
+#define StadionDsTrainerFile(archive, number) NULL
+#define StadionDsCupRentals(roster) ((void)0)
+#endif
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Input and saves (src/port/os_devices.cpp)
 // ---------------------------------------------------------------------------------------------------------------------

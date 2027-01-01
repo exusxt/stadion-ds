@@ -41,6 +41,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     # the launcher's text in every language (src/port/launcher_text.cpp)
     z.write(root / "translation/launcher.csv", "translation/launcher.csv")
     z.write(root / "translation/rules.csv", "translation/rules.csv") # and that of its battle rules
+    z.write(root / "translation/ds_cups.csv", "translation/ds_cups.csv") # and of Stadion DS's custom cups
     # the translations of each source ROM's text the game draws in the chosen language (src/port/text_lookup.cpp;
     # translation/README.md). Only the tables: they hold no ROM text.
     for src in ("en", "es", "fr", "de", "it", "jp"):
