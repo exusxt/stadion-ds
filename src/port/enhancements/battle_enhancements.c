@@ -892,7 +892,8 @@ static void BattleAdvice(PortEnhBattleView* v) {
     const int choosing = sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION;
     const int replacing = sActivePokemon[0]->state.replacementState == 0x10;
     int s, i, k, a, d, out = 0;
-    if (!choosing || v->dsKoChoice || sMembers[0] != 1 || sMembers[1] != 1 || sActivePokemon[1]->state.replacementState == 0x10 ||
+    if (!choosing || v->dsKoChoice || sMembers[0] != 1 || sMembers[1] != 1 ||
+        (sActivePokemon[1]->state.replacementState == 0x10 && !replacing) || // (both can fall at once)
         (v->dsLock >= DS_LOCK_RECHARGE && v->dsLock <= DS_LOCK_HOLDING)) {
         ready = ready && choosing;
         return;

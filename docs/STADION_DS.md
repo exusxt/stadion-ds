@@ -103,15 +103,16 @@ On a handheld, test a long press followed by a short tap, switching with two tap
 
 ### Battle advice (v0.2.0)
 
-With **Battle advice** on, a gold frame and ★ mark the best choice while you give your order in a battle against the CPU: a move, or the Pokémon to switch to. If a switch is better, the best move still has a pale ☆. After one of yours fainted, ★ shows who should follow. It is only a hint. The question after a KO of the opponent stays with the team helper.
+With **Battle advice** on, a gold frame and ★ mark the best choice while you give your order in a battle against the CPU: a move, or the Pokémon to switch to. If a switch is better, the best move still has a pale ☆. After one of yours fainted, ★ shows who should follow. If both fainted at once, nobody knows yet whom the opponent sends in, so any it may still have counts. It is only a hint. The question after a KO of the opponent stays with the team helper.
 
-- Every usable move and every possible switch is played to the end up to 2000 times from the battle as it stands. The one that wins most is the advice. Only when two are close, what is left of both teams decides.
+- Every usable move and every possible switch is played to the end up to 2000 times from the battle as it stands. The one that wins most is the advice. Only when two are close, what is left of both teams decides, and how long it takes. Of attacks that are as good as equal, the one that looks strongest by itself is taken.
+- A move that does no damage has to be clearly better than the best attack. Moves that can do nothing now, such as a status move on an opponent that has a status already, and healing above five sixths of the HP are left out while there is another choice.
 - HP, status, PP, stat changes, confusion, Leech Seed, Substitute, Reflect, Light Screen, Disable, charging, recharging and trapping count, and so do the active type rules. A switch gives the opponent a free turn, which counts too, and it has to be clearly better, so the advice does not go back and forth.
 - As for the team helper's three, the opponent's moves and stats go into the calculation but are never shown. Which Pokémon it has brought, what it chooses this turn and how long sleep, confusion or Disable last are not used.
 - The simulation is simplified. The opponent does not switch, and Counter, Bide, Metronome, Mirror Move, Mimic, Transform, Haze, Mist, Focus Energy and Disable as your own move count as doing nothing, so they are never recommended.
 - There is no advice while your Pokémon is locked into an attack, in battles between two players and in tag battles.
 
-Measured with the real trainers of all cups and the castle and random rental teams, three against three, in the same simplified model, so as a comparison and not as a promise for the game: always the strongest move won 48 % of 1476 battles, the move that looks best in itself 53 %, the advice 64 %. It switched in about one of 27 turns.
+Measured with the real trainers of all cups and the castle and random rental teams, three against three, in the same simplified model, so as a comparison and not as a promise for the game: always the strongest move won 48 % of 1476 battles, the move that looks best in itself 53 %, the advice 64 %. It switched in about one of 23 turns.
 
 `BattleAdvice.java` compares the options and knows nothing about the game's rules. Those are in `Duel.java`. `BattleHints.java` reads what `BattleAdvice()` in `battle_enhancements.c` publishes. Tested by `tools/test_ds_battle_advice.py`.
 
