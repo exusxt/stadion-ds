@@ -10,7 +10,9 @@ import android.view.*;
 final class PanelLayout extends ViewGroup {
     private final boolean side;
     private BattlePanel.Board board;
-    private TouchPad pad, right, line, small;
+    private TouchPad pad, right, line, small, mini;
+    private int game;     // the mini-game whose buttons are shown, 0: none
+    private boolean menu; // of a mini-game
     private SplitPlan plan;
     private int planWidth, planHeight, cutLeft, cutRight, edge;
     private final int[] bars=new int[4]; // left, top, right, bottom: system bars that do not go away
@@ -33,9 +35,11 @@ final class PanelLayout extends ViewGroup {
         if (board.tabPad) {
             addView(line=new TouchPad(getContext(),board,PadKeys.line(),TouchPad.LINE,0));
             addView(small=new TouchPad(getContext(),board,PadKeys.small(),TouchPad.SMALL,0));
+            addView(mini=new TouchPad(getContext(),board,PadKeys.mini(MiniText.SUSHI,PadKeys.MINI_BOTH),TouchPad.MINI,0));
             line.setVisibility(GONE);
             small.setVisibility(GONE);
-            line.more=()->show(small,true);
+            mini.setVisibility(GONE);
+            line.more=()->{ if (!board.startsGame()) show(small,true); };
             small.more=()->show(small,false);
         }
         if (side) addView(right=new TouchPad(getContext(),board,PadKeys.right(),TouchPad.SECOND,1)); // the left half follows the plan
@@ -44,22 +48,51 @@ final class PanelLayout extends ViewGroup {
     void empty() {
         removeAllViews();
         board=null;
-        pad=right=line=small=null;
+        pad=right=line=small=mini=null;
+        game=0;
+        menu=false;
         plan=null;
     }
 
-    private static void show(TouchPad part, boolean on) {
+    private void show(TouchPad part, boolean on) {
         if (on==(part.getVisibility()==VISIBLE)) return;
+        board.invalidate(); // it may draw less high
         if (!on) part.release();
         part.setVisibility(on ? VISIBLE : GONE);
+    }
+
+    // While a mini-game runs, only its own buttons are there. Its menus are for the arrows and A.
+    void showGame(int next, boolean inMenu) {
+        if (pad==null) return;
+        if (next!=game) {
+            game=next;
+            if (side) {
+                right.use(game==0 ? PadKeys.right() : PadKeys.mini(game,PadKeys.MINI_RIGHT));
+                pad.use(left());
+            } else if (game!=0) mini.use(PadKeys.mini(game,PadKeys.MINI_BOTH));
+        }
+        if (!side && inMenu!=menu) show(small,inMenu);
+        menu=inMenu;
+    }
+
+    private PadKeys left() {
+        if (game!=0) return PadKeys.mini(game,plan.beside ? PadKeys.MINI_BESIDE : PadKeys.MINI_BELOW);
+        return plan.beside ? PadKeys.leftBeside() : PadKeys.leftBelow();
+    }
+
+    // What the buttons over the panel leave of its height above the tabs
+    int room() {
+        return Pokedex.HEIGHT-(line==null ? 0 : mini.getVisibility()==VISIBLE ? PadKeys.MINI :
+                small.getVisibility()==VISIBLE ? PadKeys.SMALL : PadKeys.LINE);
     }
 
     // on: the controller's tab is open. home: the first tab is. tabs: there are any yet.
     void showPad(boolean on, boolean home, boolean tabs) {
         if (pad==null || side) return;
         show(pad,on);
-        show(line,home);
-        if (!home) show(small,false);
+        show(line,home && game==0);
+        show(mini,home && game!=0);
+        if (!home || game!=0) show(small,false);
         if (overTabs==tabs) {
             overTabs=!tabs;
             requestLayout();
@@ -127,7 +160,7 @@ final class PanelLayout extends ViewGroup {
         post(()->{ // not while the screen is being laid out
             if (plan!=now || board==null) return;
             if (pad!=null) removeView(pad);
-            addView(pad=new TouchPad(getContext(),board,now.beside ? PadKeys.leftBeside() : PadKeys.leftBelow(),TouchPad.MAIN,-1));
+            addView(pad=new TouchPad(getContext(),board,left(),TouchPad.MAIN,-1));
             board.activity.placeGame(now.game);
         });
     }
@@ -159,7 +192,8 @@ final class PanelLayout extends ViewGroup {
     private int[] place(View child, int w, int h) {
         if (side) return plan==null ? new int[4] : child==board ? plan.panel : child==right ? plan.right : plan.left;
         int tabs=h*Pokedex.HEIGHT/600;
-        if (child==line || child==small) return new int[]{0,tabs-h*(child==line ? PadKeys.LINE : PadKeys.SMALL)/600,w,tabs};
+        if (child==line || child==small || child==mini)
+            return new int[]{0,tabs-h*(child==line ? PadKeys.LINE : child==small ? PadKeys.SMALL : PadKeys.MINI)/600,w,tabs};
         return new int[]{0,0,w,child==board || overTabs ? h : tabs};
     }
 

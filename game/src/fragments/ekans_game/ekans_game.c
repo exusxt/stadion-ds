@@ -12,6 +12,9 @@
 #include "src/audio_sfx.h"
 #include "src/audio_channel.h"
 #include "src/audio_loop_point.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_commands_category2.h"
 #include "src/audio_category_fade.h"
 #include "src/gfx_buffer.h"
@@ -3450,7 +3453,26 @@ void EkansGame_DrawShadows(void) {
     gSPDisplayList(gDisplayListHead++, D_8140DAE0);
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void EkansGame_ToPanel(void) {
+    int score[4];
+    int i;
+    if (ekansMinigameCountdownStarted) return; // the demonstration
+    for (i = 0; i < 4; i++) {
+        score[i] = miniEkanses[i].ekansScore;
+    }
+    StadionDsMiniFrame(DS_MINI_EKANS, !miniShowHUB         ? DS_MINI_HELP
+                                      : minigameState < 4  ? DS_MINI_COUNTDOWN
+                                      : minigameState == 4 ? DS_MINI_PLAY
+                                                           : DS_MINI_RESULT,
+                       miniEkansCountdown, score, NULL);
+}
+#endif
+
 void EkansGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    EkansGame_ToPanel();
+#endif
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&gDisplayListHead, 0xA6BF);
 

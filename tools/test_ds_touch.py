@@ -87,6 +87,19 @@ final class TouchTest {
         layout("below", 0xff3f, PadKeys.leftBelow(), PadKeys.right());
         layout("line", 0x1d000, PadKeys.line());
         layout("small", 0x1df00, PadKeys.small());
+        for (int game : MiniText.GAMES) {
+            int all = PadKeys.START | (game == MiniText.CLEFAIRY ? 0xf00 : game == MiniText.EKANS ? PadKeys.LEFT | PadKeys.RIGHT
+                    : game == MiniText.SANDSHREW ? PadKeys.L | PadKeys.R : game == MiniText.DYNAMO ? PadKeys.A | PadKeys.B
+                    : game == MiniText.RATTATA ? PadKeys.A | PadKeys.UP : PadKeys.A);
+            layout("mini " + game, all, PadKeys.mini(game, PadKeys.MINI_BOTH));
+            for (int half : new int[]{PadKeys.MINI_BESIDE, PadKeys.MINI_BELOW})
+                layout("mini " + game + "." + half, all, PadKeys.mini(game, half), PadKeys.mini(game, PadKeys.MINI_RIGHT));
+            boolean stick = PadKeys.mini(game, PadKeys.MINI_BOTH).stickR > 0;
+            check("stick of " + game, stick == (game == MiniText.SUSHI || game == MiniText.EKANS));
+            check("signs of " + game, java.util.Arrays.asList(MiniText.keys(game)).contains("") == stick);
+        }
+        check("joined", MiniText.join("Aボタンで 寿司を食べよう。").equals("Aボタンで寿司を食べよう。")
+                && MiniText.join("A버튼을 눌러  먹자 ").equals("A버튼을 눌러 먹자"));
         PadKeys k = PadKeys.full();
         k.down(0, k.stickX, k.stickY);
         k.down(1, 700, 492);
@@ -121,7 +134,7 @@ class TouchTest(unittest.TestCase):
             main = Path(folder, "TouchTest.java")
             main.write_text(MAIN, encoding="utf-8")
             subprocess.run(["javac", "-encoding", "UTF-8", "-d", folder, str(main),
-                            str(JAVA / "PadKeys.java"), str(JAVA / "SplitPlan.java")], check=True)
+                            str(JAVA / "PadKeys.java"), str(JAVA / "SplitPlan.java"), str(JAVA / "MiniText.java")], check=True)
             run = subprocess.run(["java", "-cp", folder, "com.teamhippodrome.stadion.TouchTest"],
                                  capture_output=True, text=True)
             print(run.stderr, end="")

@@ -20,6 +20,14 @@ The controller acts as controller 1, on top of a connected one. While it is ther
 
 `PadKeys.java` holds the layouts and turns fingers into buttons, `SplitPlan.java` divides the screen, `TouchPad.java` draws, and `PanelLayout.java` places the views. The native side is `StadionDsPad()` in `panel.cpp`, read by `LatchPads()` and the launcher. It holds every button for at least 70 ms, so short taps are not lost. Tested by `tools/test_ds_touch.py`.
 
+### Mini-games
+
+While one of the nine Kids Club games runs, the first tab shows it instead of the overview, in every mode of the panel. Before the start it has the instructions, then the score of all four, the remaining time where the game has a clock, and in a tournament the wins as stars. With a touch controller only the needed buttons are there from the countdown to the end. The pause menu and the result bring the usual ones back.
+
+The texts are the game's own (text file 0x1D), so they follow the ROM and the chosen text language. The Japanese ROM has no such file: it gets them from the `jp` column of `translation/en.csv`. Scores: hits (Magikarp), points (Ekans), money and the multiplier (Lickitung), percent of energy left (Clefairy, Drowzee, Metapod), percent of the way (Rattata, dynamo, Sandshrew). The game saves no records for these games, only whether the fourth CPU strength is unlocked, so none are shown.
+
+Each game's draw function calls `StadionDsMiniFrame()` (`enhancements/mini_games.c`), `mini.cpp` hands the state over, `MiniGames.java` draws it. `MiniText.java` and `PadKeys.mini()` know which game needs what.
+
 On a device, test every button, two fingers at once (stick and A), a battle with the pause menu, closing and reopening the lid, both picture shapes, and a phone turned to either side.
 
 ## Optional lower-screen Tools tab (v0.1.6)

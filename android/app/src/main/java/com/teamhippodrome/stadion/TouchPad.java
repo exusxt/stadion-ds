@@ -15,12 +15,12 @@ final class TouchPad extends View {
     private static final int EDGE=0xff394657, DIM=0xffa4afbe, WHITE=0xffffffff, GOLD=0xfff0b429;
     private static final String[] ARROWS={"▲","▼","◀","▶"};
     // All that are shown together are one controller.
-    static final int MAIN=0, SECOND=1, LINE=2, SMALL=3;
-    private static final int[] buttons=new int[4];
+    static final int MAIN=0, SECOND=1, LINE=2, SMALL=3, MINI=4;
+    private static final int[] buttons=new int[5];
     private static int stickX, stickY;
 
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final PadKeys keys;
+    private PadKeys keys;
     private final BattlePanel.Board board;
     private final int part, gravity;
     Runnable more; // what the arrows and START do besides
@@ -38,11 +38,23 @@ final class TouchPad extends View {
         p.setTextAlign(Paint.Align.CENTER);
     }
 
-    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+    // Other buttons in the same place
+    void use(PadKeys next) {
+        release();
+        keys=next;
+        fit(getWidth(),getHeight());
+        invalidate();
+    }
+
+    private void fit(int w, int h) {
         scale=Math.min(w/(float)keys.width,h/(float)keys.height);
         float restX=w-keys.width*scale, restY=h-keys.height*scale;
         left=gravity<0 ? 0 : gravity>0 ? restX : restX/2;
         top=gravity==0 ? restY/2 : restY;
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        fit(w,h);
         // Sliding a thumb in from the edge is not Android's back gesture.
         setSystemGestureExclusionRects(Collections.singletonList(new Rect(0,0,w,h)));
         release();
@@ -126,7 +138,7 @@ final class TouchPad extends View {
         int on=keys.buttons();
         for (PadKeys.Bar b : keys.bars) {
             board.surface(c,b.x,b.y,b.x+b.w,b.y+b.h,b.button==PadKeys.START ? 0xff8f2f33 : b.button==PadKeys.A ? 0xff2b46a8 : b.button==PadKeys.B ? 0xff1f6e33 : 0xff2a323d,false,(on&b.button)!=0);
-            text(c,b.label,b.x+b.w/2f,b.y+b.h/2f,b.h*.38f,WHITE);
+            text(c,b.label,b.x+b.w/2f,b.y+b.h/2f,Math.min(b.h*.38f,90),WHITE);
         }
         for (int i=0;i<4;i++) {
             int dx=i==2?-1:i==3?1:0, dy=i==0?-1:i==1?1:0;

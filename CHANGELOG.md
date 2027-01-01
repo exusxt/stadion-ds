@@ -6,6 +6,7 @@ Android versionCode 12 · Stadion base unchanged at v0.2.0 (4fc88f8).
 
 - Add **Panel beside the game (one screen)** under **Tools → Stadion DS**, off by default. Once the game runs, the battle panel with Pokédex and type chart stands on the right and a full touch controller around the picture, for devices with one screen and without buttons. The picture keeps its 4:3 or 16:9 shape. Camera cutouts, round corners and Android's edge gestures are taken into account.
 - Add a **Controls** tab with a full N64 controller to the lower screen, off by default. It is in front in the menus and gives way to battles and the team selection, which get A, B and START and a small direction pad of their own.
+- Show the nine Kids Club mini-games on the panel instead of the overview: the instructions and button meanings in the game's own words, and during the game the time left, everyone's score and, in a tournament, the wins. With the touch controller, only the buttons this mini-game needs are shown, and larger.
 
 ## 0.2.0
 

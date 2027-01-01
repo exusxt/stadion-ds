@@ -12,6 +12,9 @@
 #include "src/audio_sfx.h"
 #include "src/audio_channel.h"
 #include "src/audio_loop_point.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_commands_category2.h"
 #include "src/audio_category_fade.h"
 #include "src/gfx_buffer.h"
@@ -671,7 +674,27 @@ void func_86800B38(void) {
 }
 #endif
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void SushiGame_ToPanel(void) {
+    int score[4], extra[4];
+    int i;
+    if (D_8680753E != 0) return; // the demonstration
+    for (i = 0; i < 4; i++) {
+        score[i] = D_8680750C < 5 ? D_86807558[i].unk_018 : D_86807558[i].unk_01C;
+        extra[i] = D_86807558[i].unk_03E;
+    }
+    StadionDsMiniFrame(DS_MINI_SUSHI, D_8680750C == 0      ? DS_MINI_HELP
+                                      : D_8680750C < 3     ? DS_MINI_COUNTDOWN
+                                      : D_8680750C < 5     ? DS_MINI_PLAY
+                                                           : DS_MINI_RESULT,
+                       (MAX(D_86807510, 0) + NTSC_PAL(29, 24)) / NTSC_PAL(30, 25), score, extra);
+}
+#endif
+
 void SushiGame_DrawFrame(void) {
+#ifdef __ANDROID__
+    SushiGame_ToPanel();
+#endif
     BgStage_DrawFrame();
     GfxImage_ClearDepthRectangle(&gDisplayListHead, 0, 0, 0x140, 0xF0);
 

@@ -92,6 +92,39 @@ final class PadKeys {
                 null,new Cross(250,230,86,100,C_UP,C_DOWN,C_LEFT,C_RIGHT),0,0,0);
     }
 
+    // Only what a mini-game needs (MiniText), and START. MINI_BOTH is for the second screen, the others take the place of
+    // leftBeside, leftBelow and right.
+    static final int MINI=290, MINI_BOTH=0, MINI_BESIDE=1, MINI_BELOW=2, MINI_RIGHT=3;
+    static PadKeys mini(int game, int half) {
+        int left=0, right=A; // a button for each thumb
+        String label="";
+        boolean stick=game==MiniText.SUSHI || game==MiniText.EKANS, arrows=game==MiniText.CLEFAIRY, both=half==MINI_BOTH;
+        switch (game) {
+            case MiniText.CLEFAIRY: right=0; break;
+            case MiniText.RATTATA: left=UP; label="▲"; break;
+            case MiniText.DYNAMO: left=B; label="B"; break;
+            case MiniText.SANDSHREW: left=L; label="L"; right=R; break;
+            case MiniText.EKANS: right=LEFT|RIGHT; break;
+        }
+        java.util.ArrayList<Bar> bars=new java.util.ArrayList<>();
+        if (half==MINI_BESIDE || half==MINI_BELOW) {
+            boolean beside=half==MINI_BESIDE;
+            if (left!=0) bars.add(beside ? new Bar(10,570,340,400,left,label) : new Bar(14,60,420,286,left,label));
+            Cross dpad=!arrows ? null : beside ? new Cross(180,740,110,110,UP,DOWN,LEFT,RIGHT) : new Cross(190,180,110,110,UP,DOWN,LEFT,RIGHT);
+            return new PadKeys(beside ? 360 : 1000,beside ? 1000 : 360,bars.toArray(new Bar[0]),new Round[0],dpad,null,
+                    180,beside ? 770 : 180,stick ? 160 : 0);
+        }
+        int top=both ? 84 : 110, h=both ? 196 : 316, x=both ? stick||left!=0 ? 406 : 14 : 300, w=786-x;
+        bars.add(both ? new Bar(620,8,166,62,START,"START") : new Bar(620,14,166,76,START,"START"));
+        if (right==(LEFT|RIGHT)) {
+            bars.add(new Bar(x,top,w/2-6,h,LEFT,"◀"));
+            bars.add(new Bar(x+w/2+6,top,w/2-6,h,RIGHT,"▶"));
+        } else if (right!=0) bars.add(new Bar(x,top,w,h,right,right==R ? "R" : "A"));
+        if (both && left!=0) bars.add(new Bar(14,top,380,h,left,label));
+        return new PadKeys(800,both ? MINI : RIGHT_HEIGHT,bars.toArray(new Bar[0]),new Round[0],
+                both && arrows ? new Cross(400,145,92,90,UP,DOWN,LEFT,RIGHT) : null,null,170,145,both && stick ? 130 : 0);
+    }
+
     private static final int FINGERS=10, NONE=-1;
     private final int[] held=new int[FINGERS];
     private int stick=NONE, tiltX, tiltY;

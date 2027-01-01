@@ -12,6 +12,9 @@
 #include "src/display_object_textures.h"
 #include "src/model_renderer.h"
 #include "src/battle_hud.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_sfx.h"
 #include "src/controller.h"
 #include "src/input.h"
@@ -576,7 +579,25 @@ void MagikarpGame_DrawScoreMarkers(void) {
     gDisplayListHead = gfx;
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void MagikarpGame_ToPanel(void) {
+    int score[4];
+    int i;
+    for (i = 0; i < 4; i++) {
+        score[i] = D_86003598[i].unk_16A;
+    }
+    StadionDsMiniFrame(DS_MINI_MAGIKARP, D_86002F48 == 0   ? DS_MINI_HELP
+                                         : D_86002F48 == 2 ? DS_MINI_PLAY
+                                         : D_86002F48 == 3 || D_86002F48 == 5 ? DS_MINI_RESULT
+                                                                              : DS_MINI_COUNTDOWN,
+                       (NTSC_PAL(600, 500) - (s32)D_86003B58 + NTSC_PAL(29, 24)) / NTSC_PAL(30, 25), score, NULL);
+}
+#endif
+
 void MagikarpGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    MagikarpGame_ToPanel();
+#endif
     BgStage_DrawFrame();
     GfxImage_ClearDepthRectangle(&gDisplayListHead, 0, 0, 0x140, 0xF0);
     func_87A00DB8(D_86002F50);

@@ -12,6 +12,9 @@
 #include "src/audio_sfx.h"
 #include "src/audio_loop_point.h"
 #include "src/audio_commands_category2.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_category_fade.h"
 #include "src/gfx_buffer.h"
 #include "src/gfx_rect.h"
@@ -688,7 +691,25 @@ void DrowzeeGame_DrawTutorialScreen(s32 arg0) {
     Font_EndTexturedTextRendering();
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void DrowzeeGame_ToPanel(s32 arg0) {
+    int score[4];
+    int i;
+    for (i = 0; i < 4; i++) {
+        score[i] = D_86404778[i].unk_010 * 100 / MAX(D_86404778[i].unk_00E, 1);
+    }
+    StadionDsMiniFrame(DS_MINI_DROWZEE, arg0 == 0          ? DS_MINI_HELP
+                                       : arg0 == 1          ? DS_MINI_COUNTDOWN
+                                       : D_87B000C8 == 0 && arg0 == 2 ? DS_MINI_PLAY
+                                                                      : DS_MINI_RESULT,
+                       -1, score, NULL);
+}
+#endif
+
 void DrowzeeGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    DrowzeeGame_ToPanel(arg0);
+#endif
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&gDisplayListHead, 0xA6BF);
 

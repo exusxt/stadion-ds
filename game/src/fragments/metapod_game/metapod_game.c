@@ -12,6 +12,9 @@
 #include "src/audio_sound_state.h"
 #include "src/audio_sfx.h"
 #include "src/audio_channel.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_loop_point.h"
 #include "src/audio_commands_category2.h"
 #include "src/audio_category_fade.h"
@@ -1774,7 +1777,26 @@ void miniMetapodDrawPlayerHUBs(UNUSED s32 arg0) {
     }
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void MetapodGame_ToPanel(void) {
+    int score[4];
+    int i;
+    if (D_86E08E40 != 0) return; // the demonstration
+    for (i = 0; i < 4; i++) {
+        score[i] = miniMetapods[i].miniHealth * 100 / MAX(miniMetapods[i].miniMaxHealth, 1);
+    }
+    StadionDsMiniFrame(DS_MINI_METAPOD, !miniShowHUB         ? DS_MINI_HELP
+                                      : minigameState < 4  ? DS_MINI_COUNTDOWN
+                                      : minigameState == 4 ? DS_MINI_PLAY
+                                                           : DS_MINI_RESULT,
+                       -1, score, NULL);
+}
+#endif
+
 void MetapodGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    MetapodGame_ToPanel();
+#endif
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&gDisplayListHead, 0xA6BF);
 

@@ -130,6 +130,7 @@ final class BattlePanel extends Presentation {
         private Pokedex dex;
         private final TeamPanel team = new TeamPanel(this);
         private final TeamPick pick = new TeamPick(this);
+        private final MiniGames mini = new MiniGames(this);
         private final BattleHints hints = new BattleHints(this);
         private boolean dexTouch, pickTouch, oled;
         private final PanelLayout layout;
@@ -143,8 +144,9 @@ final class BattlePanel extends Presentation {
         // In the menus the controller is in front. Battles and the team selection come to the front by themselves, and
         // for a moment take no taps, which were still meant for the controller.
         private void followGame(long now) {
+            layout.showGame(mini.playing(),mini.menu());
             if (!tabPad) return;
-            boolean next=data!=null || picking();
+            boolean next=data!=null || picking() || mini.active();
             if (next!=playing) {
                 playing=next;
                 if (dex!=null && dex.follow(next)) {
@@ -156,6 +158,9 @@ final class BattlePanel extends Presentation {
             }
             layout.showPad(dex==null ? data==null : dex.padOpen(),dex!=null && !dex.open(),dex!=null);
         }
+
+        // START goes on from a mini-game's instructions, so no pause menu follows.
+        boolean startsGame() { return mini.helps(); }
 
         private boolean picking() { return data==null && dex!=null && pick.active(); }
 
@@ -240,6 +245,7 @@ final class BattlePanel extends Presentation {
                 dex.updateTools(now);
             }
             if (dex!=null && pick.poll(dex) && data==null) invalidate();
+            if (dex!=null && mini.poll()) invalidate();
             followGame(now);
             if (confirmation.expire(now)) invalidate();
             if (data == null && now >= nextTick) {
@@ -247,7 +253,7 @@ final class BattlePanel extends Presentation {
                 nextTick = now + 1000;
                 invalidate();
             } else if (data != null) nextTick = 0;
-            postDelayed(this, data == null && !pick.active() ? 180 : 50);
+            postDelayed(this, mini.active() ? 100 : data == null && !pick.active() ? 180 : 50);
         }
         float label(Canvas c, String text, float x, float y, float w, float size, int color) {
             p.setTextSize(size);
@@ -358,10 +364,21 @@ final class BattlePanel extends Presentation {
                 shown = bars[slot].update(key,goal,SystemClock.uptimeMillis());
                 if (Math.abs(shown-goal) > .0001f) postInvalidateOnAnimation();
             }
+            meter(c,x,y,width,shown,life(shown));
+        }
+        static int life(float left) { return left>.5?0xff45c36a:left>.2?GOLD:0xffe5484d; }
+        void meter(Canvas c, float x, float y, float width, float shown, int color) {
             p.setColor(0xff394657);
             c.drawRoundRect(x,y,x+width,y+9,4,4,p);
-            p.setColor(shown>.5?0xff45c36a:shown>.2?GOLD:0xffe5484d);
+            p.setColor(color);
             c.drawRoundRect(x,y,x+width*shown,y+9,4,4,p);
+        }
+        // The Control Stick, as a sign
+        void stick(Canvas c, float x, float y) {
+            p.setColor(DIM);
+            c.drawCircle(x,y,16,p);
+            p.setColor(TEXT);
+            c.drawCircle(x,y,9,p);
         }
 
         private String stages(int side) {
@@ -439,6 +456,11 @@ final class BattlePanel extends Presentation {
             if (dex!=null) {
                 dex.draw(c,data!=null,picking()?TeamPick.title(info[0]):null);
                 if (dex.open()) return;
+                if (data==null && !picking() && mini.active()) {
+                    c.clipRect(0,0,800,layout.room());
+                    mini.draw(c,dex,layout.room());
+                    return;
+                }
                 c.clipRect(0,0,800,room());
                 c.scale(1,room()/600f);
             }
