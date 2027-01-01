@@ -21,6 +21,7 @@ final class PanelLayout extends ViewGroup {
     PanelLayout(Context ctx, boolean side) {
         super(ctx);
         this.side=side;
+        setWillNotDraw(!side);
     }
 
     void fill(StadionActivity activity) {
@@ -121,6 +122,7 @@ final class PanelLayout extends ViewGroup {
                 Math.max(0,cutLeft-bars[0]),Math.max(0,cutRight-bars[2]),edge).shift(bars[0],bars[1]);
         planWidth=w;
         planHeight=h;
+        invalidate();
         final SplitPlan now=plan;
         post(()->{ // not while the screen is being laid out
             if (plan!=now || board==null) return;
@@ -141,6 +143,18 @@ final class PanelLayout extends ViewGroup {
                     MeasureSpec.makeMeasureSpec(Math.max(0,r[3]-r[1]),MeasureSpec.EXACTLY));
         }
     }
+
+    // The game leaves scraps in its first and last line, which a television never showed: one of its 240 lines is covered
+    // above and below the picture.
+    @Override protected void onDraw(android.graphics.Canvas c) {
+        if (plan==null) return;
+        int[] g=plan.game;
+        int line=(g[3]-g[1]+239)/240;
+        edgePaint.setColor(android.graphics.Color.BLACK);
+        c.drawRect(g[0],g[1],g[2],g[1]+line,edgePaint);
+        c.drawRect(g[0],g[3]-line,g[2],g[3],edgePaint);
+    }
+    private final android.graphics.Paint edgePaint=new android.graphics.Paint();
 
     private int[] place(View child, int w, int h) {
         if (side) return plan==null ? new int[4] : child==board ? plan.panel : child==right ? plan.right : plan.left;

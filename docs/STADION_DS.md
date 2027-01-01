@@ -13,7 +13,7 @@ Two switches under **Tools → Stadion DS**, both off by default.
 **Panel beside the game (one screen)** puts the game, the panel and the controller on one screen, also when there is a second one, which is not used then. The launcher keeps the whole screen.
 
 - The panel is on the right with START, R, C, A and B below it for the right thumb. The left thumb gets the stick, directional pad, L and Z, either beside the game or below it, whichever leaves the larger picture.
-- The picture keeps the shape set under Graphics (4:3 or 16:9) and is never stretched or cut off. Examples: 921 × 690 or 1089 × 612 on 1920 × 1080, 1081 × 810 or 1228 × 690 on a 2400 × 1080 phone with a camera hole.
+- The picture keeps the shape set under Graphics (4:3 or 16:9) and is never stretched or cut off, except for one of the game's 240 lines at the top and bottom, where it leaves scraps. Examples: 921 × 690 or 1089 × 612 on 1920 × 1080, 1081 × 810 or 1228 × 690 on a 2400 × 1080 phone with a camera hole.
 - Camera cutouts and round corners (Android 12 and later) are kept free. The controller asks Android to leave out the back gesture there. The navigation bar is hidden, and if it stays for three seconds, everything moves out of its way.
 
 The controller acts as controller 1, on top of a connected one. While it is there, Stadion's own on-screen controller stays hidden.
