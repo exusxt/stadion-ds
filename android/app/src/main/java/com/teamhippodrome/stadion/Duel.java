@@ -577,6 +577,7 @@ final class Duel implements BattleAdvice.Battle {
     // Options: 0 to 3 a move, from SWITCH on one of own, WAIT when no move can be chosen (asleep, trapped, out of PP).
     static final int SWITCH = 10, WAIT = -1;
     private static final int LONGEST = 100;
+    private static final double TURN = .001; // what a turn costs, so that none is given away in a battle as good as won
 
     private Position at;
     private final int[] size = new int[2];
@@ -584,20 +585,41 @@ final class Duel implements BattleAdvice.Battle {
 
     void position(Position p) { at = p; }
 
+    // Whether a move can do nothing, or as good as nothing, as things stand
+    private boolean idle(Now a, Now d, int[] m) {
+        int effect = m[EFFECT];
+        if (attacks(m)) return false;
+        if (effect >= UP && effect < UP + 6) return a.stages[effect - UP + 1] >= 6;
+        if (effect >= UP2 && effect < UP2 + 6) return a.stages[effect - UP2 + 1] >= 6;
+        if (effect >= DOWN && effect < DOWN + 6) return d.substitute > 0 || d.stages[effect - DOWN + 1] <= -6;
+        if (effect >= DOWN2 && effect < DOWN2 + 6) return d.substitute > 0 || d.stages[effect - DOWN2 + 1] <= -6;
+        switch (effect) {
+            case HEAL: // (for less than a sixth it is no use giving up a turn)
+                return 6 * a.hp > 5 * a.f.stats[0] && (m[NUMBER] != REST || a.status == 0 || a.hp >= a.f.stats[0]);
+            case SLEEP: case POISON: case PARALYZE:
+                return d.status != 0 || d.substitute > 0 || effect == POISON && (d.f.type1 == POISON_TYPE || d.f.type2 == POISON_TYPE) ||
+                       effect == PARALYZE && m[TYPE] == ELECTRIC && dex.multiplier(ELECTRIC, d.f.type1, d.f.type2) == 0;
+            case CONFUSE: return d.confused || d.substitute > 0;
+            case LEECH_SEED: return d.seeded || d.substitute > 0 || d.f.type1 == GRASS || d.f.type2 == GRASS;
+            case SUBSTITUTE: return a.substitute > 0 || a.hp <= a.f.stats[0] / 4;
+            case REFLECT: return a.reflect;
+            case LIGHT_SCREEN: return a.screen;
+            default: return false;
+        }
+    }
+
     int[] options() {
         int[] found = new int[10];
         int n = 0;
         Now me = at.own[at.active];
         if (!at.replacing) {
-            boolean choice = false;
-            if (!at.trapped && me.status != ASLEEP && me.status != FROZEN) {
-                for (int i = 0; i < me.f.moves.length; i++) {
-                    if (i == me.disabled || me.f.moves[i][NUMBER] == 0 || me.pp != null && me.pp[i] <= 0) continue;
-                    found[n++] = i;
-                    choice = true;
-                }
+            boolean able = !at.trapped && me.status != ASLEEP && me.status != FROZEN;
+            for (int pass = 0; able && pass < 2 && n == 0; pass++) for (int i = 0; i < me.f.moves.length; i++) {
+                if (i == me.disabled || me.f.moves[i][NUMBER] == 0 || me.pp != null && me.pp[i] <= 0 ||
+                    pass == 0 && idle(me, at.foe[at.foeActive], me.f.moves[i])) continue;
+                found[n++] = i;
             }
-            if (!choice) found[n++] = WAIT;
+            if (n == 0) found[n++] = WAIT;
         }
         for (int i = 0; i < at.own.length; i++) if (i != at.active && at.own[i].hp > 0) found[n++] = SWITCH + i;
         return Arrays.copyOf(found, n);
@@ -622,8 +644,7 @@ final class Duel implements BattleAdvice.Battle {
         s.disabledFor = 1 + random(6);
     }
 
-    @Override public void begin(int game, int option) {
-        if ((game & 31) == 0) stop();
+    private void prepare(int game) { // as it stands
         seed(game + 1); // the same luck for every option
         size[0] = at.own.length;
         size[1] = at.foe.length;
@@ -639,7 +660,29 @@ final class Duel implements BattleAdvice.Battle {
             need--;
         }
         turns = 0;
+    }
+
+    @Override public double attack(int option) {
+        if (option < 0) return 0; // Struggle, or waiting
+        int[] m = at.own[at.active].f.moves[option];
+        if (!attacks(m)) return Double.NaN;
+        prepare(0);
+        return worth(sides[0][out[0]], sides[1][out[1]], m);
+    }
+
+    private void another() { // any one of the opponent's that still stands
+        int n = 0, found = -1;
+        for (int i = 0; i < size[1]; i++) if (sides[1][i].hp > 0 && random(++n) == 0) found = i;
+        if (found < 0) return;
+        out[1] = found;
+        sides[1][found].enter();
+    }
+
+    @Override public void begin(int game, int option) {
+        if ((game & 31) == 0) stop();
+        prepare(game);
         if (at.replacing) {
+            if (sides[1][out[1]].hp <= 0) another(); // both fell: who comes is not known to either side
             out[0] = option - SWITCH;
             sides[0][out[0]].enter();
         } else {
@@ -699,10 +742,10 @@ final class Duel implements BattleAdvice.Battle {
         return sum / Math.max(1, size[s]);
     }
 
-    // Winning is what counts. What is left tells close options apart.
+    // Winning is what counts. What is left and how long it took tell close options apart.
     @Override public double result() {
         double mine = left(0), theirs = left(1);
-        return (mine > 0 && theirs <= 0 ? .8 : 0) + .1 * (1 + mine - theirs);
+        return (mine > 0 && theirs <= 0 ? .8 - TURN * Math.min(turns, 20) : 0) + .1 * (1 + mine - theirs);
     }
 
     private static boolean alive(Side[] side) { return side[0].hp > 0 || side[1].hp > 0 || side[2].hp > 0; }

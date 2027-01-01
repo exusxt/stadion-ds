@@ -92,7 +92,7 @@ final class BattleHints {
         }
         p.foe=java.util.Arrays.copyOf(seen,n);
         p.hidden=java.util.Arrays.copyOf(hidden,m);
-        return p.active>=0 && p.foeActive>=0 && p.foe[p.foeActive].hp>0;
+        return p.active>=0 && p.foeActive>=0 && (p.replacing || p.foe[p.foeActive].hp>0);
     }
 
     // As fighter() in panel.cpp writes it
