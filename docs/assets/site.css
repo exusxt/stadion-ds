@@ -136,9 +136,9 @@ body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 
 /* Thor guide */
-:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch) .thor-note{max-width:72ch;margin-bottom:36px}
+:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch,#easy) .thor-note{max-width:72ch;margin-bottom:36px}
 .thor-pair,.thor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;align-items:center}
-:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch) img{display:block;width:100%;border-radius:14px}
+:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch,#easy) img{display:block;width:100%;border-radius:14px}
 .thor-entry{position:relative;container-type:inline-size}
 .thor-entry span,.thor-steps li::before{display:grid;place-items:center;position:absolute;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:bold}
 .thor-entry span{width:5%;aspect-ratio:1;font-size:3cqw;transform:translate(-50%,-50%);pointer-events:none;left:32%;top:15%}
@@ -149,7 +149,7 @@ body:has(dialog[open]){overflow:hidden}
 .thor-steps li{position:relative;padding-left:44px}
 .thor-steps li+li{margin-top:20px}
 .thor-steps li::before{content:counter(step);left:0;top:2px;width:30px;height:30px}
-:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch) strong{display:block;color:white;font-size:1.15em}
+:is(#thor-guide,#team-helper,#team-building,#battle-advice,#touch,#easy) strong{display:block;color:white;font-size:1.15em}
 .thor-grid{margin-top:52px;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
 .thor-grid figure{margin:0}
 .thor-grid a{display:grid;align-items:center;aspect-ratio:31/27;background:black;border-radius:14px}
@@ -157,7 +157,7 @@ body:has(dialog[open]){overflow:hidden}
 .thor-grid figcaption{margin-top:14px}
 @media(max-width:900px){.thor-pair{grid-template-columns:1fr}.thor-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.thor-grid{grid-template-columns:1fr}}
-:is(#team-helper,#team-building,#battle-advice,#touch) .thor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:600px){:is(#team-helper,#team-building,#battle-advice,#touch) .thor-grid{grid-template-columns:1fr}}
+:is(#team-helper,#team-building,#battle-advice,#touch,#easy) .thor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){:is(#team-helper,#team-building,#battle-advice,#touch,#easy) .thor-grid{grid-template-columns:1fr}}
 .thor-grid .wide>a{aspect-ratio:16/9}
 .thor-grid figcaption a{display:inline;background:none;border-radius:0;text-decoration:underline}
