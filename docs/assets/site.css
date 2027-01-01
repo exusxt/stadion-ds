@@ -106,6 +106,10 @@ summary{display:flex;justify-content:space-between;align-items:center;gap:24px;f
 summary::-webkit-details-marker{display:none}
 summary:after{content:'+';font-size:26px;line-height:1}
 details[open] summary:after{content:'−'}
+#devices{border-top:1px solid #44434f}
+.devices{width:100%;border-collapse:collapse;font-size:16px;text-align:left}
+.devices th,.devices td{padding:13px 12px 13px 0;border-bottom:1px solid #44434f;vertical-align:top}
+.devices thead th{font-size:13px;color:#cccbd6}.devices td{color:#cccbd6}.devices strong{color:var(--lime)}
 footer{border-top:1px solid var(--line)}
 footer .wrap{padding:30px 0;gap:18px;flex-wrap:wrap;font-size:14px}
 dialog{background:transparent;border:0;padding:0;max-width:98vw;max-height:98dvh;overflow:visible}
