@@ -832,7 +832,12 @@ void LatchPads(uint64_t tick) {
         memcpy(face, gFaceSnapshot, sizeof face);
     }
 #ifdef __ANDROID__
-    p[0].button |= StadionDsSelection() | StadionDsPickButtons();
+    int padX, padY;
+    p[0].button |= StadionDsSelection() | StadionDsPickButtons() | StadionDsPad(&padX, &padY);
+    if (padX != 0 || padY != 0) {
+        p[0].stick_x = (s8)padX;
+        p[0].stick_y = (s8)padY;
+    }
 #endif
     // Debug aid: PORT_AUTOSTART=<period in ms> taps Start (A as well with PORT_AUTOA) every period after 8 s.
     static const char* autoStart = getenv("PORT_AUTOSTART");

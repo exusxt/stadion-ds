@@ -22,7 +22,8 @@ final class Pokedex {
     private final String[] labels;
     private final String[] stats;
     private int screen, page, selected=1, opponent, type, keyboard;
-    private static final int COMPARE=5, TOOLS=6;
+    private static final int COMPARE=5, TOOLS=6, PAD=7;
+    private final String padTitle; // null: the controller has no tab
     private final PanelTools tools;
     private final android.content.SharedPreferences prefs;
     private final boolean[] favorite=new boolean[152];
@@ -34,13 +35,14 @@ final class Pokedex {
     private final ArrayList<Runnable> actions=new ArrayList<>();
     private int pressed=-1;
 
-    Pokedex(BattlePanel.Board board, JSONArray root, int region) throws JSONException {
+    Pokedex(BattlePanel.Board board, JSONArray root, int region, boolean pad) throws JSONException {
         this.board=board;
         tools=PanelTools.enabled()?new PanelTools(board,region):null;
         prefs=board.getContext().getSharedPreferences("ds-dex",android.content.Context.MODE_PRIVATE);
         for (int i=1;i<=151;i++) favorite[i]=prefs.getBoolean("star"+i,false);
         autoCry=prefs.getBoolean("autoCry",false);
         String[] actionsText;
+        String title;
         switch (region) {
             case 5: actionsText=new String[]{"Comparer","Cri"}; break;
             case 6: actionsText=new String[]{"Vergleichen","Ruf"}; break;
@@ -49,6 +51,16 @@ final class Pokedex {
             case 9: actionsText=new String[]{"比較","鳴き声"}; break;
             default: actionsText=new String[]{"Compare","Cry"};
         }
+        switch (region) {
+            case 5: title="Commandes"; break;
+            case 6: title="Steuerung"; break;
+            case 7: title="Controles"; break;
+            case 8: title="Comandi"; break;
+            case 9: title="操作"; break;
+            default: title="Controls";
+        }
+        padTitle=board.tabPad ? title : null;
+        if (pad) screen=PAD;
         compareLabel=actionsText[0];
         cryLabel=actionsText[1];
         JSONArray list=root.getJSONArray(0), names=root.getJSONArray(1), chart=root.getJSONArray(2);
@@ -79,6 +91,13 @@ final class Pokedex {
     }
 
     boolean open() { return screen!=HOME; }
+    boolean padOpen() { return screen==PAD; }
+    // A battle or the team selection begins or ends. The reference tabs stay open.
+    boolean follow(boolean playing) {
+        if (screen!=(playing ? PAD : HOME)) return false;
+        tab(playing ? HOME : PAD);
+        return true;
+    }
     void opponent(int id) {
         opponent=id>0 && id<=151 ? id : 0;
         if (follow && opponent!=0) selected=opponent;
@@ -135,14 +154,15 @@ final class Pokedex {
     void draw(Canvas c,boolean battle,String pick) {
         buttons.clear();
         actions.clear();
-        int step=tools==null?262:196, width=tools==null?248:184;
-        button(c,14,542,width,52,pick!=null?pick:labels[battle?1:0],screen==HOME,()->tab(HOME));
-        button(c,14+step,542,width,52,"Pokédex",screen!=HOME && screen!=TYPES && screen!=TOOLS,()->{
+        int tabs=3+(tools!=null?1:0)+(padTitle!=null?1:0), step=(800-14)/tabs, width=step-(tabs==3?14:tabs==4?12:9), x=14;
+        button(c,x,542,width,52,pick!=null?pick:labels[battle?1:0],screen==HOME,()->tab(HOME));
+        if (padTitle!=null) button(c,x+=step,542,width,52,padTitle,screen==PAD,()->tab(PAD));
+        button(c,x+=step,542,width,52,"Pokédex",screen!=HOME && screen!=TYPES && screen!=TOOLS && screen!=PAD,()->{
             tab(LIST);
             if (follow && opponent>0) { selected=opponent; screen=ENTRY; }
         });
-        button(c,14+2*step,542,width,52,labels[2],screen==TYPES,()->tab(TYPES));
-        if (tools!=null) button(c,14+3*step,542,width,52,tools.title(),screen==TOOLS,()->tab(TOOLS));
+        button(c,x+=step,542,width,52,labels[2],screen==TYPES,()->tab(TYPES));
+        if (tools!=null) button(c,x+step,542,width,52,tools.title(),screen==TOOLS,()->tab(TOOLS));
         switch (screen) {
             case LIST: list(c); break;
             case SEARCH: keyboard(c); break;

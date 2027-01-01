@@ -35,6 +35,7 @@ void StadionDsPublishCatalog(const DsCatalog* catalog);
 #define StadionDsPickDonor StadionDsPickDonorJp
 #define StadionDsBattleRules StadionDsBattleRulesJp
 #define StadionDsHarderMewtwo StadionDsHarderMewtwoJp
+#define StadionDsMiniFrame StadionDsMiniFrameJp
 #endif
 void StadionDsLoadCatalog(void);
 int StadionDsOptions(void);
@@ -45,6 +46,10 @@ int StadionDsDecodeCry(const unsigned char* data, int length, short* samples, in
 const void* StadionDsMixCry(const void* data, unsigned bytes, int frequency, int gain);
 int StadionDsPanelEnabled(void);
 int StadionDsVisible(void);
+// ---- the controller on the panel (TouchPad.java) ----
+void StadionDsStart(void); // the game starts: the settings of this run
+int StadionDsTouch(void);  // it is there, so the overlay of touch_controls.cpp is not needed
+unsigned StadionDsPad(int* x, int* y); // the CONT_* bits it holds and its stick
 int StadionDsAction(int menu, int member, int koChoice);
 unsigned StadionDsSelection(void);
 
@@ -99,6 +104,33 @@ void StadionDsPickFrame(void* carousel);
 void StadionDsPickRemove(void* tray, int slot);
 int StadionDsPickCanEnter(void* tray);
 void StadionDsPickEnter(void* carousel);
+
+// ---- the mini-games (mini.cpp, enhancements/mini_games.c, MiniGames.java) ----
+// the numbers of minigame_dispatch.c
+enum { DS_MINI_MAGIKARP = 1, DS_MINI_CLEFAIRY, DS_MINI_RATTATA, DS_MINI_DROWZEE = 5, DS_MINI_DYNAMO, DS_MINI_SUSHI = 9,
+       DS_MINI_EKANS = 13, DS_MINI_METAPOD = 15, DS_MINI_SANDSHREW };
+enum { DS_MINI_HELP, DS_MINI_COUNTDOWN, DS_MINI_PLAY, DS_MINI_RESULT };
+typedef struct {
+    int game, phase, paused, seconds;       // seconds: left, -1 without a clock
+    int tournament, goal, level;            // goal: wins for the title; level: 0 weak to 3 hyper
+    int human[4], wins[4];
+    int score[4];                           // points, money or percent, by game
+    int extra[4];                           // Sushi: the multiplier of the plates in a row; Clefairy: see its game
+    int record, fresh;                      // mini_records.h, 0: none yet; fresh: set in this round
+} DsMiniGame;
+typedef char DsMiniText[384];
+enum { DS_MINI_SHARED = 7 };                // time, wins for the title, start, the four strengths; mini.cpp adds its own
+typedef struct {
+    DsMiniText title, help[4], actions[2], shared[DS_MINI_SHARED];
+    int lines;
+} DsMiniTexts;
+void StadionDsMiniFrame(int game, int phase, int seconds, const int score[4], const int extra[4]); // by the games
+void StadionDsMiniJudge(DsMiniGame* state); // keeps a new record and fills in the last two fields
+void StadionDsSaveMiniRecords(void);        // window thread
+int StadionDsMiniStarts(int game);          // its texts are not there yet
+void StadionDsPublishMiniTexts(const DsMiniTexts* texts);
+void StadionDsPublishMini(const DsMiniGame* state);
+void StadionDsMiniTextJp(int index, char* out, int size); // text file 0x1D's entry in Japanese (translation/en.csv)
 #ifdef __cplusplus
 }
 #endif

@@ -12,6 +12,9 @@
 #include "src/jpeg_stream.h"
 #include "src/audio_sfx.h"
 #include "src/gfx_rect.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_loop_point.h"
 #include "src/gfx_buffer.h"
 #include "src/matrix.h"
@@ -545,7 +548,26 @@ void RattataGame_DrawTutorialScreen(s32 arg0) {
     }
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void RattataGame_ToPanel(void) {
+    int score[4];
+    int i;
+    if (D_86204718 != 0) return; // the demonstration
+    for (i = 0; i < 4; i++) {
+        score[i] = (s32)CLAMP((D_86203E50[i].unk_190 + D_86203E50[i].unk_194) * 100.0f / 885.0f, 0.0f, 100.0f);
+    }
+    StadionDsMiniFrame(DS_MINI_RATTATA, D_86203E48 == 0   ? DS_MINI_HELP
+                                        : D_86203E48 == 2 ? DS_MINI_PLAY
+                                        : D_86203E48 == 3 || D_86203E48 == 5 ? DS_MINI_RESULT
+                                                                             : DS_MINI_COUNTDOWN,
+                       -1, score, NULL);
+}
+#endif
+
 void RattataGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    RattataGame_ToPanel();
+#endif
     s32 i;
 
     for (i = 0; i < 4; i++) {

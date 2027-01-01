@@ -12,6 +12,9 @@
 #include "src/audio_loop_point.h"
 #include "src/audio_commands_category2.h"
 #include "src/audio_category_fade.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/gfx_buffer.h"
 #include "src/gfx_rect.h"
 #include "src/matrix.h"
@@ -559,7 +562,25 @@ void DynamoGame_DrawTutorialScreen(s32 arg0) {
     Font_EndTexturedTextRendering();
 }
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void DynamoGame_ToPanel(s32 arg0) {
+    int score[4];
+    int i;
+    for (i = 0; i < 4; i++) {
+        score[i] = MIN(D_8650A528[i].unk_010, D_8650A528[i].unk_012) * 100 / MAX(D_8650A528[i].unk_012, 1);
+    }
+    StadionDsMiniFrame(DS_MINI_DYNAMO, arg0 == 0          ? DS_MINI_HELP
+                                      : arg0 == 1          ? DS_MINI_COUNTDOWN
+                                      : D_87B000C8 == 0 && arg0 == 2 ? DS_MINI_PLAY
+                                                                     : DS_MINI_RESULT,
+                       -1, score, NULL);
+}
+#endif
+
 void DynamoGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    DynamoGame_ToPanel(arg0);
+#endif
     u8 i;
 
     BgStage_DrawFrame();

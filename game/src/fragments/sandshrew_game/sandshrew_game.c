@@ -12,6 +12,9 @@
 #include "src/audio_sfx.h"
 #include "src/audio_channel.h"
 #include "src/audio_loop_point.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 #include "src/audio_commands_category2.h"
 #include "src/audio_category_fade.h"
 #include "src/gfx_buffer.h"
@@ -2549,7 +2552,26 @@ static u32 D_86F0B170[] = {
     0x0000000E,
 };
 
+#ifdef __ANDROID__ // PORT: for the lower screen
+static void SandshrewGame_ToPanel(void) {
+    int score[4];
+    int i;
+    if (D_86F0D260 != 0) return; // the demonstration
+    for (i = 0; i < 4; i++) {
+        score[i] = (s32)CLAMP(miniSandshrews[i].totalPos.y * -100.0f / 30.0f, 0.0f, 100.0f);
+    }
+    StadionDsMiniFrame(DS_MINI_SANDSHREW, !miniShowHUB         ? DS_MINI_HELP
+                                      : minigameState < 4  ? DS_MINI_COUNTDOWN
+                                      : minigameState == 4 ? DS_MINI_PLAY
+                                                           : DS_MINI_RESULT,
+                       -1, score, NULL);
+}
+#endif
+
 void SandshrewGame_DrawFrame(s32 arg0) {
+#ifdef __ANDROID__
+    SandshrewGame_ToPanel();
+#endif
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&gDisplayListHead, 0xA6BF);
 

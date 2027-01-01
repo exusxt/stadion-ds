@@ -5,6 +5,9 @@
 // act as controller 1, on top of whatever the ControlDeck read; the overlay is drawn translucent over the game with
 // ImGui.
 #include "touch_controls.h"
+#ifdef __ANDROID__
+#include "ds/panel.h"
+#endif
 
 #include <SDL3/SDL.h>
 #if defined(__EMSCRIPTEN__)
@@ -74,6 +77,9 @@ bool Enabled() {
     if (!touchScreen) {
         return false;
     }
+#endif
+#ifdef __ANDROID__
+    if (StadionDsTouch()) return false; // the controller on the panel
 #endif
     int n = 0;
     SDL_JoystickID* pads = SDL_GetGamepads(&n);

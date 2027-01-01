@@ -9,8 +9,8 @@ Read only the section you need: `docs/STADION_DS.md` (fork features, diagnostics
 | Part | Files |
 | --- | --- |
 | Launcher (upstream file, very long: grep for `gDS.` or `Tr("DS_`) | `src/port/launcher.cpp`; its texts are the `DS_*` rows in `translation/launcher.csv` (eight languages) |
-| Lower screen: Battle Panel, Battle Panel Plus, Pokédex, Tools tab | `android/app/src/main/java/com/teamhippodrome/stadion/` (`BattlePanel`, `PanelPlus`, `Pokedex`, `DexIndex`, `PanelTools`, `SwitchConfirmation`, `TeamPanel`, `TeamHelper`, `TeamPick`, `TeamBuilder`, `TeamCreator`, `Duel`, `BattleAdvice`, `BattleHints`) |
-| Native side of the lower screen | `src/port/ds/panel.cpp`, `panel.h` (battle, catalog, settings), `pick.cpp` (picking the six, game side in `src/port/enhancements/team_pick.c`), `tools.cpp` (Tools tab); battle data comes from `battle_enhancements.c` and `battle_menus.c` in `src/port/enhancements/` |
+| Lower screen: Battle Panel, Battle Panel Plus, Pokédex, Tools tab | `android/app/src/main/java/com/teamhippodrome/stadion/` (`BattlePanel`, `PanelPlus`, `Pokedex`, `DexIndex`, `PanelTools`, `SwitchConfirmation`, `TeamPanel`, `TeamHelper`, `TeamPick`, `TeamBuilder`, `TeamCreator`, `Duel`, `BattleAdvice`, `BattleHints`; touch controller and one-screen mode: `TouchPad`, `PadKeys`, `PanelLayout`, `SplitPlan`; mini-games: `MiniGames`, `MiniText`) |
+| Native side of the lower screen | `src/port/ds/panel.cpp`, `panel.h` (battle, catalog, settings), `pick.cpp` (picking the six, game side in `src/port/enhancements/team_pick.c`), `mini.cpp` (mini-games, game side in `mini_games.c` there), `tools.cpp` (Tools tab); battle data comes from `battle_enhancements.c` and `battle_menus.c` in `src/port/enhancements/` |
 | HD textures | `src/port/texture_pack.cpp` (upstream loader; `.sds4` format and key described at its top), `src/port/ds/texture_cache.h` (shared 128 MiB cache), `src/port/ds/textures.cpp` (missing-texture capture, counters, preview scaling) |
 | Diagnostics (`[ds-audio]`, `[ds-hd]`, `[ds-mem]`) | `src/port/ds/audio_diagnostics.h`, `frame_timing.h`, `session_diagnostics.h`; the export is put together in `src/port/launcher_reliability.cpp` |
 | Update check | `src/port/ds/updates.h`, `ReleaseCheck.java` |
@@ -33,7 +33,9 @@ python3 -m unittest discover -s tools -p 'test_launcher_*.py'   # needs clang++ 
 python3 tools/test_ds_team_helper.py   # needs a JDK
 python3 tools/test_ds_team_builder.py  # needs a JDK
 python3 tools/test_ds_battle_advice.py # needs a JDK
+python3 tools/test_ds_touch.py         # needs a JDK
 c++ -std=c++17 tools/test_ds_texture_cache.cpp -o /tmp/test-cache && /tmp/test-cache
+c++ -std=c++17 tools/test_ds_mini_records.cpp -o /tmp/test-records && /tmp/test-records
 ```
 
 `tools/text/check_tables.py` already reports 9 errors on v0.1.6. Compare before and after instead of expecting none.

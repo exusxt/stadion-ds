@@ -4,6 +4,41 @@ Stadion DS installs as `io.github.exusxt.stadionds` alongside Stadion. ROMs, set
 
 From v0.1.6, tap **Stadion DS** with the green logo beside **Enhancements** on the launcher home screen. **Files & help → Stadion DS** opens the same settings. Back returns to the screen you came from.
 
+## Touch controller and one screen (v0.2.1)
+
+Two switches under **Tools → Stadion DS**, both off by default.
+
+**Controls tab with an N64 controller** adds a tab to the lower screen with the stick, the directional pad, A, B, C, L, R, Z and START. Several fingers work at once. The tab is in front in the menus. When a battle or the team selection begins, that view comes to the front by itself and ignores taps for 0.4 seconds, and the controller returns afterwards. An open Pokédex, type chart or Tools tab stays open. The first tab has a line with B, A and START. START and the arrows beside it open a small controller over the panel for the pause menu, × closes it. The switch takes effect when a game starts. From the next start of the app, the controller also moves through the launcher.
+
+**Panel beside the game (one screen)** puts the game, the panel and the controller on one screen, also when there is a second one, which is not used then. The launcher keeps the whole screen.
+
+- The panel is on the right with START, R, C, A and B below it for the right thumb. The left thumb gets the stick, directional pad, L and Z, either beside the game or below it, whichever leaves the larger picture.
+- The picture keeps the shape set under Graphics (4:3 or 16:9) and is never stretched or cut off, except for one of the game's 240 lines at the top and bottom, where it leaves scraps. Examples: 921 × 690 or 1089 × 612 on 1920 × 1080, 1081 × 810 or 1228 × 690 on a 2400 × 1080 phone with a camera hole.
+- Camera cutouts and round corners (Android 12 and later) are kept free. The controller asks Android to leave out the back gesture there. The navigation bar is hidden, and if it stays for three seconds, everything moves out of its way.
+
+The controller acts as controller 1, on top of a connected one. While it is there, Stadion's own on-screen controller stays hidden.
+
+`PadKeys.java` holds the layouts and turns fingers into buttons, `SplitPlan.java` divides the screen, `TouchPad.java` draws, and `PanelLayout.java` places the views. The native side is `StadionDsPad()` in `panel.cpp`, read by `LatchPads()` and the launcher. It holds every button for at least 70 ms, so short taps are not lost. Tested by `tools/test_ds_touch.py`.
+
+### Mini-games
+
+While one of the nine Kids Club games runs, the first tab shows it instead of the overview, in every mode of the panel. Before the start it has the instructions, then the score of all four, the remaining time where the game has a clock, and in a tournament the wins as stars. With a touch controller only the needed buttons are there from the countdown to the end. The pause menu and the result bring the usual ones back.
+
+The texts are the game's own (text file 0x1D), so they follow the ROM and the chosen text language. The Japanese ROM has no such file: it gets them from the `jp` column of `translation/en.csv`. Scores: hits (Magikarp), points (Ekans), money and the multiplier (Lickitung), percent of energy left (Clefairy, Drowzee, Metapod), percent of the way (Rattata, dynamo, Sandshrew).
+
+The game saves no records for these games, so the fork does (`src/port/ds/mini_records.h`, test: `tools/test_ds_mini_records.cpp`): the best result of any human player, one value per game, also while the panel is hidden. They are CVars, `gDS.Record.Mini<number>` with the numbers of `DS_MINI_*`, in `stadion.cfg.json`:
+
+| Games | Value | Better |
+| --- | --- | --- |
+| Magikarp (1), Lickitung (9), Ekans (13) | points or money at the end | higher |
+| Rattata (3), dynamo (6), Sandshrew (16) | hundredths of a second from the start signal to the finish | lower |
+| Clefairy (2) | longest sequence repeated without a mistake, 4 to 12 | higher |
+| Drowzee (5), Metapod (15) | percent left when winning | higher |
+
+Each game's draw function calls `StadionDsMiniFrame()` (`enhancements/mini_games.c`), `mini.cpp` hands the state over, `MiniGames.java` draws it. `MiniText.java` and `PadKeys.mini()` know which game needs what.
+
+On a device, test every button, two fingers at once (stick and A), a battle with the pause menu, closing and reopening the lid, both picture shapes, and a phone turned to either side.
+
 ## Optional lower-screen Tools tab (v0.1.6)
 
 In the launcher, open **Stadion DS → Battle Panel Plus** and turn on **Tools tab on lower screen**. The second display must also be enabled. The switch is off by default, keeping the original three tabs at their full width.

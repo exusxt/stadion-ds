@@ -2,6 +2,7 @@ package com.teamhippodrome.stadion;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.widget.RelativeLayout;
 import android.widget.Toast;
 import java.io.OutputStream;
 import java.io.IOException;
@@ -105,6 +106,44 @@ public class StadionActivity extends SDLActivity {
         recordDisplay(false);
         displays.stop();
         super.onPause();
+    }
+
+    // The panel and the controller around the game (one screen)
+    PanelLayout addPanel() {
+        PanelLayout panel = new PanelLayout(this, true);
+        int fill = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+        mLayout.addView(panel, new RelativeLayout.LayoutParams(fill, fill));
+        // Android paints a black strip over the lowest buttons while the navigation bar is there, even an empty one.
+        // (Without this flag, which the app's old theme does not set, the strip is black whatever its color.)
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        getWindow().setNavigationBarContrastEnforced(false);
+        split = true;
+        hideBars();
+        return panel;
+    }
+
+    private boolean split; // one screen for the game and the panel
+    private void hideBars() {
+        if (!split || android.os.Build.VERSION.SDK_INT < 30) return;
+        android.view.WindowInsetsController bars = getWindow().getInsetsController();
+        if (bars == null) return;
+        bars.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        bars.hide(android.view.WindowInsets.Type.systemBars());
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideBars();
+    }
+
+    // SDL follows the surface's new size by itself.
+    void placeGame(int[] at) {
+        if (mSurface == null) return;
+        RelativeLayout.LayoutParams game = new RelativeLayout.LayoutParams(at[2] - at[0], at[3] - at[1]);
+        game.leftMargin = at[0];
+        game.topMargin = at[1];
+        mSurface.setLayoutParams(game);
     }
 
     @Override

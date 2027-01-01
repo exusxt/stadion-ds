@@ -28,6 +28,7 @@ final class BattlePanel extends Presentation {
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final Runnable refresh = this::update;
         private BattlePanel panel;
+        private PanelLayout side; // beside the game, on devices with one screen
         Displays(StadionActivity activity) { this.activity = activity; }
         void start() {
             if (manager != null) return;
@@ -40,6 +41,7 @@ final class BattlePanel extends Presentation {
             manager = null;
             handler.removeCallbacks(refresh);
             close();
+            if (side != null) side.empty(); // its place stays, so the game's picture does not change its size
         }
         private void close() {
             if (panel != null) panel.dismiss();
@@ -52,6 +54,12 @@ final class BattlePanel extends Presentation {
             if (mode < 0 || stats()[0] < 0) handler.postDelayed(refresh, 500);
             mode = setting();
             if (mode != 1) { close(); return; }
+            if (TouchPad.split() != 0) {
+                close();
+                if (side == null) side = activity.addPanel();
+                side.fill(activity);
+                return;
+            }
             Display target = null;
             for (Display d : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
                 if (d.isValid() && d.getState() != Display.STATE_OFF &&
@@ -80,7 +88,9 @@ final class BattlePanel extends Presentation {
     private BattlePanel(StadionActivity ctx, Display display) {
         super(ctx, display);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-        setContentView(new Board(getContext(),ctx));
+        PanelLayout content = new PanelLayout(getContext(),false);
+        content.fill(ctx);
+        setContentView(content);
         // The work for one lower-screen picture: laying out and recording it, then the render thread's part.
         getWindow().addOnFrameMetricsAvailableListener((window, m, dropped) -> timing(
             m.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION) + m.getMetric(FrameMetrics.DRAW_DURATION) +
@@ -120,8 +130,37 @@ final class BattlePanel extends Presentation {
         private Pokedex dex;
         private final TeamPanel team = new TeamPanel(this);
         private final TeamPick pick = new TeamPick(this);
+        private final MiniGames mini = new MiniGames(this);
         private final BattleHints hints = new BattleHints(this);
         private boolean dexTouch, pickTouch, oled;
+        private final PanelLayout layout;
+        boolean tabPad;          // the controller has a tab here
+        private boolean playing; // a battle or the team selection is on the panel
+        private long quiet;
+        boolean oled() { return oled; }
+        // what the tabs, and the line of buttons above them, leave for the battle
+        private int room() { return Pokedex.HEIGHT-(tabPad ? PadKeys.LINE : 0); }
+
+        // In the menus the controller is in front. Battles and the team selection come to the front by themselves, and
+        // for a moment take no taps, which were still meant for the controller.
+        private void followGame(long now) {
+            layout.showGame(mini.playing(),mini.menu());
+            if (!tabPad) return;
+            boolean next=data!=null || picking() || mini.active();
+            if (next!=playing) {
+                playing=next;
+                if (dex!=null && dex.follow(next)) {
+                    quiet=now+400;
+                    cancelTouch();
+                    confirmation.clear();
+                    invalidate();
+                }
+            }
+            layout.showPad(dex==null ? data==null : dex.padOpen(),dex!=null && !dex.open(),dex!=null);
+        }
+
+        // START goes on from a mini-game's instructions, so no pause menu follows.
+        boolean startsGame() { return mini.helps(); }
 
         private boolean picking() { return data==null && dex!=null && pick.active(); }
 
@@ -138,8 +177,9 @@ final class BattlePanel extends Presentation {
         private int[] info = {-1,0,0,0,0};
 
         final StadionActivity activity;
-        Board(Context ctx, StadionActivity activity) {
+        Board(Context ctx, StadionActivity activity, PanelLayout layout) {
             super(ctx);
+            this.layout=layout;
             this.activity=activity;
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
@@ -181,6 +221,7 @@ final class BattlePanel extends Presentation {
             if (oled != theme) {
                 oled = theme;
                 invalidate();
+                layout.redraw();
             }
             if (dex==null && now>=nextCatalog) {
                 nextCatalog=now+1000;
@@ -188,7 +229,7 @@ final class BattlePanel extends Presentation {
                 if (bytes!=null) {
                     info=stats();
                     try {
-                        dex=new Pokedex(this,new JSONArray(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)),info[0]);
+                        dex=new Pokedex(this,new JSONArray(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)),info[0],tabPad && data==null);
                         cancelTouch();
                         confirmation.clear();
                         invalidate();
@@ -204,13 +245,15 @@ final class BattlePanel extends Presentation {
                 dex.updateTools(now);
             }
             if (dex!=null && pick.poll(dex) && data==null) invalidate();
+            if (dex!=null && mini.poll()) invalidate();
+            followGame(now);
             if (confirmation.expire(now)) invalidate();
             if (data == null && now >= nextTick) {
                 info = stats();
                 nextTick = now + 1000;
                 invalidate();
             } else if (data != null) nextTick = 0;
-            postDelayed(this, data == null && !pick.active() ? 180 : 50);
+            postDelayed(this, mini.active() ? 100 : data == null && !pick.active() ? 180 : 50);
         }
         float label(Canvas c, String text, float x, float y, float w, float size, int color) {
             p.setTextSize(size);
@@ -321,10 +364,21 @@ final class BattlePanel extends Presentation {
                 shown = bars[slot].update(key,goal,SystemClock.uptimeMillis());
                 if (Math.abs(shown-goal) > .0001f) postInvalidateOnAnimation();
             }
+            meter(c,x,y,width,shown,life(shown));
+        }
+        static int life(float left) { return left>.5?0xff45c36a:left>.2?GOLD:0xffe5484d; }
+        void meter(Canvas c, float x, float y, float width, float shown, int color) {
             p.setColor(0xff394657);
             c.drawRoundRect(x,y,x+width,y+9,4,4,p);
-            p.setColor(shown>.5?0xff45c36a:shown>.2?GOLD:0xffe5484d);
+            p.setColor(color);
             c.drawRoundRect(x,y,x+width*shown,y+9,4,4,p);
+        }
+        // The Control Stick, as a sign
+        void stick(Canvas c, float x, float y) {
+            p.setColor(DIM);
+            c.drawCircle(x,y,16,p);
+            p.setColor(TEXT);
+            c.drawCircle(x,y,9,p);
         }
 
         private String stages(int side) {
@@ -402,8 +456,13 @@ final class BattlePanel extends Presentation {
             if (dex!=null) {
                 dex.draw(c,data!=null,picking()?TeamPick.title(info[0]):null);
                 if (dex.open()) return;
-                c.clipRect(0,0,800,Pokedex.HEIGHT);
-                c.scale(1,Pokedex.HEIGHT/600f);
+                if (data==null && !picking() && mini.active()) {
+                    c.clipRect(0,0,800,layout.room());
+                    mini.draw(c,dex,layout.room());
+                    return;
+                }
+                c.clipRect(0,0,800,room());
+                c.scale(1,room()/600f);
             }
             if (picking()) { pick.draw(c,dex,info[0]); return; }
             if (data==null) { idle(c); return; }
@@ -529,13 +588,14 @@ final class BattlePanel extends Presentation {
 
         private int hit(MotionEvent e) {
             for(int i=1;i<hits.length;i++) if(hits[i]!=null && hits[i].contains(
-                    e.getX()*800/getWidth(),e.getY()*600/getHeight()*(dex==null?1f:600f/Pokedex.HEIGHT))) return i;
+                    e.getX()*800/getWidth(),e.getY()*600/getHeight()*(dex==null?1f:600f/room()))) return i;
             return 0;
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             // Route the entire gesture to one surface, even if it crosses the tab bar.
             float x=e.getX()*800/getWidth(), y=e.getY()*600/getHeight();
             if (e.getActionMasked()==MotionEvent.ACTION_DOWN) {
+                if (SystemClock.elapsedRealtime()<quiet) return false;
                 dexTouch=dex!=null && (dex.open() || y>=Pokedex.HEIGHT);
                 pickTouch=!dexTouch && picking();
                 if (dexTouch || pickTouch) {
@@ -555,7 +615,7 @@ final class BattlePanel extends Presentation {
                 return true;
             }
             if (pickTouch) {
-                y*=600f/Pokedex.HEIGHT;
+                y*=600f/room();
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: pick.start(x,y); break;
                     case MotionEvent.ACTION_MOVE: pick.move(x,y); break;
