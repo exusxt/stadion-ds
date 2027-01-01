@@ -4,10 +4,10 @@
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
-Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion), a native port of an N64 game, for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel disabled. HD textures are optional.
+Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion), a native port of an N64 game, for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel beside the game or turned off. HD textures are optional.
 
 > [!IMPORTANT]
-> **Playing on a single screen?** We recommend [the original Stadion project](https://github.com/team-hippodrome/stadion). Stadion DS is designed for dual-screen handhelds such as the AYN Thor.
+> **Playing on a single screen?** Stadion DS is designed for dual-screen handhelds such as the AYN Thor. Since v0.2.1 it can also put the panel and a touch controller beside the game, but this has not been tested on phones yet. If you don't need the panel, we recommend [the original Stadion project](https://github.com/team-hippodrome/stadion).
 
 ### Dual-screen devices
 
@@ -28,7 +28,7 @@ Other dual-screen devices with Android 10 or newer may work too. Tried one? Plea
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.2.0
+## Download v0.2.1
 
 Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
@@ -40,17 +40,37 @@ Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.2.0/Stadion-DS-v0.2.0_Stadion-v0.2.0-4fc88f8.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.2.0/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.2.0/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.2.1/Stadion-DS-v0.2.1_Stadion-v0.2.0-4fc88f8.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.2.1/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.2.1/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.2.0) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.2.1) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
 **Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
 
-## What’s new in v0.2.0
+## What’s new in v0.2.1
+
+- **Play by touch.** A full N64 controller on the lower screen, with stick, directional pad and every button. It is in front in the menus and gives way to battles and the team selection. Turn on **Tools → Stadion DS → Controls tab with an N64 controller**. It is off by default.
+- **One-screen mode.** The battle panel with Pokédex and type chart moves beside the game, with the touch controller around the picture. This makes Stadion DS playable on devices with one screen and without buttons, such as phones. Turn on **Tools → Stadion DS → Panel beside the game (one screen)**. It is off by default. So far it has only been tested on the AYN Thor.
+- **Mini-games on the panel.** See the instructions, the time left and everyone's score for all nine Kids Club mini-games. The touch controller shows only the buttons you need, and larger.
+- **Personal records.** Stadion DS now saves your best result in each mini-game, which the game itself does not do.
+- **One backup for everything.** **Back up everything** puts your settings, records, Stadium saves, Game Boy saves and Pokédex favorites in one file, and **Restore everything** brings them back after a new install. ROMs and HD packs are not included.
+
+| Touch controller | A mini-game |
+| --- | --- |
+| ![Illustration of the lower screen with a full N64 touch controller](docs/assets/touch/controls.png) | ![Illustration of the lower screen in a mini-game with scores, record, stick and a large A button](docs/assets/touch/mini-game.png) |
+
+| One screen | On a phone |
+| --- | --- |
+| ![Illustration of the one-screen mode with a mini-game on the left and the panel on the right](docs/assets/touch/one-screen.png) | ![Layout sketch of the one-screen mode on a phone with a placeholder for the game picture](docs/assets/touch/phone.png) |
+
+*Illustrations with sample data, with the panel in German. The phone is a layout sketch with a placeholder for the game's picture.*
+
+See the [touch and one-screen guide](docs/STADION_DS.md#touch-controller-and-one-screen-v021) for details.
+
+## Added in v0.2.0
 
 Updated to [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0).
 
@@ -140,6 +160,8 @@ The screenshots below show v0.1.5 on an AYN Thor with German selected.
 
 In **Tools → Stadion DS → Comfort**, check the active ROM and save. Choose **Back up save** (left) and keep the suggested name, for example `Stadion-DS_2026-12-30_17-56-14.fla`. Save it outside the app. To restore, select the matching ROM, choose **Restore save** (right), pick the file and confirm. The previous N64 save is kept. Game Boy saves are separate.
 
+To move everything to a new install, choose **Back up everything** in the same menu and save the `.json` file outside the app. After the new install, choose **Restore everything** and pick that file. Stadion DS then closes. Open it again and add your ROMs and HD packs, as these are not in the backup.
+
 This menu also offers manual GitHub update checks, optional daily checks at startup and a true-black OLED theme. The lower screen stays interactive in both themes.
 
 Under **Enhancements → Quality of Life**, enable **Switch after KO** to unlock **Next opponent**. Once the CPU chooses a replacement, both screens show its species. Press **A** to switch or **B** to stay. No preview is available when a custom rule makes the CPU choose after you.
@@ -187,8 +209,8 @@ All options were tested on the AYN Thor. [Explore Battle Panel Plus on the proje
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese ROM.
-- **Independent versioning.** Stadion DS v0.2.0 (Android versionCode 11) is based on [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.2.0/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.2.1 (Android versionCode 12) is based on [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.2.1/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
