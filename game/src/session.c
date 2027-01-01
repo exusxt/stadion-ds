@@ -51,6 +51,7 @@ void Session_SetMode(s32 arg0, s32 arg1, s32 arg2) {
     // PORT: mode 3 is the Poké Cup until whoever chose Nintendo Cup '99 says otherwise (restored content)
     Port_NcSet99(0);
     Port_NcSetMode(arg0);
+    StadionDsSetCup(DS_CUP_NONE);
 
     gSessionContext.timeLimitsEnabled = 0;
     gSessionContext.battleLimitMinutes = 0;
@@ -614,6 +615,9 @@ void Session_SaveContinueData(void) {
     // PORT: a suspended Nintendo Cup '99 keeps that in the record's last byte, past the trainer's name (restored
     // content; the western game never reads it)
     sp20.unk_10[sizeof(sp20.unk_10) - 1] = Port_NcIs99() ? SESSION_CONTINUE_NC99 : 0;
+    if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups, likewise
+        sp20.unk_10[sizeof(sp20.unk_10) - 1] = SESSION_CONTINUE_DS + StadionDsCup();
+    }
     Session_SaveContinueRecord(&sp20, sp1C->battleMon, sp1C->numberOfPokemonCanBePicked);
     Save_CommitTypedRecord(0x15, 0);
 }
@@ -631,6 +635,7 @@ s32 Session_LoadContinueData(void) {
         Session_SetMode(sp250.sessionMode, sp250.sessionMode, sp250.cupOrGymIndex);
         // PORT: a suspended Nintendo Cup '99 (Session_SaveContinueData)
         Port_NcSet99((sp250.sessionMode == 3) && ((u8)sp250.unk_10[sizeof(sp250.unk_10) - 1] == SESSION_CONTINUE_NC99));
+        StadionDsSetCup(SESSION_CONTINUE_DS_CUP(&sp250));
 
         _bcopy(sp250.unk_05, gSessionContext.opponentHistory[0], 8);
         gSessionContext.roundOrDemoId = sp250.trainerIndex;

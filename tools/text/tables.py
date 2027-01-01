@@ -55,7 +55,7 @@ def header(name):
         return ["id", "md5", "address", "kanji", "note"]
     if base == "port_kana":  # port.csv's in-game strings in kana, for the Japanese ROM's font
         return ["id", "kana", "note"]
-    if base in ("port", "launcher"):  # the port's own strings (not ROM text): every language
+    if base in ("port", "launcher", "ds_cups"):  # the port's own strings (not ROM text): every language
         return ["id"] + LANGS + ["note"]
     src = base[: -len("_localized")] if base.endswith("_localized") else base
     if src not in SOURCE_CODES:
@@ -65,7 +65,7 @@ def header(name):
 
 def source_of(name):
     base = os.path.basename(name)[:-4]
-    if base in ("port", "launcher", "port_kana"):
+    if base in ("port", "launcher", "ds_cups", "port_kana"):
         return None
     return "jp" if base == "kanji" else base.split("_")[0]
 

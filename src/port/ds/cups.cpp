@@ -1,0 +1,146 @@
+// The custom cups' switches, texts and progress (StadionPort.h). The game side, with the trainers and rentals, is in
+// src/port/enhancements/custom_cups.c.
+#include "../StadionPort.h"
+#include "../language_prompt.h"
+#include "../rom_version.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+#include <libultraship/bridge.h>
+
+extern "C" const char* Port_FlashFilePath(void);
+
+namespace {
+
+int gCup = DS_CUP_NONE;
+
+// ---- texts (translation/ds_cups.csv) ----
+
+const std::string& Cell(const std::string& id, const std::string& lang) {
+    static std::map<std::string, std::map<std::string, std::string>> rows = [] {
+        std::map<std::string, std::map<std::string, std::string>> all;
+        const auto csv = Port::ParseCsv(Port::ArchiveText("translation/ds_cups.csv"));
+        for (size_t r = 1; r < csv.size(); ++r)
+            for (size_t c = 1; c < csv[r].size() && c < csv[0].size(); ++c) all[csv[r][0]][csv[0][c]] = csv[r][c];
+        return all;
+    }();
+    static const std::string none;
+    const auto row = rows.find(id);
+    if (row == rows.end()) return none;
+    const auto cell = row->second.find(lang);
+    return cell != row->second.end() && !cell->second.empty() ? cell->second : row->second["en"];
+}
+
+// ---- progress: <save>.cups, one line for each cup: its name, the divisions cleared in Round 1 and in Round 2 ----
+
+const char* const kNames[] = { "", "ultra", "junior" };
+int gClears[3][2];
+bool gLoaded = false;
+
+std::string ProgressPath() {
+    return std::string(Port_FlashFilePath()) + ".cups";
+}
+
+void Load() {
+    if (gLoaded) return;
+    gLoaded = true;
+    FILE* f = fopen(ProgressPath().c_str(), "r");
+    if (f == nullptr) return;
+    char name[16];
+    int one, two;
+    while (fscanf(f, "%15s %d %d", name, &one, &two) == 3) {
+        for (int cup = DS_CUP_ULTRA; cup <= DS_CUP_JUNIOR; ++cup) {
+            if (std::string(name) != kNames[cup]) continue;
+            gClears[cup][0] = one < 0 ? 0 : one > 4 ? 4 : one;
+            gClears[cup][1] = two < 0 ? 0 : two > 4 ? 4 : two;
+        }
+    }
+    fclose(f);
+}
+
+void Save() { // through a second file, so a power cut never leaves half of it
+    const std::string path = ProgressPath(), part = path + ".new";
+    FILE* f = fopen(part.c_str(), "w");
+    bool ok = f != nullptr;
+    for (int cup = DS_CUP_ULTRA; ok && cup <= DS_CUP_JUNIOR; ++cup)
+        ok = fprintf(f, "%s %d %d\n", kNames[cup], gClears[cup][0], gClears[cup][1]) > 0;
+    if (f != nullptr && fclose(f) != 0) ok = false;
+    std::error_code ec;
+    if (ok) std::filesystem::rename(std::filesystem::u8path(part), std::filesystem::u8path(path), ec);
+    if (!ok || ec) fprintf(stderr, "[ds-cups] could not write %s\n", path.c_str());
+}
+
+bool Known(int cup) {
+    return cup == DS_CUP_ULTRA || cup == DS_CUP_JUNIOR;
+}
+
+} // namespace
+
+extern "C" int StadionDsCup(void) {
+    return gCup;
+}
+
+extern "C" void StadionDsSetCup(int cup) {
+    gCup = Known(cup) ? cup : DS_CUP_NONE;
+}
+
+extern "C" int StadionDsCupOn(int cup) {
+    if (Port::LoadedRomVersion() == PORT_ROM_JP) return 0;
+    return cup == DS_CUP_ULTRA    ? CVarGetInteger("gDS.UltraCup", 0) != 0
+           : cup == DS_CUP_JUNIOR ? CVarGetInteger("gDS.JuniorCup", 0) != 0
+                                  : 0;
+}
+
+extern "C" int StadionDsCupMaxLevel(void) {
+    return gCup == DS_CUP_ULTRA ? 75 : gCup == DS_CUP_JUNIOR ? 40 : 100;
+}
+
+extern "C" int StadionDsCupClears(int cup, int round2) {
+    Load();
+    return Known(cup) ? gClears[cup][round2 != 0] : 0;
+}
+
+extern "C" void StadionDsSetCupClears(int cup, int round2, int clears) {
+    Load();
+    if (!Known(cup) || clears > 4 || clears <= gClears[cup][round2 != 0]) return;
+    gClears[cup][round2 != 0] = clears;
+    Save();
+}
+
+extern "C" const char* StadionDsCupText(const char* id, int upper) {
+    // kept for the whole run, so the pointers stay valid
+    static std::map<std::string, std::string> cache;
+    const std::string lang = Port::TextTargetLanguage();
+    const std::string key = lang + (upper ? "^" : "|") + id;
+    auto it = cache.find(key);
+    if (it == cache.end()) {
+        const std::string& text = Cell(id, lang);
+        it = cache.emplace(key, Port::TextEncode(upper ? Port::TextUpper(text) : text)).first;
+    }
+    return it->second.c_str();
+}
+
+extern "C" const char* StadionDsCupName(int cup) {
+    return StadionDsCupText(cup == DS_CUP_JUNIOR ? "CUP_JUNIOR" : "CUP_ULTRA", 1);
+}
+
+extern "C" const char* StadionDsCupTableText(uint32_t table, uint32_t index) {
+    // The Prime Cup in the western message tables (as Port_NcTableText's: by mode or rule category)
+    static const struct {
+        uint32_t table, index;
+    } kPrime[] = {
+        { 0x0E, 5 },  // Transfer Pak check
+        { 0x1A, 69 }, // team entry
+        { 0x1B, 5 },  // battle prep
+        { 0x1F, 12 }, // victory palace and Transfer Pak select
+        { 0x20, 80 }, // rental rules
+    };
+    if (gCup == DS_CUP_NONE) return nullptr;
+    for (const auto& slot : kPrime)
+        if (slot.table == table && slot.index == index) return StadionDsCupName(gCup);
+    return nullptr;
+}
