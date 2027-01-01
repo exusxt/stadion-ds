@@ -102,6 +102,7 @@ set(PORT_MAIN_SOURCES
   src/port/enhancements/enhancements.cpp
   src/port/enhancements/summary_bars.cpp
   src/port/enhancements/memory_screen.cpp
+  src/port/enhancements/level_adjustment.cpp
   src/port/rules/rules.cpp
   src/port/rom_check.cpp
   src/port/restored_content.cpp # reads CVars, so it needs libultraship's include paths (nlohmann/json)

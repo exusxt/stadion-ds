@@ -870,6 +870,7 @@ void EventBattle_InitTrainerCard(EventBattleTrainerParty* trainer_card, s16 x, s
         Deck_ReadEntry(32, controller_port, 0, i, &trainer_card->pokemon[i]);
         PokeIcon_LoadModelTextureForMon(trainer_card->pokemonIcons[i], 0, &trainer_card->pokemon[i]);
     }
+    PortEnh_LevelPartyLoaded(controller_port, trainer_card->pokemon); // PORT: level adjustment (level_adjustment.c)
 }
 
 /* Check move IDs against the supported range, stopping at the first empty move slot. */
@@ -905,6 +906,10 @@ u8 EventBattle_CheckPartyEligibility(EventBattleTrainerParty* trainer_card, s16 
     const s32 free_entry = PortCheat_EntryFree(trainer_card->controllerPort); // PORT
 
     pokemon = trainer_card->pokemon;
+    // PORT: level adjustment (level_adjustment.c): the party levelled to this cup's range where it can be
+    cup_rules = &sCupRules[rule_category - 1];
+    PortEnh_LevelAdjustParty(trainer_card->controllerPort, pokemon, cup_rules->minLevel, cup_rules->maxLevel,
+                             cup_rules->levelCap, cup_rules->speciesEligibilityMask);
 
     for (i = 0; i < 3; i++) {
         lowest_levels[i] = 999;
@@ -1456,6 +1461,9 @@ void EventBattle_DrawFrame(s16 selection_index) {
     EventBattle_DrawSettingsPanel(&sSettingsPanel);
     EventBattle_DrawTrainerCard(&sTrainerCards[0]);
     EventBattle_DrawTrainerCard(&sTrainerCards[1]);
+    if ((sTrainerCards[0].slideState == 1) && (sTrainerCards[1].slideState == 1)) {
+        PortEnh_LevelPartyFrame(); // PORT: level adjustment: what was levelled and what can't be
+    }
 
     for (i = 0; i < EVENT_BATTLE_OPTION_COUNT; i++) {
         EventBattle_DrawSelectionOption(&sSelectionOptions[i]);

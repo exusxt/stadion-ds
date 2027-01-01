@@ -955,6 +955,11 @@ s32 Rental_CanAddMonToTeam(RentalTeamTray* arg0, unk_D_838067F0_0168_0000* arg1)
         return 1;
     }
 
+    // PORT: level adjustment (level_adjustment.c): one that can't be levelled to the cup's range is only shown
+    if (PortEnh_LevelBlocked(arg0->controllerIndex, arg1->unk_000, arg1->unk_001, arg1->unk_004.level)) {
+        return 0;
+    }
+
     for (i = 0; i < 6; i++, ptr++) {
         if ((ptr->unk_004.species.id != 0) && !(ptr->raw & 0x80000000)) {
             if (gSessionContext.ruleCategory == 0) {

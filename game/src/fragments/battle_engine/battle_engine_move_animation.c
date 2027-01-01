@@ -478,6 +478,7 @@ void Battle_InitializeMoveIllegalityMask(ActivePokemon* active_pokemon) {
                                 sPlayerTagTeam[BattleScene_GetParticipantSideIndex(active_pokemon)]->secondPartner - 1,
                                 &active_pokemon->redBlueLearnsets[2], &active_pokemon->yellowLearnsets[2]);
     }
+    PortEnh_TradebackMoves(active_pokemon); // PORT: moves from Gold, Silver and Crystal are legal (level_adjustment.c)
     PortEnh_MewtwoLegality(active_pokemon); // PORT: harder Vs. Mewtwo's Earthquake and Heal Bell are legal
 }
 

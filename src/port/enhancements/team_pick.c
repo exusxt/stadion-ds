@@ -102,8 +102,12 @@ static DeckHandle* OpenSource(const RentalCarouselState* c, int source) {
     return (source == 0) ? Deck_Open(0x20, c->gbPort, 0, 0) : Deck_Open(0x21, c->gbPort, source - 1, 0);
 }
 
+// At the level the list has it at (level_adjustment.c). One that cannot be levelled to the cup's range is greyed out
+// there and left out here.
 static int ReadMon(const RentalCarouselState* c, DeckHandle* deck, int source, int place, BattleMon* mon) {
-    return Deck_SetCursor(deck, c->sourceEntries[source].unk_02[place]) != 0 && Deck_ReadEntries(mon, 1, deck) == 1;
+    if (Deck_SetCursor(deck, c->sourceEntries[source].unk_02[place]) == 0 || Deck_ReadEntries(mon, 1, deck) != 1) return 0;
+    PortEnh_LevelAdjustPick(mon, c->controllerIndex, c->gbPort);
+    return mon->level >= sPool.minLevel && mon->level <= sPool.maxLevel;
 }
 
 // The trainers ahead, as Team_LoadOpponentPreset picks their file and place. A file starts with its number of trainers.

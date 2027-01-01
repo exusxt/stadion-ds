@@ -507,6 +507,8 @@ s32 Rental_FillPageFromRoster(RentalCarouselState* arg0, unk_D_838067F0_0168* ar
                     if (i < temp_s5->unk_00) {
                         if (Deck_SetCursor(var_v0, temp_s5->unk_02[PortEnh_RentalNavIndex(i++)]) != 0) {
                             var_s3 += Deck_ReadEntries(&arg1->unk_0000[j].unk_004.species.id, 1, var_v0);
+                            // PORT: level adjustment: the list, the card and the battle have it at the new level
+                            PortEnh_LevelAdjustPick(&arg1->unk_0000[j].unk_004, arg0->controllerIndex, arg0->gbPort);
                         }
                     }
                 }
@@ -862,6 +864,22 @@ s32 Rental_MonMeetsCategoryFilter(BattleMon* arg0, s16 arg1, s16 arg2, s16 arg3)
     return sp1C;
 }
 
+// PORT: level adjustment: the species a cup with level limits takes (the flags of the checks below)
+static s16 Rental_CategorySpeciesMask(s16 category) {
+    switch (category) {
+        case 2:
+            return JP_INTL(1, Port_NcAvailable()) ? 2 : 1;
+        case 3:
+            return JP_INTL(1, Port_NcIs99()) ? 4 : 1;
+        case 4:
+            return 8;
+        case 5:
+            return 0x10;
+        default:
+            return 1;
+    }
+}
+
 s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
     unk_D_838067F0_003C* ptr = &arg0->sourceEntries[arg1];
     BattleMon sp50;
@@ -871,6 +889,7 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
     unk_D_838067F0_003C* temp_v0;
 #endif
     DeckHandle* var_v0;
+    s32 blocked = 0; // PORT
 
     ptr->unk_00 = 0;
     var_s2 = 0;
@@ -884,6 +903,9 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
 
         if (var_v0 != NULL) {
             while (Deck_ReadEntries((u8*)&sp50, 1, var_v0) == 1) {
+                // PORT: level adjustment (level_adjustment.c): levelled to the cup's range before the checks
+                const s32 fits = PortEnh_LevelAdjustPick(&sp50, arg0->controllerIndex, arg0->gbPort);
+
                 switch (arg2) {
                     case 0:
                         var_s0 = Rental_MonMeetsCategoryFilter(&sp50, 1, 0x64, 0x20);
@@ -934,6 +956,12 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
                         break;
                 }
 
+                // PORT: level adjustment: one that can't be levelled is listed too, greyed out with the reason
+                if (fits == PORT_LEVEL_BLOCKED) {
+                    var_s0 = Rental_MonMeetsCategoryFilter(&sp50, 1, 0x64, Rental_CategorySpeciesMask(arg2));
+                    blocked += var_s0;
+                }
+
                 // PORT: cheat Enter any Pokémon (cheats_entry.c): every species at every level (not a glitch Pokémon)
                 if (PortCheat_EntryFree(arg0->controllerIndex)) {
                     var_s0 = (sp50.species.id > 0) && (sp50.species.id < 0x98) && Rental_MonHasLegalMoveset(&sp50);
@@ -955,7 +983,7 @@ s32 Rental_BuildBoxFilterIndex(RentalCarouselState* arg0, s16 arg1, s16 arg2) {
             Deck_CloseAndFlush(var_v0);
         }
     }
-    return ptr->unk_00;
+    return ptr->unk_00 - blocked; // PORT: the list opens at the first box with a Pokémon that can be picked
 }
 
 s32 Rental_PrimeCarousel(RentalCarouselState* arg0, RentalTeamTray* arg1, unk_D_8423D3A8* arg2, s16 arg3, s16 arg4,
@@ -963,6 +991,7 @@ s32 Rental_PrimeCarousel(RentalCarouselState* arg0, RentalTeamTray* arg1, unk_D_
     s16 i;
 
     PortEnh_RentalNavReset(); // PORT: better rental navigation: the list starts in the game's order
+    PortEnh_LevelAdjustReset(); // PORT: level adjustment
     arg0->registerTeam = arg3;
     arg0->state = RENTAL_CAROUSEL_NOT_YET_IN;
     arg0->pendingState = 0;
