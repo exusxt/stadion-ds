@@ -45,6 +45,10 @@ int StadionDsDecodeCry(const unsigned char* data, int length, short* samples, in
 const void* StadionDsMixCry(const void* data, unsigned bytes, int frequency, int gain);
 int StadionDsPanelEnabled(void);
 int StadionDsVisible(void);
+// ---- the controller on the panel (TouchPad.java) ----
+void StadionDsStart(void); // the game starts: the settings of this run
+int StadionDsTouch(void);  // it is there, so the overlay of touch_controls.cpp is not needed
+unsigned StadionDsPad(int* x, int* y); // the CONT_* bits it holds and its stick
 int StadionDsAction(int menu, int member, int koChoice);
 unsigned StadionDsSelection(void);
 

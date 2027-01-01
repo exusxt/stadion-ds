@@ -1374,6 +1374,16 @@ NavInput ReadNavInput() {
         }
         SDL_free(ids);
     }
+#ifdef __ANDROID__
+    int x, y; // the controller on the lower screen
+    const unsigned pad = StadionDsPad(&x, &y);
+    in.up |= (pad & 0x0800) || y > 50;
+    in.down |= (pad & 0x0400) || y < -50;
+    in.left |= (pad & 0x0200) || x < -50;
+    in.right |= (pad & 0x0100) || x > 50;
+    in.accept |= (pad & 0x9000) != 0;
+    in.back |= (pad & 0x4000) != 0;
+#endif
     in.up |= ImGui::IsKeyDown(ImGuiKey_UpArrow);
     in.down |= ImGui::IsKeyDown(ImGuiKey_DownArrow);
     in.left |= ImGui::IsKeyDown(ImGuiKey_LeftArrow);
@@ -1980,9 +1990,14 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             if (Button(Tr("DS_COMFORT"), x+18, y+218, 240, 34)) mComfort = true;
             if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
-            row("gDS.Panel", Tr("DS_PANEL"), 64, 1);
-            row("gDS.Capture", Tr("DS_CAPTURE"), 114, 0);
-            Hint(x+18, y+268, w-36, Tr("DS_HELP"));
+            row("gDS.Panel", Tr("DS_PANEL"), 54, 1);
+            ImGui::BeginDisabled(!CVarGetInteger("gDS.Panel", 1));
+            row("gDS.Touch", "    " + Tr("DS_TOUCH"), 92, 0);
+            ImGui::EndDisabled();
+            row("gDS.Split", Tr("DS_SPLIT"), 130, 0);
+            row("gDS.Capture", Tr("DS_CAPTURE"), 168, 0);
+            const float used = Hint(x+18, y+264, w-36, Tr("DS_SPLIT_HELP"));
+            Hint(x+18, y+272+used, w-36, Tr("DS_HELP"));
             return;
         }
         Heading(x, y, w, Tr("TOOLS_TITLE"), Tr("TOOLS_HINT"), 130, 260);

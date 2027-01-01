@@ -1,0 +1,135 @@
+package com.teamhippodrome.stadion;
+
+import android.content.Context;
+import android.view.*;
+
+// The panel and its controller. On a screen of its own, the controller covers the panel down to the tabs while its tab
+// is open. The battle and the team selection have a line with A, B and START there, and a small controller over them. With one screen (SplitPlan), this lies over the whole activity: the panel and the two halves of the
+// controller around the game's picture, which gets its touches through the free space. All are views, so Android hands
+// each finger to the one it came down on, and the stick keeps working while another finger taps the panel.
+final class PanelLayout extends ViewGroup {
+    private final boolean side;
+    private BattlePanel.Board board;
+    private TouchPad pad, right, line, small;
+    private SplitPlan plan;
+    private int planWidth, planHeight, cutLeft, cutRight, edge;
+    private boolean overTabs=true; // before the game has started there are no tabs
+
+    // side: one screen, beside the game
+    PanelLayout(Context ctx, boolean side) {
+        super(ctx);
+        this.side=side;
+    }
+
+    void fill(StadionActivity activity) {
+        if (board!=null) return;
+        board=new BattlePanel.Board(getContext(),activity,this);
+        board.tabPad=!side && TouchPad.enabled();
+        addView(board);
+        if (board.tabPad) addView(pad=new TouchPad(getContext(),board,PadKeys.full(),TouchPad.MAIN,0));
+        if (board.tabPad) {
+            addView(line=new TouchPad(getContext(),board,PadKeys.line(),TouchPad.LINE,0));
+            addView(small=new TouchPad(getContext(),board,PadKeys.small(),TouchPad.SMALL,0));
+            line.setVisibility(GONE);
+            small.setVisibility(GONE);
+            line.more=()->show(small,true);
+            small.more=()->show(small,false);
+        }
+        if (side) addView(right=new TouchPad(getContext(),board,PadKeys.right(),TouchPad.SECOND,1)); // the left half follows the plan
+    }
+
+    void empty() {
+        removeAllViews();
+        board=null;
+        pad=right=line=small=null;
+        plan=null;
+    }
+
+    private static void show(TouchPad part, boolean on) {
+        if (on==(part.getVisibility()==VISIBLE)) return;
+        if (!on) part.release();
+        part.setVisibility(on ? VISIBLE : GONE);
+    }
+
+    // on: the controller's tab is open. home: the first tab is. tabs: there are any yet.
+    void showPad(boolean on, boolean home, boolean tabs) {
+        if (pad==null || side) return;
+        show(pad,on);
+        show(line,home);
+        if (!home) show(small,false);
+        if (overTabs==tabs) {
+            overTabs=!tabs;
+            requestLayout();
+        }
+    }
+
+    void redraw() {
+        for (int i=0;i<getChildCount();i++) getChildAt(i).invalidate();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (side) requestApplyInsets();
+    }
+
+    @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        if (side) {
+            DisplayCutout cutout=insets.getDisplayCutout();
+            int radius=0;
+            if (android.os.Build.VERSION.SDK_INT>=31) {
+                for (int i=RoundedCorner.POSITION_TOP_LEFT;i<=RoundedCorner.POSITION_BOTTOM_LEFT;i++) {
+                    RoundedCorner corner=insets.getRoundedCorner(i);
+                    if (corner!=null) radius=Math.max(radius,corner.getRadius());
+                }
+            }
+            // A rectangle three tenths of the radius inside fits into the round corner.
+            cutLeft=Math.max(radius*3/10,cutout==null ? 0 : cutout.getSafeInsetLeft());
+            cutRight=Math.max(radius*3/10,cutout==null ? 0 : cutout.getSafeInsetRight());
+            edge=radius/5;
+            plan=null;
+            requestLayout();
+        }
+        return super.onApplyWindowInsets(insets);
+    }
+
+    private void plan(int w, int h) {
+        if (board==null || w<=0 || h<=0 || (plan!=null && planWidth==w && planHeight==h)) return;
+        boolean wide=TouchPad.split()==2;
+        plan=new SplitPlan(w,h,wide ? 16 : 4,wide ? 9 : 3,cutLeft,cutRight,edge);
+        planWidth=w;
+        planHeight=h;
+        final SplitPlan now=plan;
+        post(()->{ // not while the screen is being laid out
+            if (plan!=now || board==null) return;
+            if (pad!=null) removeView(pad);
+            addView(pad=new TouchPad(getContext(),board,now.beside ? PadKeys.leftBeside() : PadKeys.leftBelow(),TouchPad.MAIN,-1));
+            board.activity.placeGame(now.game);
+        });
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int w=MeasureSpec.getSize(widthSpec), h=MeasureSpec.getSize(heightSpec);
+        setMeasuredDimension(w,h);
+        if (side) plan(w,h);
+        for (int i=0;i<getChildCount();i++) {
+            View child=getChildAt(i);
+            int[] r=place(child,w,h);
+            child.measure(MeasureSpec.makeMeasureSpec(Math.max(0,r[2]-r[0]),MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.max(0,r[3]-r[1]),MeasureSpec.EXACTLY));
+        }
+    }
+
+    private int[] place(View child, int w, int h) {
+        if (side) return plan==null ? new int[4] : child==board ? plan.panel : child==right ? plan.right : plan.left;
+        int tabs=h*Pokedex.HEIGHT/600;
+        if (child==line || child==small) return new int[]{0,tabs-h*(child==line ? PadKeys.LINE : PadKeys.SMALL)/600,w,tabs};
+        return new int[]{0,0,w,child==board || overTabs ? h : tabs};
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        for (int i=0;i<getChildCount();i++) {
+            int[] at=place(getChildAt(i),r-l,b-t);
+            getChildAt(i).layout(at[0],at[1],at[2],at[3]);
+        }
+    }
+}

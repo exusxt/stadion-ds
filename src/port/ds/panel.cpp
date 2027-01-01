@@ -2,6 +2,7 @@
 // Only the game thread turns a tap into a button in the current command menu.
 #include "panel.h"
 #include "port/rom_version.h"
+#include "port/Engine.h"
 #include <vector>
 #include <cstring>
 #include "textures.h"
@@ -31,6 +32,8 @@ constexpr unsigned picks[] = {0x4000, 2, 8, 0x8000, 4, 1, 0x20};
 
 static std::atomic<int> enabled{-1};
 static std::atomic<int> options{0};
+static std::atomic<bool> touch{false}; // a tab on the second screen
+static std::atomic<int> split{0};      // one screen: 1 with a 4:3 picture, 2 with a 16:9 one
 static std::atomic<bool> oled{false};
 int StadionDsOled() { return oled.load(); }
 void StadionDsSetOled(int on) { oled = on != 0; }
@@ -51,7 +54,46 @@ void StadionDsInitPanel() {
               (CVarGetInteger("gDS.Suggest", 0) ? DS_SUGGEST : 0) | // these two are only looked at while picking
               (CVarGetInteger("gDS.Create", 0) ? DS_CREATE : 0) |
               (CVarGetInteger("gDS.Advice", 0) ? DS_ADVICE : 0);
+    touch = CVarGetInteger("gDS.Touch", 0) != 0;
     enabled = CVarGetInteger("gDS.Panel", 1) != 0;
+}
+void StadionDsStart() {
+    StadionDsInitPanel();
+    if (!CVarGetInteger("gDS.Split", 0)) return;
+    split = Port::AspectSetting() == 1 ? 2 : 1;
+    enabled = 1;
+}
+int StadionDsTouch() { return StadionDsVisible() && (touch.load() || split.load()); }
+
+// A tap can be over before the game looks: every button stays down for at least this long.
+namespace {
+constexpr auto kTap = std::chrono::milliseconds(70);
+std::mutex padLock;
+unsigned padHeld = 0;
+Clock::time_point padUntil[16]{};
+int padX = 0, padY = 0;
+}
+unsigned StadionDsPad(int* x, int* y) {
+    *x = *y = 0;
+    if (!StadionDsTouch()) return 0;
+    const auto now = Clock::now();
+    std::lock_guard<std::mutex> guard(padLock);
+    unsigned pressed = padHeld;
+    for (int i = 0; i < 16; ++i) if (now < padUntil[i]) pressed |= 1u << i;
+    *x = padX;
+    *y = padY;
+    return pressed;
+}
+#define PAD_JNI(name) Java_com_teamhippodrome_stadion_TouchPad_##name
+extern "C" JNIEXPORT jboolean JNICALL PAD_JNI(enabled)(JNIEnv*, jclass) { return touch.load(); }
+extern "C" JNIEXPORT jint JNICALL PAD_JNI(split)(JNIEnv*, jclass) { return split.load(); }
+extern "C" JNIEXPORT void JNICALL PAD_JNI(send)(JNIEnv*, jclass, jint buttons, jint x, jint y) {
+    const auto until = Clock::now() + kTap;
+    std::lock_guard<std::mutex> guard(padLock);
+    for (int i = 0; i < 16; ++i) if ((buttons & ~padHeld) >> i & 1) padUntil[i] = until;
+    padHeld = static_cast<unsigned>(buttons) & 0xffff;
+    padX = std::clamp<int>(x, -80, 80);
+    padY = std::clamp<int>(y, -80, 80);
 }
 int StadionDsPanelEnabled() { return enabled == 1; }
 int StadionDsVisible() { return visible.load() && enabled == 1; }

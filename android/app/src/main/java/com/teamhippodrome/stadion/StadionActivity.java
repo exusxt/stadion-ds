@@ -2,6 +2,7 @@ package com.teamhippodrome.stadion;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.widget.RelativeLayout;
 import android.widget.Toast;
 import java.io.OutputStream;
 import java.io.IOException;
@@ -105,6 +106,23 @@ public class StadionActivity extends SDLActivity {
         recordDisplay(false);
         displays.stop();
         super.onPause();
+    }
+
+    // The panel and the controller around the game (one screen)
+    PanelLayout addPanel() {
+        PanelLayout panel = new PanelLayout(this, true);
+        int fill = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+        mLayout.addView(panel, new RelativeLayout.LayoutParams(fill, fill));
+        return panel;
+    }
+
+    // SDL follows the surface's new size by itself.
+    void placeGame(int[] at) {
+        if (mSurface == null) return;
+        RelativeLayout.LayoutParams game = new RelativeLayout.LayoutParams(at[2] - at[0], at[3] - at[1]);
+        game.leftMargin = at[0];
+        game.topMargin = at[1];
+        mSurface.setLayoutParams(game);
     }
 
     @Override

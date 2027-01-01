@@ -594,7 +594,7 @@ static int RunGame(int argc, char** argv) {
         }
     }
 #ifdef __ANDROID__
-    StadionDsInitPanel();
+    StadionDsStart();
     DsTools::init();
 #endif
     Port::StartTexturePack();
