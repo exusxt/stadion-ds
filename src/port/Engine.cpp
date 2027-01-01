@@ -1243,9 +1243,10 @@ std::shared_ptr<Fast::Fast3dWindow> GetWindow() {
 }
 
 #ifdef __ANDROID__
-void NoteRendererWorks() {
-    std::ofstream(std::filesystem::u8path(AppPath("launcher-session.txt"))) << "game\n";
+void NoteSession(const char* stage) {
+    std::ofstream(std::filesystem::u8path(AppPath("launcher-session.txt"))) << stage << "\n";
 }
+void NoteRendererWorks() { NoteSession("game"); }
 #endif
 
 [[noreturn]] void ExitAfterVulkanFailure(const char* reason) {

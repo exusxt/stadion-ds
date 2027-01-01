@@ -54,7 +54,7 @@ Whatever the player sets, there has to be a way back. `ExitDoor` is a second doo
 
 ### Auto-play
 
-The switch below PLAY starts the game directly the next time, off by default. Apps are usually ended by swiping them away, so `launcher-session.txt` says `running` once the game has been past its start for ten seconds, and only then may the next start skip the launcher. `game` (it ended sooner), `graphics` and `launcher` (the red door) bring the launcher back. So does a missing ROM or a problem the setup check reports.
+The switch below PLAY starts the game directly the next time, off by default. Apps are usually ended by swiping them away, so `launcher-session.txt` says `running` while the launcher is open and again once the game has got past its start, and the next start may then skip the launcher. `game` (it ended while starting), `crash` (written by the crash handler), `graphics` and `launcher` (the red door) bring the launcher back. So does a missing ROM or a problem the setup check reports.
 
 On a handheld, test it from a menu and during a battle, with the controller tab, with one screen, with the panel off (touch the upper screen), with Auto-play, and check that the save is intact, that both screens come back and that the app is listed only once under recent apps.
 

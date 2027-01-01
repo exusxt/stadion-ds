@@ -49,6 +49,7 @@
 #include <SDL3/SDL_process.h>
 #else
 #include <sys/ucontext.h>
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 #if defined(__ANDROID__)
@@ -153,6 +154,10 @@ static void TerminateHandler() {
     _exit(3);
 }
 #else
+#if defined(__ANDROID__)
+static char sSessionFile[1024]; // launcher-session.txt, for the crash handler
+#endif
+
 // Prints the crashing thread's stack as raw addresses plus the image slide; resolve with tools/symbolize.sh.
 // Game threads are host threads, so this is the only crash report there is.
 static void CrashHandler(int sig, siginfo_t* info, void* uctx) {
@@ -181,6 +186,10 @@ static void CrashHandler(int sig, siginfo_t* info, void* uctx) {
     }
     Port_InputFinish(); // the input recording now ends at the crash: replay it with PORT_REPLAY
 #if defined(__ANDROID__)
+    if (const int fd = sSessionFile[0] ? open(sSessionFile, O_WRONLY | O_CREAT | O_TRUNC, 0600) : -1; fd >= 0) {
+        if (write(fd, "crash\n", 6) < 0) {} // the next start shows the launcher, also with Auto-play
+        close(fd);
+    }
     usleep(300000); // let ForwardStdioToLogcat pass the stack on before the process ends
 #endif
     _exit(128 + sig);
@@ -559,6 +568,9 @@ static int RunGame(int argc, char** argv) {
     constexpr bool vulkan = false;
 #endif
     if (interactive && !vulkan) { std::ofstream marker(recovery); marker << "game\n"; }
+#ifdef __ANDROID__
+    if (interactive) snprintf(sSessionFile, sizeof(sSessionFile), "%s", Port::AppPath("launcher-session.txt").c_str());
+#endif
     InstallSignalHandlers();
     if (romPath.empty()) {
         bool restart = false;
@@ -587,6 +599,9 @@ static int RunGame(int argc, char** argv) {
             CVarSave();
             Port::NoteRendererWorks();
         }
+#endif
+#ifdef __ANDROID__
+        if (interactive) Port::NoteSession("game"); // until it has got past its start
 #endif
         if (!Port::LoadRom(romPath.c_str())) {
             fprintf(stderr, "Could not read ROM '%s'\n", romPath.c_str());
@@ -620,18 +635,10 @@ static int RunGame(int argc, char** argv) {
     while (Port::PumpFrame()) {
 #ifdef __ANDROID__
         if (StadionDsLeaving()) break;
-        // Once the game has run for a while, its way back to the launcher works, and Auto-play may skip the launcher
-        // next time. A game that ends sooner brings the launcher back.
-        static std::chrono::steady_clock::time_point menus{};
         static bool noted = false;
         if (interactive && !noted && StadionDsRunning()) {
-            const auto now = std::chrono::steady_clock::now();
-            if (menus == std::chrono::steady_clock::time_point{}) menus = now;
-            else if (now - menus > std::chrono::seconds(10)) {
-                std::ofstream marker(recovery);
-                marker << "running\n";
-                noted = true;
-            }
+            Port::NoteSession("running");
+            noted = true;
         }
 #endif
         // PORT: sleeps until the earliest thing that needs this thread: a queued RSP task (the game's JPEG tasks: a

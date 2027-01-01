@@ -5359,6 +5359,7 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
 #ifdef __ANDROID__
             // Vulkan that reached the game before counts as working once the launcher has drawn a few frames
             if (frame == 30 && CVarGetInteger("gDS.VulkanWorked", 0)) Port::NoteRendererWorks();
+            if (frame == 30) Port::NoteSession("running"); // closing the app here is no crash (main.cpp)
 #endif
             if (UpdateLauncherLanguage() && sdl != nullptr) SDL_SetWindowTitle(sdl, Tr("WINDOW_TITLE").c_str());
             auto now = std::chrono::steady_clock::now();
