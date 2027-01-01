@@ -1,6 +1,7 @@
 #pragma once
 // Enlarges a small texture to four times its size without hard texel edges. Used for battle effects that are missing in
 // the HD pack (effect_keys.inc): 32 x 32 texels are often stretched across half the screen.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -68,7 +69,7 @@ inline void Smooth(const uint8_t* rgba, uint32_t width, uint32_t height, uint8_t
         uint8_t* to = out + (size_t)y * wide * 4;
         for (size_t i = 0; i < (size_t)wide * 4; i++) {
             const float v = weight[0] * from[0][i] + weight[1] * from[1][i] + weight[2] * from[2][i] + weight[3] * from[3][i];
-            to[i] = v <= 0 ? 0 : v >= 255 ? 255 : (uint8_t)(v + 0.5f);
+            to[i] = (uint8_t)(int)(std::min(std::max(v, 0.0f), 255.0f) + 0.5f);
         }
     }
 }

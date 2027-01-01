@@ -1,5 +1,6 @@
 // Standalone host test: c++ -std=c++17 -O2 tools/test_ds_smooth_texture.cpp -o /tmp/test-smooth && /tmp/test-smooth
 #include "../src/port/ds/smooth_texture.h"
+#include "../src/port/ds/changing_texture.h"
 #undef NDEBUG
 #include <cassert>
 #include <chrono>
@@ -40,6 +41,13 @@ int main() {
         assert(std::abs(big[i * 128 * 4] - big[(i * 128 + 127) * 4]) <= 8);
         assert(std::abs(big[i * 4] - big[(127 * 128 + i) * 4]) <= 8);
     }
+
+    DsTextures::Changing changing; // a place redrawn at 30 pictures per second is left alone until it has been quiet
+    int64_t now = 1000;
+    for (int i = 0; i < 20; i++, now += 33) assert(changing.update(1, i, now) == (i >= 8));
+    assert(changing.update(1, 19, now + 4000) && !changing.update(1, 19, now + 6000));
+    for (int i = 0; i < 50; i++) assert(!changing.update(2, i, now));          // many palettes in one picture
+    for (int i = 0; i < 50; i++) assert(!changing.update(3, i, now += 1000)); // memory reused now and then
 
     const auto start = std::chrono::steady_clock::now();
     for (int i = 0; i < 20; i++) Smooth(Make(64, 64, [&](int x, int y) { return x * y + i; }), 64, 64);

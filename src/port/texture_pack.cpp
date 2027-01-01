@@ -309,11 +309,19 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
 #ifdef __ANDROID__
     StadionDsCapture(key, *pixels, w, h);
 #endif
-    if (!gActive) return false; // (capturing without a pack)
+#ifdef __ANDROID__
+    const bool smoothAny = StadionDsSmoothAny(key, w, h);
+    if (!gActive && !smoothAny) return false; // (capturing without a pack)
+#else
+    if (!gActive) return false;
+#endif
     const char* how = "pack";
     const uint8_t* found = nullptr;
 #ifdef __ANDROID__
-    if (StadionDsIsReflection()) found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+    if (StadionDsIsReflection()) { // never from the pack
+        if (StadionDsSmoothing() == 0) return false;
+        found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+    }
 #endif
     if (found == nullptr) found = PackPicture(key, w, h);
     if (found == nullptr && ((found = gCache.find(Kind::Background, key)) != nullptr ||
@@ -339,7 +347,8 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
         }
     }
 #ifdef __ANDROID__
-    if (found == nullptr && StadionDsIsEffect(key)) found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+    if (found == nullptr && (smoothAny || (StadionDsSmoothing() != 0 && StadionDsIsEffect(key))))
+        found = SmoothPicture(key, *pixels, w, h), how = "smooth";
 #endif
     static const bool trace = getenv("PORT_TRACE_TEXTURE_PACK") != nullptr; // debug: every texture and how it was found
     if (trace) fprintf(stderr, "[textures] %s %016llx %ux%u\n", found ? how : "none", (unsigned long long)key, w, h);

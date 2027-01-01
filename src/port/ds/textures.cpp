@@ -1,9 +1,11 @@
 // What Stadion DS adds to texture_pack.cpp on Android: recording of unknown textures, counters and preview scaling.
 #include "textures.h"
 #include "texture_cache.h"
+#include "changing_texture.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <iterator>
 #include <cstdio>
 #include <filesystem>
@@ -48,6 +50,23 @@ static bool reflection = false; // render thread
 void StadionDsReflection(bool value) { reflection = value; }
 bool StadionDsIsReflection() { return reflection; }
 
+static int smoothing = 0; // set before the render thread starts
+int StadionDsSmoothing() { return smoothing; }
+
+static const void* source = nullptr; // render thread
+static bool hardTexels = false;
+void StadionDsSource(const void* address, bool point) {
+    source = address;
+    hardTexels = point;
+}
+
+bool StadionDsSmoothAny(uint64_t key, uint32_t width, uint32_t height) {
+    static DsTextures::Changing changing;
+    if (smoothing != 2 || hardTexels || std::min(width, height) < 8 || width * height > 320 * 240) return false;
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    return !changing.update((uintptr_t)source, key, std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+}
+
 bool StadionDsIsEffect(uint64_t key) {
     static constexpr uint64_t keys[] = {
 #include "effect_keys.inc"
@@ -86,6 +105,7 @@ bool StadionDsStartTextures(const char* root, int region, int textures) {
     seen.clear();
     capturedBytes = 0;
     capture.clear();
+    smoothing = std::clamp(CVarGetInteger("gDS.Smooth", 1), 0, 2);
     if (CVarGetInteger("gDS.Capture",0)) recording = -1;
     if (root && recording == -1) {
         std::error_code ec;
@@ -95,7 +115,7 @@ bool StadionDsStartTextures(const char* root, int region, int textures) {
         else recording = 1;
     }
     currentRom = region;
-    return !capture.empty();
+    return !capture.empty() || smoothing == 2;
 }
 
 void StadionDsCapture(uint64_t key, const uint8_t* pixels, uint32_t width, uint32_t height) {

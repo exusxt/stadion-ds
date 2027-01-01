@@ -1,9 +1,13 @@
 # Stadion DS changelog
 
-## Unreleased
+## 0.3.1
 
+Android versionCode 14 · Stadion base unchanged at v0.2.0 (4fc88f8).
+
+- Add **Smooth textures** under **Graphics**. **Missing effects** is the default and covers the next two points. **All without HD** enlarges every texture that has no HD picture, also without an HD pack; text gets softer and a scene may take a moment longer the first time. **Off** keeps the original pixels. It applies from the next game start.
 - With an HD pack, battle effects that the pack does not contain, such as Surf's water, are enlarged smoothly instead of showing large texels. Existing packs need no rebuild.
 - With an HD pack, the reflections on Voltorb, Magnemite and Magneton no longer show creases and streaks.
+- After the display's refresh rate changes, for example while the device's screenshot tool is open, the game returns to its full frame rate by itself. Before, it could stay low until the lid was closed and opened again.
 - The HD pack builder now finds the textures of the battle effects. Option 4 adds them to an existing project, and only the new pictures are upscaled.
 
 ## 0.3.0

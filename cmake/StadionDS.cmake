@@ -58,6 +58,12 @@ ds_fast_patch(ds_fast "            memcpy(bounds, &tt.uls, sizeof bounds); // ul
 ds_fast_patch(ds_fast "void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {\n"
 "void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {
     StadionDsReflection((mRsp->geometry_mode & G_TEXTURE_GEN) != 0);\n")
+ds_fast_patch(ds_fast "    if (!importReplacement) {\n        RttFinishIfPending(origAddr,"
+"    {
+        const uint8_t* raw = mRdp->loaded_texture[tmemIdex].raw_addr;
+        StadionDsSource(raw != nullptr ? raw : origAddr, (mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) == G_TF_POINT);
+    }
+    if (!importReplacement) {\n        RttFinishIfPending(origAddr,")
 set(ds_timing "#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/port/ds/frame_timing.h\"\n")
 ds_fast_patch(ds_fast "void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_replacements) {\n"
               "void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_replacements) {\n    DsTiming::Run dsTiming;\n")
