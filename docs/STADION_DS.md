@@ -229,9 +229,9 @@ How it works: both run as the Prime Cup (mode and rule category 6) with a varian
 | Cup selection (six places without the Nintendo Cups, nine with them) | `stadium_select.c` |
 | Progress, lines before the battle and after the last one | `battle_prep_394120.c` |
 
-The trainers come from the hook in `BinArchive_GetFile`, so the recommendation, the team helper and the trainer memory read the same data as the battle. Pictures and class names are taken from trainers in the player's ROM. Progress is in `<save>.cups`, apart from the Prime Cup's, and part of the backup. An interrupted cup is remembered in the game's own continue record (`SESSION_CONTINUE_DS`). Custom cups do not write to the Hall of Fame, the GB Tower unlock or the Prime Cup's medals.
+The trainers come from the hook in `BinArchive_GetFile`, so the recommendation, the team helper and the trainer memory read the same data as the battle. Pictures and class names are taken from trainers in the player's ROM. Progress is in `<save>.cups`, apart from the Prime Cup's. Each custom cup also has its own ten registered teams, in `<save>.cupteams` (bank `DS_TEAM_BANK` in `save_data.c`). Both files are part of the backup, and erasing the save in the game's options erases them. An interrupted cup is remembered in the game's own continue record (`SESSION_CONTINUE_DS`). Custom cups do not write to the Hall of Fame, the GB Tower unlock or the Prime Cup's medals.
 
-On the device, check: names and medals in cup selection with and without the Nintendo Cups, the banner before a battle, the speech box, interrupting and continuing, a registered team that does not fit (refused), Exus in the Prime Cup, and the normal cups with both switches off.
+On the device, check: names and medals in cup selection with and without the Nintendo Cups, the banner before a battle, the speech box, interrupting and continuing, registering a team in each custom cup (it must not show up in the Prime Cup, and the other way round) and picking it again after a restart, Exus in the Prime Cup, and the normal cups with both switches off.
 
 ## Build and test
 

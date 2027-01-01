@@ -82,6 +82,10 @@ void Save() { // through a second file, so a power cut never leaves half of it
     if (!ok || ec) fprintf(stderr, "[ds-cups] could not write %s\n", path.c_str());
 }
 
+std::string TeamsPath() {
+    return std::string(Port_FlashFilePath()) + ".cupteams";
+}
+
 bool Known(int cup) {
     return cup == DS_CUP_ULTRA || cup == DS_CUP_JUNIOR;
 }
@@ -105,6 +109,33 @@ extern "C" int StadionDsCupOn(int cup) {
 
 extern "C" int StadionDsCupMaxLevel(void) {
     return gCup == DS_CUP_ULTRA ? 75 : gCup == DS_CUP_JUNIOR ? 40 : 100;
+}
+
+extern "C" int StadionDsTeamGroup(int ruleCategory) {
+    return gCup == DS_CUP_NONE ? ruleCategory : DS_TEAM_BANK * 4 + gCup - 1;
+}
+
+extern "C" int StadionDsTeamsFile(void* data, uint32_t size, int write) {
+    const std::string path = TeamsPath(), part = path + ".new";
+    FILE* f = fopen((write ? part : path).c_str(), write ? "wb" : "rb");
+    if (f == nullptr) {
+        if (write) fprintf(stderr, "[ds-cups] could not write %s\n", path.c_str());
+        return 0;
+    }
+    bool ok = (write ? fwrite(data, 1, size, f) : fread(data, 1, size, f)) == size;
+    if (fclose(f) != 0) ok = false;
+    std::error_code ec;
+    if (write && ok) std::filesystem::rename(std::filesystem::u8path(part), std::filesystem::u8path(path), ec);
+    if (!ok || ec) fprintf(stderr, "[ds-cups] could not %s %s\n", write ? "write" : "read", path.c_str());
+    return ok && !ec;
+}
+
+extern "C" void StadionDsEraseCups(void) {
+    gLoaded = true;
+    for (auto& cup : gClears) cup[0] = cup[1] = 0;
+    std::error_code ec;
+    std::filesystem::remove(std::filesystem::u8path(ProgressPath()), ec);
+    std::filesystem::remove(std::filesystem::u8path(TeamsPath()), ec);
 }
 
 extern "C" int StadionDsCupClears(int cup, int round2) {
