@@ -95,10 +95,29 @@ Enable the second display under **Tools → Stadion DS**. Open **Battle Panel Pl
 - **Opponent info** — the header shows the active opponent’s name, types, HP bar and status. No opposing bench, moves or numeric HP are shown.
 - **Animate HP bars** — smooth transitions follow the HP values already published by the HUD. A new opponent starts at its own HP.
 - **Stat changes** — during command selection, nonzero stages appear under 1P and VS in attack, defense, speed, special, accuracy and evasion order.
+- **Battle advice** (v0.2.0) — see below.
 - **Team helper** (v0.1.8) — see below.
 - **Team building** (v0.1.9) — see below.
 
 On a handheld, test a long press followed by a short tap, switching with two taps, a stat change, a KO and a new opponent. Check the original layout again with all options disabled.
+
+### Battle advice (v0.2.0)
+
+With **Battle advice** on, a gold frame and ★ mark the best choice while you give your order in a battle against the CPU: a move, or the Pokémon to switch to. If a switch is better, the best move still has a pale ☆. After one of yours fainted, ★ shows who should follow. It is only a hint. The question after a KO of the opponent stays with the team helper.
+
+- Every usable move and every possible switch is played to the end up to 2000 times from the battle as it stands. The one that wins most is the advice. Only when two are close, what is left of both teams decides.
+- HP, status, PP, stat changes, confusion, Leech Seed, Substitute, Reflect, Light Screen, Disable, charging, recharging and trapping count, and so do the active type rules. A switch gives the opponent a free turn, which counts too, and it has to be clearly better, so the advice does not go back and forth.
+- As for the team helper's three, the opponent's moves and stats go into the calculation but are never shown. Which Pokémon it has brought, what it chooses this turn and how long sleep, confusion or Disable last are not used.
+- The simulation is simplified. The opponent does not switch, and Counter, Bide, Metronome, Mirror Move, Mimic, Transform, Haze, Mist, Focus Energy and Disable as your own move count as doing nothing, so they are never recommended.
+- There is no advice while your Pokémon is locked into an attack, in battles between two players and in tag battles.
+
+Measured with the real trainers of all cups and the castle and random rental teams, three against three, in the same simplified model, so as a comparison and not as a promise for the game: always the strongest move won 48 % of 1476 battles, the move that looks best in itself 53 %, the advice 64 %. It switched in about one of 27 turns.
+
+`BattleAdvice.java` compares the options and knows nothing about the game's rules. Those are in `Duel.java`. `BattleHints.java` reads what `BattleAdvice()` in `battle_enhancements.c` publishes. Tested by `tools/test_ds_battle_advice.py`.
+
+**Blocked moves** are always shown, without a switch. A move under Disable is struck through and marked as blocked. When no move can be chosen, all are gray and the reason stands below: asleep, frozen, held by a trapping move, holding the opponent, Bide, no moves left, recharging, a rampage such as Thrash, Rage, or the second turn of a move such as Fly. Gray moves cannot be tapped, but still show their details on a long press. In the first six cases the turn needs a confirmation, which **Continue** (or **Struggle**) gives. In the others the game goes on by itself and a switch is not possible either. How long it lasts is not shown, as the game does not say.
+
+On a handheld, test the advice with a clear best move, a bad matchup and a fainted Pokémon. Then let the opponent use Disable, a sleep move and Wrap, use up all PP, and use Hyper Beam, Thrash, Fly and Rage. The turn must always go on by touch.
 
 ### Team helper (v0.1.8)
 

@@ -674,6 +674,7 @@ DS_RENDERER_RESTART,Active: {0}. Close and reopen the app to switch.,Activo: {0}
 DS_RENDERER_FAILED,Vulkan did not start. Active: {0}.,Vulkan no se inició. Activo: {0}.,Vulkanを起動できませんでした。使用中：{0},Vulkan não iniciou. Ativo: {0}.,Vulkan startete nicht. Aktiv: {0}.,Vulkan을 시작하지 못했습니다. 사용 중: {0},Vulkan n’a pas démarré. Actif : {0}.,Vulkan non si è avviato. Attivo: {0}.,{0}: the renderer in use
 DS_STAGES,Stat changes,Cambios de características,能力ランク,Alterações de atributos,Statuswertänderungen,능력치 변화,Variations de stats,Modifiche alle statistiche,
 DS_TEAM,Team helper,Ayuda de equipo,チームヒント,Ajuda de equipe,Teamhilfe,팀 도우미,Aide d’équipe,Aiuto squadra,
+DS_ADVICE,Battle advice,Consejo de combate,バトルのおすすめ,Dicas de batalha,Kampfempfehlung,배틀 추천,Conseils de combat,Consigli di lotta,
 DS_PICK,Team building,Crear equipo,チーム選択,Montar equipe,Teamwahl,팀 선택,Choix d’équipe,Scelta squadra,
 DS_SUGGEST,Team recommendation,Equipo recomendado,おすすめチーム,Recomendação de equipe,Teamempfehlung,추천 팀,Équipe conseillée,Squadra consigliata,
 DS_CREATE,Create Pokémon,Crear Pokémon,ポケモンをつくる,Criar Pokémon,Eigene Pokémon erzeugen,포켓몬 만들기,Créer des Pokémon,Crea Pokémon,

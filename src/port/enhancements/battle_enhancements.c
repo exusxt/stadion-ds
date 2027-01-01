@@ -25,6 +25,7 @@
 #include "game_state.h"
 #include "variables.h"
 #include "moves.h"
+#include "status.h"
 #include "src/gb_data.h"
 #include "src/gfx_buffer.h"
 #include "src/jpeg_stream.h"
@@ -824,6 +825,160 @@ static void KoAdvice(PortEnhBattleView* v) {
     v->dsAdvice = 1;
 }
 
+// What keeps the own active Pokémon from choosing, as BattleScene_CollectPlayerActionInner asks. Only what the battle
+// has told the player, so never how long it lasts. It is read while the orders are given and stays for the turn.
+static void CommandLocks(PortEnhBattleView* v) {
+    static u8 lock, blocked[4], stuck, held;
+    static const BattleMon* of;
+    const int i = CardOf(0, 0);
+    BattleMonRuntime* rt = &sActivePokemon[0]->state.runtime;
+    int k, usable = 0;
+    if (i < 0 || !RuntimeIsCard(0, i, rt)) return;
+    if (sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION) {
+        const int flags = rt->volatileStatusFlags & PortRule_LockedFlags();
+        const int reasons = rt->immobilizedReason & PortRule_LockedReasons();
+        of = sCardMon[0][i];
+        for (k = 0; k < 4; ++k) {
+            const int move = rt->moves[k];
+            blocked[k] = move != 0 && (((rt->disabledMoveState & 0xF) && (rt->disabledMoveState >> 4) == k) || PortRule_MoveBanned(move));
+            if (move != 0 && !blocked[k] && (rt->pp[k] & 0x3F)) usable = 1;
+        }
+        lock = DS_LOCK_NONE;
+        if (rt->currentHp == 0) lock = DS_LOCK_NONE;
+        else if (flags & VOLATILE_STATUS_RECHARGE) lock = DS_LOCK_RECHARGE;
+        else if (flags) lock = DS_LOCK_RAGE;
+        else if (reasons & IMMOBILIZED_THRASHING) lock = DS_LOCK_RAMPAGE;
+        else if (reasons & IMMOBILIZED_CHARGING) lock = DS_LOCK_CHARGE;
+        else if (reasons) lock = DS_LOCK_BIDE_ON;
+        else if ((rt->pendingStatusCondition & (STATUS_SLEEP_MASK | STATUS_FREEZE)) && !PortRule_StatusChoosesMove(rt))
+            lock = rt->pendingStatusCondition & STATUS_FREEZE ? DS_LOCK_FROZEN : DS_LOCK_ASLEEP;
+        else if (rt->immobilizedReason & IMMOBILIZED_BIDING) lock = DS_LOCK_BIDE;
+        else if (rt->immobilizedReason & IMMOBILIZED_TRAPPING) lock = DS_LOCK_HOLDING;
+        else {
+            // (the game asks this on every frame of its command menu, and notes the answer: so only there)
+            if (sActivePokemon[0]->state.selectedCommandOption == 0) held = PortRule_HeldSkipsMenu(rt);
+            lock = held ? DS_LOCK_HELD : !usable ? DS_LOCK_NO_MOVES : DS_LOCK_NONE;
+        }
+        stuck = (lock >= DS_LOCK_RECHARGE && lock <= DS_LOCK_BIDE_ON) || PortRule_MayNotSwitch(rt);
+    }
+    if (of != sCardMon[0][i]) return;
+    v->dsLock = lock;
+    v->dsStuck = stuck;
+    memcpy(v->dsBlocked, blocked, sizeof blocked);
+}
+
+static u8 AdviceType(u8 type) { // Steel and later types (battle rules) have no place in the chart: Normal
+    const int t = DexType(type);
+    return HuType(type) == HU_TYPE_STEEL || t >= 15 ? 0 : t;
+}
+
+static void AdviceMove(u8* d, int move) {
+    int power;
+    if (move < 1 || move > STRUGGLE) return;
+    power = gMoveData[move - 1].power;
+    d[0] = move;
+    d[1] = AdviceType(gMoveData[move - 1].type);
+    d[2] = power >= 2 ? PortRule_MovePower(move, power, NULL) : power;
+    d[3] = gMoveData[move - 1].accuracy;
+    d[4] = gMoveData[move - 1].effect;
+}
+
+// The battle as it stands, while the player may choose. The opponent's moves and stats count, as for the suggested three
+// before the battle, but are never shown. Which of its Pokémon it has brought, what it chooses, and how long sleep,
+// confusion and Disable last stay out.
+static void BattleAdvice(PortEnhBattleView* v) {
+    static char chart[15 * 15 + 1];
+    static int ready;
+    const int choosing = sBattleScene.scene->mode == BATTLE_SCENE_MODE_ACTION_SELECTION;
+    const int replacing = sActivePokemon[0]->state.replacementState == 0x10;
+    int s, i, k, a, d, out = 0;
+    if (!choosing || v->dsKoChoice || sMembers[0] != 1 || sMembers[1] != 1 || sActivePokemon[1]->state.replacementState == 0x10 ||
+        (v->dsLock >= DS_LOCK_RECHARGE && v->dsLock <= DS_LOCK_HOLDING)) {
+        ready = ready && choosing;
+        return;
+    }
+    if (!ready) { // once a turn
+        static const u8 types[] = { 0, 1, 2, 3, 4, 5, 7, 8, 20, 21, 22, 23, 24, 25, 26 };
+        BattleMonRuntime on = { 0 };
+        for (a = 0; a < 15; ++a) {
+            for (d = 0; d < 15; ++d) {
+                on.types[0] = on.types[1] = types[d];
+                chart[a * 15 + d] = '0' + (int)(2 * Battle_GetTypeEffectiveness(types[a], &on) + .5f);
+            }
+        }
+        ready = 1;
+    }
+    for (s = 0; s < 2; ++s) {
+        const int active = CardOf(s, 0);
+        const BattleMonRuntime* rt = &sActivePokemon[s]->state.runtime;
+        if (active < 0 || !RuntimeIsCard(s, active, rt)) return;
+        for (i = 0; i < sSides[s].count; ++i) {
+            const hu_card* c = &sSides[s].cards[i];
+            const BattleMon* mon = sCardMon[s][i];
+            DsFighter* f = &v->dsFighters[s][i];
+            if (mon == NULL || (s == 1 && hu_card_get_state(c) == HU_CARD_NOT_PICKED)) continue;
+            for (k = 0; k < 6 && s == 0 && sCardOf[0][0][k] != i; ++k) {}
+            if (k < 6 && s == 0) mon = &sRosters[0][0]->pokemonPicked[k]; // (its PP)
+            f->species = c->species;
+            f->level = c->level;
+            f->status = c->status;
+            f->hp = c->hp;
+            f->stats[0] = mon->maxHp;
+            f->stats[1] = mon->attack;
+            f->stats[2] = mon->defense;
+            f->stats[3] = mon->speed;
+            f->stats[4] = mon->special;
+            f->types[0] = AdviceType(mon->type1);
+            f->types[1] = AdviceType(mon->type2);
+            for (k = 0; k < 4; ++k) {
+                AdviceMove(f->moves[k], mon->moves[k]);
+                f->pp[k] = PortRule_MoveBanned(mon->moves[k]) ? 0 : mon->pp[k] & 0x3F;
+            }
+            if (c->flags & HU_CARD_F_SENT_OUT) {
+                f->flags |= DS_WAS_OUT;
+                if (s == 1) ++out;
+            }
+            if (i != active || (s == 0 && replacing)) continue;
+            f->stats[1] = rt->unmodifiedAttack;
+            f->stats[2] = rt->unmodifiedDefense;
+            f->stats[3] = rt->unmodifiedSpeed;
+            f->stats[4] = rt->unmodifiedSpecial;
+            f->types[0] = AdviceType(rt->types[0]);
+            f->types[1] = AdviceType(rt->types[1]);
+            memset(f->moves, 0, sizeof f->moves);
+            for (k = 0; k < 4; ++k) {
+                AdviceMove(f->moves[k], rt->moves[k]);
+                f->pp[k] = PortRule_MoveBanned(rt->moves[k]) ? 0 : rt->pp[k] & 0x3F;
+            }
+            for (k = 0; k < 6; ++k) if (rt->statChanges[k] >= 1 && rt->statChanges[k] <= 13) f->stages[k] = rt->statChanges[k] - 7;
+            f->poison = rt->toxicCounter;
+            f->disabled = (rt->disabledMoveState & 0xF) ? (rt->disabledMoveState >> 4) + 1 : 0;
+            if (rt->volatileStatusFlags & VOLATILE_STATUS_SUBSTITUTE) f->substitute = rt->substituteHp;
+            if (rt->immobilizedReason & IMMOBILIZED_CHARGING) f->charging = rt->usedMove;
+            if (rt->immobilizedReason & IMMOBILIZED_CONFUSED) f->flags |= DS_IS_CONFUSED;
+            if (rt->volatileStatusFlags & VOLATILE_STATUS_LEECH_SEED) f->flags |= DS_IS_SEEDED;
+            if (rt->volatileStatusFlags & VOLATILE_STATUS_RECHARGE) f->flags |= DS_IS_RECHARGING;
+            if (rt->uniqueStatusFlags & UNIQUE_STATUS_REFLECT) f->flags |= DS_IS_REFLECT;
+            if (rt->uniqueStatusFlags & UNIQUE_STATUS_LIGHT_SCREEN) f->flags |= DS_IS_SCREEN;
+            if (s == 1 && PortEnh_MewtwoIsCard(1)) {
+                u8 moves[DS_PICK_FOE_MOVES];
+                int second = 0, attack = 0;
+                if (StadionDsHarderMewtwo(moves, &second, &attack)) {
+                    for (k = 0; k < DS_FIGHTER_MOVES; ++k) AdviceMove(f->moves[k], moves[k]);
+                    v->dsNoFreeze = 1;
+                    v->dsSecond = second;
+                    v->dsSecondAttack = attack;
+                }
+            }
+        }
+    }
+    StadionDsBattleRules(&v->dsSleep, &v->dsRecharge);
+    v->dsHidden = sSides[1].brought > out ? sSides[1].brought - out : 0;
+    v->dsReplacing = replacing;
+    memcpy(v->dsChart, chart, sizeof chart);
+    v->dsAdvise = 1;
+}
+
 static void PanelPlus(PortEnhBattleView* v) {
     int flags = v->dsOptions = StadionDsOptions();
     BattleMonRuntime* foe = NULL;
@@ -831,6 +986,8 @@ static void PanelPlus(PortEnhBattleView* v) {
     memset(v->dsQuarter, -1, sizeof(v->dsQuarter));
     if (sOrderSelect && (flags & DS_TEAM)) TeamHelper(v);
     if ((v->dsKoChoice == 1 || v->dsKoChoice == 2) && (flags & DS_TEAM) && KoPreviewSpecies(sActivePokemon[1])) KoAdvice(v);
+    if (!sOrderSelect && sMembers[0] == 1) CommandLocks(v);
+    if (!sOrderSelect && (flags & DS_ADVICE)) BattleAdvice(v);
     if (sOrderSelect || !(flags & (DS_DETAILS | DS_MATCHUP | DS_FOE | DS_STAGES))) return;
     for (s = 1; s >= 0; --s) {
         int i = CardOf(s, 0);
@@ -853,7 +1010,7 @@ static void PanelPlus(PortEnhBattleView* v) {
             continue;
         }
         for (k = 0; k < 4; ++k) {
-            int move = sSides[s].cards[i].moves[k];
+            int move = rt->moves[k]; // (Mimic and Transform change them)
             if (move < 1 || move > STRUGGLE) continue;
             int type = gMoveData[move - 1].type;
             int power = PortRule_MovePower(move, gMoveData[move - 1].power, NULL);
@@ -936,7 +1093,15 @@ static void Publish(void) {
                         if (sCardOf[s][0][k] == i) v.dsParty[i] = k + 1;
                     }
                     if (i == active && RuntimeIsCard(s, i, rt)) {
-                        for (k = 0; k < 4; k++) v.dsPP[k] = rt->pp[k] & 63;
+                        for (k = 0; k < 4; k++) {
+                            const int now = rt->moves[k];
+                            v.dsPP[k] = rt->pp[k] & 63;
+                            if (now == c->moves[k]) continue;
+                            v.dsMoveName[k][0] = ' '; // Mimic or Transform: what the button does now
+                            if (now < 1 || now > STRUGGLE) continue;
+                            if (move_names) Port_TextToUtf8(Text_GetString(NULL, 0, move_names, now - 1), v.dsMoveName[k], PORT_ENH_TEXT);
+                            v.dsMoveType[k] = HuType(gMoveData[now - 1].type);
+                        }
                     }
                 }
             }

@@ -57,6 +57,19 @@
 </div>
 </div>
 <div class="strip"><div class="wrap"><span>01 / Battle view</span><svg><use href="#star"/></svg><span>02 / Touch controls</span><svg><use href="#star"/></svg><span>03 / 4× textures</span></div></div>
+<section class="dark" id="battle-advice" aria-labelledby="advice-title">
+<div class="wrap block">
+<div class="eyebrow">New in v0.2.0</div>
+<h2 id="advice-title">The right move. <em>Or the right switch.</em></h2>
+<p class="thor-note">In a battle against the CPU, the lower screen marks what is worth most this turn. It simulates the rest of the battle from the current HP, status, PP and stat changes. It is off by default and only a hint. The images are illustrations with sample data, with the panel in German. Tap any image to open it at full size.</p>
+<ol class="thor-steps">
+<li><strong>Turn on battle advice</strong>Enable the second display under Tools → Stadion DS, then open Battle Panel Plus and turn on Battle advice.</li>
+<li><strong>Follow the star, or don’t</strong>★ marks the best choice. Every other move and Pokémon works as before.</li>
+</ol>
+<div class="thor-grid"><figure><a href="assets/battle-advice/move.png"><img loading="lazy" src="assets/battle-advice/move.png" alt="Illustration of the lower screen in battle with a star on Surf"></a><figcaption><strong>The best move</strong>Not just the strongest one: accuracy, recharge turns, status and who moves first count too.</figcaption></figure>
+<figure><a href="assets/battle-advice/switch.png"><img loading="lazy" src="assets/battle-advice/switch.png" alt="Illustration of the lower screen in battle recommending a switch to Charizard"></a><figcaption><strong>Time to switch</strong>★ moves to a reserve when switching is clearly better. ☆ still shows the best move if you stay.</figcaption></figure>
+<figure><a href="assets/battle-advice/disabled.png"><img loading="lazy" src="assets/battle-advice/disabled.png" alt="Illustration of the lower screen in battle with Surf struck through as blocked"></a><figcaption><strong>Blocked moves</strong>A disabled move is struck through (blockiert) and cannot be tapped. This is always on, without a setting.</figcaption></figure>
+</div></div></section>
 <section class="dark" id="team-building" aria-labelledby="build-title">
 <div class="wrap block">
 <div class="eyebrow">Improved in v0.1.10</div>
@@ -141,6 +154,7 @@
 </div>
 <div>
 <details open><summary>Team building</summary><p>Pick and remove your six by touch when you enter or register a team. Get a recommended team for each cup, the Gym Leader Castle and Mewtwo, or let Stadion DS create strong Pokémon that fit the rules. <a href="#team-building">See how it works</a>.</p></details>
+<details><summary>Battle advice</summary><p>In a battle against the CPU, ★ marks the move that is worth most this turn, or the Pokémon to switch to when that is clearly better. Off by default. <a href="#battle-advice">See how it works</a>.</p></details>
 <details><summary>Team helper</summary><p>Before a battle against the CPU, see both teams with their types. ▲ and ▼ mark good and bad matchups, and ★ suggests three Pokémon, ★1 the one to start. With Switch after KO and Next opponent on, the switch question also recommends staying in or switching. It is only a hint, so the choice stays yours. <a href="#team-helper">See how it works</a>.</p></details>
 <details><summary>Move details</summary><p>Hold a move to see its type, base power, accuracy and description from your ROM, even at zero PP. Release to close the details without attacking. A short tap still selects a usable move.</p></details>
 <details><summary>Type effectiveness</summary><p>During command selection, regular damaging moves show 0× (immune), ¼×, ½×, 1×, 2× or 4× under the current battle rules. Status moves and moves with special damage formulas have no badge.</p></details>

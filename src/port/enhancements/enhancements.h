@@ -8,6 +8,9 @@
 // the game calls them through the hooks in StadionPort.h ("Enhancements").
 #pragma once
 #include <stdint.h>
+#ifdef __ANDROID__
+#include "../ds/panel.h"
+#endif
 
 #include <hippodrome/hue_choice.h>
 #include <hippodrome/statexp_difficulty.h>
@@ -141,7 +144,8 @@ int Port_Enh_LatestMemory(PortEnhMemoryView* out); // 0 when the screen is not s
 // and drawn by summary_bars.cpp beside the game's picture (render thread). Strings are UTF-8.
 typedef struct PortEnhBattleView {
 #ifdef __ANDROID__
-    uint8_t dsKoChoice, dsOptions;
+    uint8_t dsKoChoice;
+    uint16_t dsOptions;
     char dsIncoming[PORT_ENH_TEXT];
     int8_t dsStages[2][6], dsQuarter[4]; // -1 when no meaningful matchup
     int dsPower[4], dsAccuracy[4];
@@ -156,6 +160,15 @@ typedef struct PortEnhBattleView {
     // The switch question with an announced opponent: each own card against it, in quarters.
     uint8_t dsAdvice, dsRaised, dsAttack[HU_SIDE_MAX], dsDefense[HU_SIDE_MAX], dsBestType[HU_SIDE_MAX];
     char dsBestMove[HU_SIDE_MAX][PORT_ENH_TEXT]; // "" without a usable damaging move
+    // What the own active Pokémon may choose (DS_LOCK_*), always shown
+    uint8_t dsLock, dsBlocked[4], dsStuck;
+    // The advice for this turn: every own card, and the opponent's as far as they may be in the battle
+    uint8_t dsAdvise, dsReplacing, dsHidden, dsNoFreeze, dsSecondAttack; // dsHidden: how many were not out yet
+    uint16_t dsSecond;
+    char dsMoveName[4][PORT_ENH_TEXT];   // "": the card's move
+    uint8_t dsMoveType[4];
+    DsFighter dsFighters[2][HU_SIDE_MAX];
+    char dsChart[15 * 15 + 1];           // this battle's type chart in halves
     uint8_t dsPP[4], dsParty[HU_SIDE_MAX]; // card -> 1-based position in the brought team
 #endif
     hu_side sides[2]; // 0 = the left trainer (1P), 1 = the right one

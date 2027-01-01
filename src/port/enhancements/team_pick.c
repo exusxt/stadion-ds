@@ -181,16 +181,16 @@ static void AddCastleTrainers(BinArchive* archive) {
 }
 
 // Harder vs Mewtwo (harder_mewtwo.c): it knows more moves, cannot be frozen and may act twice in round 2.
-static void HarderMewtwo(void) {
+int StadionDsHarderMewtwo(unsigned char out[DS_PICK_FOE_MOVES], int* skill, int* attack) {
     static const u8 moves[DS_PICK_FOE_MOVES] = { PSYCHIC_M, AMNESIA, RECOVER, BLIZZARD, THUNDERBOLT, SUBMISSION, REFLECT,
                                                  THUNDER_WAVE, EARTHQUAKE };
     static const u16 second[PORT_MEWTWO_TIERS] = { 0, 32, 86, 138, 213, 256 }; // of 256: not skipped
     const int tier = Port_Enh_HarderMewtwo();
-    if (sPool.trainers != 1 || tier <= PORT_MEWTWO_OFF || tier >= PORT_MEWTWO_TIERS) return;
-    memcpy(sPool.foes[0][0].moves, moves, sizeof moves);
-    sPool.noFreeze = 1;
-    sPool.second = gSessionContext.inRound2 != 0 ? second[tier] : 0;
-    sPool.secondAttack = tier == PORT_MEWTWO_KAIZO;
+    if (tier <= PORT_MEWTWO_OFF || tier >= PORT_MEWTWO_TIERS) return 0;
+    memcpy(out, moves, sizeof moves);
+    *skill = gSessionContext.inRound2 != 0 ? second[tier] : 0;
+    *attack = tier == PORT_MEWTWO_KAIZO;
+    return 1;
 }
 
 static void LoadTrainers(void) {
@@ -208,7 +208,11 @@ static void LoadTrainers(void) {
             case SESSION_MODE_PIKA_CUP: AddTrainers(archive, 1, 0, 7); break;
             case SESSION_MODE_PRIME_CUP: AddTrainers(archive, ball + 2, 0, 7); break;
             case SESSION_MODE_GYM_LEADER_CASTLE: AddCastleTrainers(archive); break;
-            case SESSION_MODE_VS_MEWTWO: AddTrainers(archive, 0x16, 0, 0); HarderMewtwo(); break;
+            case SESSION_MODE_VS_MEWTWO: AddTrainers(archive, 0x16, 0, 0); 
+                if (sPool.trainers == 1) {
+                    sPool.noFreeze = StadionDsHarderMewtwo(sPool.foes[0][0].moves, &sPool.second, &sPool.secondAttack);
+                }
+                break;
             default: break;
         }
     }
