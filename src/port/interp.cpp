@@ -735,6 +735,12 @@ void CancelInterpolation() {
     gPrev = nullptr;
 }
 
+#ifdef __ANDROID__
+void ResetInterpolationBudget() {
+    gBudget = Budget();
+}
+#endif
+
 void RunGameFrame(void* gfxCommands, bool exact) {
     bool on = Enabled();
     gRecording = on;
@@ -769,6 +775,13 @@ void RunGameFrame(void* gfxCommands, bool exact) {
     uint64_t tick = Port_ViTick();
     int64_t period = 0, vblank = 0;
     bool grid = !immediate && Port_DisplayVblank(&period, &vblank) && period > 1000000;
+#ifdef __ANDROID__ // late pictures at another refresh rate say nothing about this one
+    static int64_t sBudgetPeriod = 0;
+    if (grid && std::llabs(period - sBudgetPeriod) > period / 10) {
+        if (sBudgetPeriod != 0) ResetInterpolationBudget();
+        sBudgetPeriod = period;
+    }
+#endif
     int perRetrace = grid ? std::max(1, (int)std::lround(1e9 / 60.0 / period)) : 1;
     int k = 0;
     // The game draws every 2nd or 3rd retrace. A longer gap (a hitch, or a fast run drawing every n-th frame) is not

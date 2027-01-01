@@ -8,6 +8,7 @@
 #include "launcher_reliability.h"
 #include "touch_controls.h"
 #include "enhancements/summary_bars.h"
+#include "interp.h"
 #include "pacing.h"
 
 #include <libultraship/libultraship.h>
@@ -982,6 +983,14 @@ bool PumpFrame() {
             if (n > 0) Port_DisplayFollowWindow(ws[0]);
             // launcher > Sound > Mute in background (audio_out.cpp reads it on the game thread)
             if (n > 0) NoteSoundWindowFocus((SDL_GetWindowFlags(ws[0]) & SDL_WINDOW_INPUT_FOCUS) != 0);
+#ifdef __ANDROID__
+            if (n > 0) { // (the device's screenshot tool and the like take the focus while the game goes on)
+                static bool sFocused = true;
+                const bool focused = (SDL_GetWindowFlags(ws[0]) & SDL_WINDOW_INPUT_FOCUS) != 0;
+                if (focused && !sFocused) ResetInterpolationBudget();
+                sFocused = focused;
+            }
+#endif
             SDL_free(ws);
         }
     }

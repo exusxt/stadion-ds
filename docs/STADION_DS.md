@@ -85,7 +85,7 @@ To compare performance across a lid close, leave the affected scene running for 
 - `resume` records the return to the foreground. Switching apps or opening a file picker can also produce these events.
 - `after_resume` records the first full second of gameplay at normal speed after resuming, even if timing has recovered. Paused time is excluded.
 
-`display_hz` is the Android display rate at the most recent activity transition. `vsync_hz` is the game's smoothed Choreographer estimate (0 if unavailable or stale). The estimate can take time to settle after a mode change. `gap_avg_ms` and `gap_max_ms` describe intervals between completed original game frames. `jitter_ms` is the mean absolute change between consecutive intervals. These are renderer timings, not measurements of physical panel scanout.
+`display_hz` is the Android display rate at the most recent activity transition. `vsync_hz` is the game's smoothed Choreographer estimate (0 if unavailable or stale). The estimate can take time to settle after a mode change. A `display refresh` line records each switch the running game has followed. `gap_avg_ms` and `gap_max_ms` describe intervals between completed original game frames. `jitter_ms` is the mean absolute change between consecutive intervals. These are renderer timings, not measurements of physical panel scanout.
 
 `pacing`, `pause` and `after_resume` also split the time for the same one-second window. Values marked `avg` are per presented picture (`pictures`, including interpolated ones).
 
