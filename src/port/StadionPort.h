@@ -156,12 +156,18 @@ uint32_t Port_NcJapanRom(uint32_t jpOffset);
 #define DS_CUP_NONE 0
 #define DS_CUP_ULTRA 1  // all at level 75
 #define DS_CUP_JUNIOR 2 // levels 35 to 40, no second evolutions
+#define DS_TEAM_BANK 4  // save_data.c's bank with their registered teams: four groups, of which two are in use
 #if defined(__ANDROID__) && !defined(VERSION_JP)
 int StadionDsCup(void);
 void StadionDsSetCup(int cup);
 // Whether the cup is switched on in the launcher (and the loaded ROM can have it)
 int StadionDsCupOn(int cup);
 int StadionDsCupMaxLevel(void); // of the cup being played
+// The group of registered teams: the rule category, or the custom cup's own
+int StadionDsTeamGroup(int ruleCategory);
+// Reads or writes the file with the custom cups' registered teams; 0 if that failed or there is none
+int StadionDsTeamsFile(void* data, uint32_t size, int write);
+void StadionDsEraseCups(void); // their progress and registered teams, when the player erases the save
 // Divisions cleared (0-4), in Round 1 or 2; setting only raises it
 int StadionDsCupClears(int cup, int round2);
 void StadionDsSetCupClears(int cup, int round2, int clears);
@@ -203,6 +209,8 @@ void StadionDsSpeechDraw(const char* text, int low);
 #define StadionDsNameCup(cup) ((void)0)
 #define StadionDsCupTableText(table, index) NULL
 #define StadionDsCupMaxLevel() 100
+#define StadionDsTeamGroup(ruleCategory) (ruleCategory)
+#define StadionDsEraseCups() ((void)0)
 #define StadionDsCupTakes(species) 1
 #define StadionDsTrainerLine(beaten) NULL
 #define StadionDsSpeechDraw(text, low) ((void)0)

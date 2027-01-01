@@ -1286,8 +1286,9 @@ s32 Rental_Main(s32 arg0, UNUSED s32 arg1) {
     sRentalSelectDetailText = Text_GetStringTable(6);
 #endif
 
-    Save_EnsureBankLoaded(gSessionContext.ruleCategory / 4);
-    Save_SetActiveRecordBank(gSessionContext.ruleCategory);
+    // PORT: Stadion DS's custom cups have registered teams of their own
+    Save_EnsureBankLoaded(StadionDsTeamGroup(gSessionContext.ruleCategory) / 4);
+    Save_SetActiveRecordBank(StadionDsTeamGroup(gSessionContext.ruleCategory));
     Deck_CompactRegisteredTeams();
     Rental_LoadBackgroundImage();
     PokeIcon_OpenModelArchive();
