@@ -216,6 +216,26 @@ public class StadionActivity extends SDLActivity {
         });
     }
 
+    // The Pokédex favorites and its Auto cry switch (Pokedex.java) as "star25,star150,autoCry". Called from launcher.cpp
+    // for the backup of settings and saves: with null it only reads, otherwise it stores the given ones first.
+    public String dexFavorites(String set) {
+        android.content.SharedPreferences prefs = getSharedPreferences("ds-dex", MODE_PRIVATE);
+        if (set != null) {
+            android.content.SharedPreferences.Editor edit = prefs.edit().clear();
+            for (String key : set.split(",")) {
+                if (key.matches("star[0-9]{1,3}|autoCry")) edit.putBoolean(key, true);
+            }
+            edit.commit(); // (the app ends right after)
+        }
+        StringBuilder all = new StringBuilder();
+        for (java.util.Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            if (!Boolean.TRUE.equals(entry.getValue())) continue;
+            if (all.length() > 0) all.append(',');
+            all.append(entry.getKey());
+        }
+        return all.toString();
+    }
+
     // The file name of a content:// link from the file picker, or null. Called from launcher.cpp (ImportPicked): links
     // such as the Downloads folder's end in a number (".../document/msf:1000025301"), not the file's name.
     public String displayName(String uri) {

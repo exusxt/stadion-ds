@@ -47,6 +47,7 @@
 #include <vector>
 #include "ds/textures.h"
 #include "ds/panel.h"
+#include "ds/backup.h"
 #include "ds/updates.h"
 #include "ds/tools.h"
 
@@ -688,17 +689,18 @@ SDL_Window* MainWindow() {
 
 // The file dialogs' filters (two each: the kind of file, then all files). SDL reads them while a dialog is open, which
 // may be after the call that opened it: they are only written when the next one opens (one dialog at a time, Pick).
-enum class FileKind { Rom, Save, GbRom, GbSave, TexturePack };
+enum class FileKind { Rom, Save, GbRom, GbSave, TexturePack, Backup };
 const SDL_DialogFileFilter* FileFilter(FileKind kind) {
-    static std::string sNames[5][2];
-    static SDL_DialogFileFilter sFilters[5][2];
+    static std::string sNames[6][2];
+    static SDL_DialogFileFilter sFilters[6][2];
     static const struct {
         const char *name, *pattern;
-    } kKinds[5] = { { "FILTER_N64_ROM", "z64" },
+    } kKinds[6] = { { "FILTER_N64_ROM", "z64" },
                     { "FILTER_N64_SAVE", "flash;fla;sra;sav;bin" },
                     { "FILTER_GB_ROM", "gb;gbc" },
                     { "FILTER_GB_SAVE", "sav" },
-                    { "FILTER_TEXTURE_PACK", "sds4" } };
+                    { "FILTER_TEXTURE_PACK", "sds4" },
+                    { "DS_PACK_FILTER", "json" } };
     const int k = (int)kind;
     sNames[k][0] = Tr(kKinds[k].name);
     sNames[k][1] = Tr("FILTER_ALL");
@@ -803,6 +805,32 @@ void RemoveImported(const std::string& path) { // an import that is not used, wi
 }
 #endif
 
+#if defined(__ANDROID__)
+// The Pokédex favorites, kept by Android beside the config (StadionActivity). set: what to store, nullptr to read them.
+std::string DexFavorites(const std::string* set = nullptr) {
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (env == nullptr || activity == nullptr) return "";
+    std::string value;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID method = env->GetMethodID(cls, "dexFavorites", "(Ljava/lang/String;)Ljava/lang/String;");
+    if (method != nullptr) {
+        jstring argument = set != nullptr ? env->NewStringUTF(set->c_str()) : nullptr;
+        auto result = static_cast<jstring>(env->CallObjectMethod(activity, method, argument));
+        if (!env->ExceptionCheck() && result != nullptr) {
+            if (const char* chars = env->GetStringUTFChars(result, nullptr)) {
+                value = chars;
+                env->ReleaseStringUTFChars(result, chars);
+            }
+        }
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    return value;
+}
+#endif
+
 // Android's app-files directory is restricted in system file browsers. Export through the
 // Storage Access Framework rather than requiring broad storage permissions or a share provider.
 #if defined(__ANDROID__)
@@ -816,7 +844,7 @@ void ExportPicked(void*, const char* const* files, int) {
         std::ifstream input(fs::u8path(source), std::ios::binary | std::ios::ate);
         const auto length = input ? input.tellg() : std::streampos(-1);
         std::vector<uint8_t> data;
-        bool readable = length > 0 && length <= 1024 * 1024;
+        bool readable = length > 0 && length <= static_cast<std::streamoff>(DsBackup::kMaxSize);
         if (readable) {
             data.resize(static_cast<size_t>(length)); input.seekg(0);
             readable = bool(input.read(reinterpret_cast<char*>(data.data()), data.size()));
@@ -843,11 +871,12 @@ void OfferExport(const std::string& path) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, Tr("EXPORT_LOCAL").c_str(), Tr("EXPORT_LOCAL_TEXT").c_str(), MainWindow());
         return;
     }
-    const bool report = fs::u8path(path).extension() == ".txt";
+    const auto extension = fs::u8path(path).extension();
+    const bool report = extension == ".txt", backup = extension == ".json";
     static std::string sName; // (SDL reads the filter while the dialog is open)
     static SDL_DialogFileFilter sFilter;
-    sName = Tr(report ? "FILTER_REPORT" : "FILTER_N64_SAVE_FLA");
-    sFilter = { sName.c_str(), report ? "txt" : "fla" };
+    sName = Tr(report ? "FILTER_REPORT" : backup ? "DS_PACK_FILTER" : "FILTER_N64_SAVE_FLA");
+    sFilter = { sName.c_str(), report ? "txt" : backup ? "json" : "fla" };
     SDL_ShowSaveFileDialog(ExportPicked, nullptr, MainWindow(), &sFilter, 1, path.c_str());
 #else
     (void)path;
@@ -1752,7 +1781,33 @@ class LauncherWindow : public Ship::GuiWindow {
         else mDS = false;
         mFocusReset = true;
     }
-    std::string mRestore, mRestoreRom;
+    std::string mRestore, mRestoreRom, mPack;
+
+    // A picked backup of settings and saves. The config on disk is replaced while this process still has the old
+    // settings, so it ends right after, without the Store() of a normal exit; the next start reads the new ones.
+    void RestorePack(State& s) {
+        if (mPack.empty()) return;
+        const std::string file = std::exchange(mPack, "");
+        const auto title = Tr("DS_PACK_RESTORE");
+        const auto directory = fs::u8path(Ship::Context::GetAppDirectoryPath());
+        DsBackup::Pack pack;
+        std::string error;
+        const bool readable = DsBackup::Read(fs::u8path(file), pack, error);
+        RemoveImported(file);
+        if (readable) {
+            if (!ConfirmDs(title, Tr("DS_PACK_CONFIRM", { pack.created, std::to_string(pack.SaveCount()) }), title)) return;
+            Store(s);
+            if (DsBackup::Restore(pack, directory, error)) {
+                if (pack.hasFavorites) DexFavorites(&pack.favorites);
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, title.c_str(), Tr("DS_PACK_RESTORED").c_str(), MainWindow());
+                std::error_code ec;
+                fs::remove(directory / "launcher-session.txt", ec); // (a normal exit)
+                fflush(nullptr);
+                _exit(0);
+            }
+        }
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), TrMessage(error).c_str(), MainWindow());
+    }
 
     bool ConfirmDs(const std::string& title, const std::string& message, const std::string& accept) {
         const auto cancel = Tr("CANCEL");
@@ -1769,6 +1824,7 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
     void ComfortResults(State& s) {
+        RestorePack(s);
         if (!mRestore.empty()) {
             // ImportStadiumSave validated the selected region and wrote a separate
             // working copy. Only change the active path after explicit confirmation.
@@ -1968,6 +2024,16 @@ class LauncherWindow : public Ship::GuiWindow {
                     Pick(&mRestore, false, FileKind::Save, "", true, SaveKind(s));
                 }
                 ImGui::EndDisabled();
+                // everything in one file, also before a ROM is loaded (a new install)
+                Section(x+18, y+332, w-36, Tr("DS_PACK"));
+                if (Button(Tr("DS_PACK_BACKUP"), x+18, y+363, 325, 40)) {
+                    std::string path, error;
+                    Store(s);
+                    if (DsBackup::Create(directory, DexFavorites(), path, error)) OfferExport(path);
+                    else SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("EXPORT_FAILED").c_str(),
+                                                  TrMessage(error).c_str(), MainWindow());
+                }
+                if (Button(Tr("DS_PACK_RESTORE"), x+362, y+363, 325, 40)) Pick(&mPack, false, FileKind::Backup);
                 return;
             }
             if (mDSPlus) {

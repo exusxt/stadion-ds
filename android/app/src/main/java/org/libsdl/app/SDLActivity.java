@@ -2086,10 +2086,11 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple);
         // SDL's Android bridge omits the suggested path from SDL_ShowSaveFileDialog.
-        if (forWrite && filters != null && filters.length == 1 && "fla".equals(filters[0])) {
+        if (forWrite && filters != null && filters.length == 1 &&
+                ("fla".equals(filters[0]) || "json".equals(filters[0]))) {
             String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US)
                     .format(new java.util.Date());
-            intent.putExtra(Intent.EXTRA_TITLE, "Stadion-DS_" + stamp + ".fla");
+            intent.putExtra(Intent.EXTRA_TITLE, ("json".equals(filters[0]) ? "Stadion-DS-Backup_" : "Stadion-DS_") + stamp + "." + filters[0]);
         }
         switch (mimes.size()) {
             case 0:
