@@ -1402,6 +1402,9 @@ s32 Stage_ShowClearCeremony(void) {
             sNcCupName = Port_NcText(PORT_NC_TEXT_NAME_97 + gSessionContext.ruleCategory - 1);
         }
     }
+    if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups
+        sNcCupName = StadionDsCupName(StadionDsCup());
+    }
 
     FRAGMENT_LOAD(FRAGMENT_MODEL_CALLBACK_LIBRARY);
 

@@ -1330,6 +1330,9 @@ void BattlePrepBanner_LoadTextures(BattlePrepBanner* banner) {
     } else {
         banner->plateTexture = BinArchive_GetFile(headers_archive, D_84B0FC40[gSessionContext.mode - 1]);
         banner->titleTexture = Util_ConvertAddrToVirtAddr(D_84B0FC54[gSessionContext.mode - 1]);
+        if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups
+            banner->titleTexture = (void*)StadionDsCupTitle(banner->titleTexture);
+        }
         banner->divisionTexture = Util_ConvertAddrToVirtAddr(D_84B0FCAC[gSessionContext.modeSelection]);
 
         switch (gSessionContext.roundOrDemoId) {
@@ -1476,6 +1479,17 @@ void BattlePrepBanner_ApplyColors(BattlePrepBanner* banner) {
     color_index = gSessionContext.mode - 1;
     if (gSessionContext.mode == 7) {
         color_index += gSessionContext.modeSelection;
+    }
+    if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups: violet to light blue, green to lime
+        static Color_RGBA8 sCupColors[][2] = { { { 0x5A, 0x32, 0xC8, 0xFF }, { 0xA0, 0xC8, 0xFF, 0xFF } },
+                                               { { 0x1E, 0x8C, 0x3C, 0xFF }, { 0xC8, 0xF0, 0x64, 0xFF } } };
+        Color_RGBA8* colors = sCupColors[StadionDsCup() - 1];
+
+        BattlePrepBanner_SetVertexGradient(banner->titleTopLayout, &colors[0], &colors[1]);
+        BattlePrepBanner_SetVertexGradient(banner->divisionLayout, &colors[1], &colors[1]);
+        BattlePrepBanner_SetVertexGradient(banner->roundLabelLayout, &colors[1], &colors[0]);
+        BattlePrepBanner_SetVertexGradient(banner->clearLabelLayout, &colors[1], &colors[0]);
+        return;
     }
 
     BattlePrepBanner_SetVertexGradient(banner->titleTopLayout, &D_84B0FCBC[color_index], &D_84B0FCFC[color_index]);

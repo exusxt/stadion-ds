@@ -223,6 +223,28 @@ The game side is in `src/port/enhancements/team_pick.c`, the hand-over in `src/p
 
 On a handheld, test picking, removing and taking a suggestion, both with rentals and with a Game Boy save, registering a team, Start with fewer than six, a level total that is too high, a Pokémon that **Level adjustment** changes (the level on both screens and in battle) and one it cannot, and the same with **Better rental navigation** off. With **Create Pokémon** on, check that the moves and level on the lower screen match the card and the battle, also after registering the team and after resuming a saved challenge.
 
+### Custom cups (Extra cups)
+
+Two cups of this fork's own, each with a switch on the launcher page **Extra cups**, both off by default and off with the Japanese version:
+
+- **Ultra Cup** (`gDS.UltraCup`): all at level 75, 149 rentals, four balls, last opponent Exus. While it is on, Exus also takes the place of the last trainer of the Prime Cup's Master Ball, in both rounds, with a level 100 team.
+- **Junior Cup** (`gDS.JuniorCup`): species up to their first evolution (129), rentals at level 40, opponents at 35, 37, 38 and 40, four balls, last opponent Finn. No Mew or Mewtwo.
+
+How it works: both run as the Prime Cup (mode and rule category 6) with a variant, `StadionDsCup()`. Cup selection sets it, `Session_SetMode` and leaving the Stadium clear it. So every `mode == 6` applies to them too; where they must differ, the code asks `StadionDsCup()` (marked `PORT:`). Elsewhere than in the western Android build the functions are empty macros in `StadionPort.h`.
+
+| What | Where |
+| --- | --- |
+| Trainers, teams, rentals, strengths: **edit teams here** | `src/port/enhancements/custom_cups_data.inc` |
+| Cup names, trainer names and lines, rules, in eight languages: **edit texts here** | `translation/ds_cups.csv` |
+| Trainer files and rentals in the ROM's own form, banner title | `src/port/enhancements/custom_cups.c` |
+| Switches, texts, progress | `src/port/ds/cups.cpp` |
+| Cup selection (six places without the Nintendo Cups, nine with them) | `stadium_select.c` |
+| Progress, lines before the battle and after the last one | `battle_prep_394120.c` |
+
+The trainers come from the hook in `BinArchive_GetFile`, so the recommendation, the team helper and the trainer memory read the same data as the battle. Pictures and class names are taken from trainers in the player's ROM. Progress is in `<save>.cups`, apart from the Prime Cup's, and part of the backup. An interrupted cup is remembered in the game's own continue record (`SESSION_CONTINUE_DS`). Custom cups do not write to the Hall of Fame, the GB Tower unlock or the Prime Cup's medals.
+
+On the device, check: names and medals in cup selection with and without the Nintendo Cups, the banner before a battle, the speech box, interrupting and continuing, a registered team that does not fit (refused), Exus in the Prime Cup, and the normal cups with both switches off.
+
 ## Build and test
 
 Follow [Building](BUILDING.md) for JDK 21, SDK 36, NDK 29.0.14206865 and CMake 3.31.6. Initialize the pinned submodules. From the repository root run

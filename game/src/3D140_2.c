@@ -3132,7 +3132,12 @@ void Audio_UpdateBattleAudioFrame(void) {
     u32 seq; // PORT: a ROM offset (was u8*)
 
     if ((D_800783B4 < D_800783B8) && (D_80078388 != 0) && (AudioStream_IsPlaying(1) == 0)) {
-        if (D_800783A4[D_800783B4 & 3] != 0) {
+        seq = D_800783A4[D_800783B4 & 3];
+        // PORT: Stadion DS's custom cups run as the Prime Cup: not the lines that call it by that name
+        if ((StadionDsCup() != DS_CUP_NONE) && ((seq == 0x23) || ((seq >= 0x2B) && (seq <= 0x2D)) || (seq == 0x35))) {
+            seq = 0;
+        }
+        if (seq != 0) {
             seq = (u32)(uintptr_t)D_800FC714->seqArray[D_800783A4[D_800783B4 & 3] - 1].offset;
             // PORT: the Japanese announcer where the restored content plays it, and the line's subtitle
             seq = Port_AnnouncerClip(D_800783A4[D_800783B4 & 3], seq);

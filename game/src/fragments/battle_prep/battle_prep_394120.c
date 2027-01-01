@@ -76,6 +76,9 @@ void BattlePrep_SaveVictoryPalaceRecords(void) {
     remaining = roster_info->numberOfPokemonCanBePicked;
     battle_mon = roster_info->battleMon;
 
+    if (StadionDsCup() != DS_CUP_NONE) {
+        return; // PORT: Stadion DS's custom cups are not the Prime Cup
+    }
     if ((gSessionContext.mode == 3) || (gSessionContext.mode == 6)) {
         if (gSessionContext.modeSelection != 3) {
             return;
@@ -100,6 +103,9 @@ void BattlePrep_AdvanceGbTowerUnlock(void) {
     GameOptions options;
     s32 is_first_clear = 0;
 
+    if (StadionDsCup() != DS_CUP_NONE) {
+        return; // PORT: Stadion DS's custom cups are not the Prime Cup
+    }
     Save_GetOptions(&options);
 
     if (Port_NcAvailable()) {
@@ -157,6 +163,9 @@ void BattlePrep_AdvanceGbTowerUnlock(void) {
  * sModeSettings.
  */
 void BattlePrep_MarkModeCleared(void) {
+    if (StadionDsCup() != DS_CUP_NONE) {
+        return; // PORT: Stadion DS's custom cups are not the Prime Cup
+    }
     if (((gSessionContext.mode != 3) || (gSessionContext.modeSelection >= 3)) &&
         ((gSessionContext.mode != 6) || (gSessionContext.modeSelection >= 3)) &&
         ((gSessionContext.mode != 7) || (gSessionContext.modeSelection >= 9))) {
@@ -183,6 +192,13 @@ void BattlePrep_MarkModeCleared(void) {
  * cleared so far, setting transitionFlags 0x400. Saves sModeSettings.
  */
 void BattlePrep_UpdateClearProgress(void) {
+    if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups keep their own
+        if (gSessionContext.modeSelection >= StadionDsCupClears(StadionDsCup(), gSessionContext.inRound2)) {
+            StadionDsSetCupClears(StadionDsCup(), gSessionContext.inRound2, gSessionContext.modeSelection + 1);
+            gSessionContext.transitionFlags |= 0x400;
+        }
+        return;
+    }
     if (gSessionContext.mode == 7) {
         if ((gSessionContext.modeSelection >= sModeSettings.castleClears) && (gSessionContext.modeSelection < 8)) {
             sModeSettings.castleClears = gSessionContext.modeSelection + 1;
@@ -464,6 +480,10 @@ void BattlePrep_FadeOutResultPanelsStep(s16 frame) {
     }
 }
 
+// PORT: what a trainer of Stadion DS's custom cups is saying (NULL: nothing), and whether at the screen's lower edge
+static const char* sSpeech;
+static s32 sSpeechLow;
+
 /**
  * Draws one frame: background stage, geo root (starfield and display objects) and both rule windows.
  */
@@ -473,7 +493,31 @@ void BattlePrep_RenderFrame(void) {
     Geo_RenderRootNode(sBattlePrepState.rootNode);
     BattlePrep_DrawRuleWindow(&sResultUi.mainWindow);
     BattlePrep_DrawRuleWindow(&sResultUi.menuWindow);
+    if (sSpeech != NULL) {
+        StadionDsSpeechDraw(sSpeech, sSpeechLow);
+    }
     BgStage_AdvanceFrame();
+}
+
+// PORT: shows a trainer's line until the player presses A, B or Start, or has had the time to read it
+static void BattlePrep_Speak(const char* line, s32 low, void (*update)(void)) {
+    s32 i;
+    s32 frames;
+
+    if (line == NULL || *line == '\0') {
+        return;
+    }
+    frames = 75 + (s32)strlen(line) * 2;
+    sSpeech = line;
+    sSpeechLow = low;
+    for (i = 0; i < frames; i++) {
+        update();
+        if (i > 8 && (BTN_IS_PRESSED(gPlayer1Controller, BTN_A) || BTN_IS_PRESSED(gPlayer1Controller, BTN_B) ||
+                      BTN_IS_PRESSED(gPlayer1Controller, BTN_START))) {
+            break;
+        }
+    }
+    sSpeech = NULL;
 }
 
 /**
@@ -616,6 +660,7 @@ s32 BattlePrep_ShowRoundIntro(void) {
     for (i = 0; i < ROUND_INTRO_HOLD_FRAMES; i++) {
         BattlePrep_UpdateRoundIntroFrame();
     }
+    BattlePrep_Speak(StadionDsTrainerLine(0), 0, BattlePrep_UpdateRoundIntroFrame); // PORT: Stadion DS's custom cups
 
     Audio_StopMusic(0x20);
     StageContext_SetClearColor(1);
@@ -646,6 +691,7 @@ void BattlePrep_CheckPikachuNeedsSurf(void) {
     ExtendedRosterInfo* roster_info;
 
     if (!(gSessionContext.sessionFlags & 2) && (gSessionContext.inRound2 == 1) && (gSessionContext.mode == 6) &&
+        (StadionDsCup() == DS_CUP_NONE) && // PORT: not in Stadion DS's custom cups
         (gSessionContext.modeSelection == 3)) {
         trainer_roster = gSessionContext.battleSides[0].tagTeamMember[0];
         roster_info = trainer_roster->rosterInfo;
@@ -1108,6 +1154,7 @@ s32 BattlePrep_ShowCupResult(void) {
                     break;
                 }
             }
+            BattlePrep_Speak(StadionDsTrainerLine(1), 1, BattlePrep_UpdateResultScene); // PORT: Stadion DS's Exus
 
             BattlePrep_SaveVictoryPalaceRecords();
             BattlePrep_AdvanceGbTowerUnlock();

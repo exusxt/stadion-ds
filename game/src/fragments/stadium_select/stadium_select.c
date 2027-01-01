@@ -47,10 +47,11 @@ static void* D_84103448;
 static void* D_8410344C;
 static Vtx* D_84103450;
 static GraphNode* D_84103454;
-// PORT: 7 with the Nintendo Cups restored (the port's seven-cup layout, below), else 6
-static DisplayObject D_84103458[7];
+// PORT: 7 with the Nintendo Cups restored (the port's seven-cup layout, below), up to 2 more with Stadion DS's custom
+// cups, else 6
+static DisplayObject D_84103458[9];
 static s16 D_84103CC8;
-static DepthBuffer* D_84103CD0[7];
+static DepthBuffer* D_84103CD0[9];
 static GraphNode* D_84103CE8;
 static GraphNode* D_84103CEC;
 static ModeSettings D_84103CF0;
@@ -78,7 +79,14 @@ typedef struct NcCupSlot {
     s16 x, y;       // the icon's centre on the 640x480 screen
     s8 up, down, left, right;
 } NcCupSlot;
-static NcCupSlot sNcCupSlots[NC_CUP_COUNT] = {
+// Stadion DS's custom cups (StadionPort.h) use the same layout, as two more cups after the seven
+#define DS_KIND_JUNIOR 7
+#define DS_KIND_ULTRA 8
+#define NC_KIND_COUNT 9
+#define NC_SECOND_ROW 191
+#define DS_FIRST_ROW 127 // the layout without the Nintendo Cups: two rows of three, at the western size
+#define DS_SECOND_ROW 269
+static const NcCupSlot sNcCupKinds[NC_KIND_COUNT] = {
     { 3, 0, 9, 1, 1, 255, 96, -1, 2, -1, 1 },  // Poké Cup
     { 1, 0, 9, 0, 1, 385, 96, -1, 4, 0, -1 },  // Nintendo Cup '97 (backgrounds file 9: the Japanese '97 picture)
     { 4, 0, 10, 0, 0, 160, 191, 0, 5, -1, 3 }, // Petit Cup
@@ -86,13 +94,18 @@ static NcCupSlot sNcCupSlots[NC_CUP_COUNT] = {
     { 5, 0, 11, 0, 0, 480, 191, 1, 6, 3, -1 }, // Pika Cup
     { 2, 0, 8, 0, 1, 255, 286, 2, -1, -1, 6 }, // Nintendo Cup '98
     { 3, 1, 7, 1, 1, 385, 286, 4, -1, 5, -1 }, // Nintendo Cup '99 (file 7: the Japanese '99 picture)
+    { 6, 0, 10, 0, 1, 125, 286, 2, -1, -1, 5 },  // Junior Cup: below the Petit Cup, whose pictures it has
+    { 6, 0, 12, 1, 0, 515, 286, 4, -1, 6, -1 },  // Ultra Cup: below the Pika Cup, with the Prime Cup's pictures
 };
+static NcCupSlot sNcCupSlots[NC_KIND_COUNT]; // the cups on the screen
+static s16 sNcKind[NC_KIND_COUNT];           // which of sNcCupKinds each is
+static f32 sNcScale;
 static s32 sNcLayout;     // the seven-cup layout is on
 static s16 sCupCount = 6; // cups on the screen (B returns this)
 static u8* sNcJpUi;       // the Japanese stadium_select_ui
-static MenuItemInfo sNcItemInfo[NC_CUP_COUNT];
+static MenuItemInfo sNcItemInfo[NC_KIND_COUNT];
 // sparkles over the medals: four for each four-division cup (Poké, Prime, '99), one for each other
-static MenuRectAnim sNcSparkles[16];
+static MenuRectAnim sNcSparkles[24];
 static s32 sNcSparkleCount;
 #if defined(VERSION_JP)
 static MenuItemInfo sMenuItemInfo[] = {
@@ -786,7 +799,7 @@ s32 StadiumSelect_IconGeoPostCallback(s32 arg0, unk_func_80011B94* arg1) {
 
         gSPSegment(gDisplayListHead++, 0x0F, (uintptr_t)D_84103CD0[idx]->img_p);
 
-        if ((idx == 0) || (idx == 3) || (sNcLayout && (idx == 6))) {
+        if (sNcLayout ? sNcCupSlots[idx].big : ((idx == 0) || (idx == 3))) {
             gSPDisplayList(gDisplayListHead++, sMenuBarBackgroundDL);
         } else {
             gSPDisplayList(gDisplayListHead++, sMenuOptionBackgroundDL);
@@ -805,7 +818,9 @@ static void StadiumSelect_DrawNcCupInfo(void) {
     static const u8 sNcRanges[NC_CUP_COUNT][2] = { { 50, 55 }, { 50, 55 }, { 0 }, { 0 }, { 0 }, { 1, 30 }, { 1, 50 } };
     static const s8 sNcName[NC_CUP_COUNT] = { -1, PORT_NC_TEXT_NAME_97, -1, -1, -1, PORT_NC_TEXT_NAME_98,
                                               PORT_NC_TEXT_NAME_99 };
-    s32 entry = sWesternEntry[D_84103CC8];
+    s32 kind = sNcKind[D_84103CC8];
+    s32 cup = (kind == DS_KIND_ULTRA) ? DS_CUP_ULTRA : (kind == DS_KIND_JUNIOR) ? DS_CUP_JUNIOR : DS_CUP_NONE;
+    s32 entry = (cup != DS_CUP_NONE) ? -1 : sWesternEntry[kind];
     const char* name;
     const char* description;
     s32 low;
@@ -816,11 +831,16 @@ static void StadiumSelect_DrawNcCupInfo(void) {
         description = Text_GetString(NULL, 0, sStadiumCupText, entry + 6);
         low = sMenuOptionRanges[entry][0];
         high = sMenuOptionRanges[entry][1];
+    } else if (cup != DS_CUP_NONE) { // Stadion DS's custom cups
+        name = StadionDsCupName(cup);
+        description = StadionDsCupText((cup == DS_CUP_ULTRA) ? "CUP_ULTRA_DESC" : "CUP_JUNIOR_DESC", 0);
+        low = (cup == DS_CUP_ULTRA) ? 75 : 35;
+        high = (cup == DS_CUP_ULTRA) ? 75 : 40;
     } else {
-        name = Port_NcText(sNcName[D_84103CC8]);
-        description = Port_NcText(sNcName[D_84103CC8] + (PORT_NC_TEXT_DESC_97 - PORT_NC_TEXT_NAME_97));
-        low = sNcRanges[D_84103CC8][0];
-        high = sNcRanges[D_84103CC8][1];
+        name = Port_NcText(sNcName[kind]);
+        description = Port_NcText(sNcName[kind] + (PORT_NC_TEXT_DESC_97 - PORT_NC_TEXT_NAME_97));
+        low = sNcRanges[kind][0];
+        high = sNcRanges[kind][1];
     }
 
     Font_BeginTranslucentTextRendering();
@@ -829,7 +849,7 @@ static void StadiumSelect_DrawNcCupInfo(void) {
     Font_Printf(0x48, 0x160, name);
     Font_Printf(0x18C, 0x160, Text_GetString(NULL, 0, sStadiumCupText, 0xC));
     Font_Printf(Font_MeasureTextExtent(0x10, 0, Text_GetString(NULL, 0, sStadiumCupText, 0xC)) + 0x190, 0x160,
-                "%d~%d", low, high);
+                (low == high) ? "%d" : "%d~%d", low, high);
     Font_SetActive(8, 0);
     Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_SetLineHeight(0x18);
@@ -892,7 +912,7 @@ void StadiumSelect_DrawCupInfoPanel(s16 arg0) {
 
 #else
     // PORT: the seven-cup layout's names, descriptions and level ranges
-    if (sNcLayout && (sp28 == 0x5A) && (D_84103CC8 < NC_CUP_COUNT)) {
+    if (sNcLayout && (sp28 == 0x5A) && (D_84103CC8 < sCupCount)) {
         StadiumSelect_DrawNcCupInfo();
         return;
     }
@@ -933,11 +953,13 @@ void StadiumSelect_RenderFrame(s32 arg0, s32 arg1, f32 arg2) {
     // PORT: the seven-cup layout flips its rows alternately (top and bottom one way, middle the other)
     if (sNcLayout) {
         var_v0 = (arg0 < 0xB) ? ((10 - arg0) * -0x5000) / 10 : ((arg0 - 10) * -0x5000) / 10;
-        for (i = 0; i < NC_CUP_COUNT; i++) {
+        for (i = 0; i < sCupCount; i++) {
             if ((arg0 >= 0xB) && (i == D_84103CC8)) {
                 continue;
             }
-            D_84103458[i].rotation.x = ((i >= 2) && (i <= 4)) ? -var_v0 : var_v0;
+            D_84103458[i].rotation.x = ((sNcCupSlots[i].y == NC_SECOND_ROW) || (sNcCupSlots[i].y == DS_SECOND_ROW))
+                                           ? -var_v0
+                                           : var_v0;
         }
     } else if (arg0 < 0xB) {
         var_v0 = ((10 - arg0) * -0x5000) / 10;
@@ -1166,33 +1188,174 @@ DepthBuffer* StadiumSelect_BuildSimpleCupIcon(u8* arg0, s16 arg1) {
     return sp30;
 }
 
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+// PORT: Stadion DS's custom cups: the Prime Cup's picture in blue with four medals below, or the Petit Cup's in green,
+// and the cup's name over its upper edge
+static DepthBuffer* StadiumSelect_BuildCustomIcon(s32 cup) {
+    s32 ultra = (cup == DS_CUP_ULTRA);
+    s32 width = ultra ? 0x98 : 0x80;
+    s32 height = ultra ? 0x72 : 0x60;
+    u8* picture = ultra ? (u8*)&D_3020760 : (u8*)&D_3014760;
+    DepthBuffer* icon = GfxImage_Allocate(0, 2, width + 0xC, height + 0xC, 1);
+    const char* name = StadionDsCupName(cup);
+    s32 spacing = 0;
+    s32 extent;
+    s32 i;
+
+    StadiumSelect_DrawIconFrame(icon, width + 8, height + 8);
+    gSPDisplayList(gDisplayListHead++, gUiEnvTintTextureDL);
+    if (ultra) {
+        Gfx_SetEnvColor(0x8C, 0x96, 0xFF, 0xFF);
+    } else {
+        Gfx_SetEnvColor(0xA0, 0xFF, 0x96, 0xFF);
+    }
+    for (i = 0; i < height; i += 12) { // (at most 2 KB of texture at a time)
+        s32 rows = (height - i < 12) ? height - i : 12;
+
+        Gfx_DrawTextureRgba16(4, i + 4, width, rows, picture + i * width * 2, width, 0);
+    }
+    Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    for (i = 0; i < StadionDsCupClears(cup, gSessionContext.inRound2); i++) {
+        Gfx_DrawTextureRgba16(ultra ? i * 0x26 + 5 : i * 0x1E + 4, ultra ? 0x46 : 0x34, 0x24, 0x30,
+                              MENU_OPTION_TEXTURES[i], 0x24, 0);
+    }
+    gSPDisplayList(gDisplayListHead++, gUiTranslucentFillDL);
+    Gfx_FillRectRgba(4, 4, width, 0x12, ultra ? 0x1E : 0x14, ultra ? 0x14 : 0x50, ultra ? 0x64 : 0x1E, 0xE0);
+    gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
+
+    extent = Font_MeasureTextExtent(4, 0, name);
+    if (extent > width - 4) {
+        spacing = -1;
+        extent = Font_MeasureTextExtent(4, spacing, name);
+    }
+    Font_BeginTranslucentTextRendering();
+    Font_SetActive(4, spacing);
+    Gfx_SetEnvColor(0xFF, 0xFF, 0x96, 0xFF);
+    Font_Printf(4 + (width - extent) / 2, 5, name);
+    Font_EndTexturedTextRendering();
+    return icon;
+}
+#else
+#define StadiumSelect_BuildCustomIcon(cup) NULL
+#endif
+
+// PORT: the seven-cup layout: the cups on the screen. With Stadion DS's custom cups but no Nintendo Cups: Petit, Poké
+// and Pika Cup over Junior, Prime and Ultra Cup, where a cup that is switched off leaves its place empty.
+static void StadiumSelect_SetUpLayout(void) {
+    s32 junior = StadionDsCupOn(DS_CUP_JUNIOR);
+    s32 ultra = StadionDsCupOn(DS_CUP_ULTRA);
+    s32 i;
+
+    sNcLayout = Port_NcAvailable() || junior || ultra;
+    sNcScale = Port_NcAvailable() ? NC_ICON_SCALE : 1.0f;
+    sCupCount = 0;
+    if (!sNcLayout) {
+        sCupCount = 6;
+        return;
+    }
+    if (Port_NcAvailable()) {
+        for (i = 0; i < NC_CUP_COUNT; i++) {
+            sNcKind[sCupCount++] = i;
+        }
+    } else {
+        sNcKind[sCupCount++] = 0; // Poké, Petit, Pika and Prime Cup
+        sNcKind[sCupCount++] = 2;
+        sNcKind[sCupCount++] = 4;
+        sNcKind[sCupCount++] = 3;
+    }
+    if (junior) {
+        sNcKind[sCupCount++] = DS_KIND_JUNIOR;
+    }
+    if (ultra) {
+        sNcKind[sCupCount++] = DS_KIND_ULTRA;
+    }
+    for (i = 0; i < sCupCount; i++) {
+        sNcCupSlots[i] = sNcCupKinds[sNcKind[i]];
+    }
+    if (Port_NcAvailable()) {
+        if (junior) {
+            sNcCupSlots[2].down = sNcCupSlots[5].left = NC_CUP_COUNT;
+        }
+        if (ultra) {
+            sNcCupSlots[4].down = sNcCupSlots[6].right = sCupCount - 1;
+        }
+    } else {
+        static const struct {
+            s16 x, y;
+            s8 up, down, left, right;
+        } sPlaces[] = {
+            { 320, DS_FIRST_ROW, -1, 3, 1, 2 },   // Poké Cup
+            { 152, DS_FIRST_ROW, -1, 3, -1, 0 },  // Petit Cup
+            { 488, DS_FIRST_ROW, -1, 3, 0, -1 },  // Pika Cup
+            { 320, DS_SECOND_ROW, 0, -1, 1, 2 },  // Prime Cup
+            { 152, DS_SECOND_ROW, 1, -1, -1, 3 }, // Junior Cup
+            { 488, DS_SECOND_ROW, 2, -1, 3, -1 }, // Ultra Cup
+        };
+
+        for (i = 0; i < sCupCount; i++) {
+            s32 place = (sNcKind[i] == DS_KIND_JUNIOR) ? 4 : (sNcKind[i] == DS_KIND_ULTRA) ? 5 : i;
+
+            sNcCupSlots[i].x = sPlaces[place].x;
+            sNcCupSlots[i].y = sPlaces[place].y;
+            sNcCupSlots[i].up = sPlaces[place].up;
+            sNcCupSlots[i].down = sPlaces[place].down;
+            sNcCupSlots[i].left = sPlaces[place].left;
+            sNcCupSlots[i].right = sPlaces[place].right;
+        }
+        if (junior) {
+            sNcCupSlots[1].down = sNcCupSlots[3].left = 4;
+        }
+        if (ultra) {
+            sNcCupSlots[2].down = sNcCupSlots[3].right = sCupCount - 1;
+        }
+    }
+}
+
+// PORT: a cup's icon in the seven-cup layout
+static DepthBuffer* StadiumSelect_BuildNcIcon(s32 kind) {
+    u8 nc = MODE_SETTINGS_NC_CLEARED(&D_84103CF0);
+    u8* ui = (sNcJpUi != NULL) ? sNcJpUi : (u8*)D_3000000;
+
+    switch (kind) {
+        case 0: // (the flags tell it from Nintendo Cup '97)
+            return StadiumSelect_BuildDivisionIcon((u8*)&D_300C000, D_84103CF0.nintendoCupClears, Port_NcAvailable());
+        case 1:
+            return StadiumSelect_BuildSimpleIcon(ui + 0x0000, (nc & (1 << 1)) ? 5 : -1, 1);
+        case 2:
+            return StadiumSelect_BuildSimpleIcon((u8*)&D_3014760, (D_84103CF0.clearedModes & 0x10) ? 5 : -1, 0);
+        case 3:
+            return StadiumSelect_BuildDivisionIcon((u8*)&D_3020760, D_84103CF0.primeCupClears, 0);
+        case 4:
+            return StadiumSelect_BuildSimpleIcon((u8*)&D_301A760, (D_84103CF0.clearedModes & 0x20) ? 4 : -1, 0);
+        case 5:
+            return StadiumSelect_BuildSimpleIcon(ui + 0x6000, (nc & (1 << 2)) ? 5 : -1, 0);
+        case 6:
+            return StadiumSelect_BuildDivisionIcon(ui + 0xC000, MODE_SETTINGS_NC99_CLEARS(&D_84103CF0), 0);
+        default:
+            return StadiumSelect_BuildCustomIcon((kind == DS_KIND_ULTRA) ? DS_CUP_ULTRA : DS_CUP_JUNIOR);
+    }
+}
+
 // PORT: the seven-cup layout: icons, their places and sizes, the cursor's moves and the medals' sparkles
 static void StadiumSelect_BuildNcCupIconGrid(void) {
     s32 i;
     s32 k;
     u8 nc = MODE_SETTINGS_NC_CLEARED(&D_84103CF0);
-    u8* ui = (sNcJpUi != NULL) ? sNcJpUi : (u8*)D_3000000;
-
-    D_84103CD0[0] = StadiumSelect_BuildDivisionIcon((u8*)&D_300C000, D_84103CF0.nintendoCupClears, 1);
-    D_84103CD0[1] = StadiumSelect_BuildSimpleIcon(ui + 0x0000, (nc & (1 << 1)) ? 5 : -1, 1);
-    D_84103CD0[2] = StadiumSelect_BuildSimpleIcon((u8*)&D_3014760, (D_84103CF0.clearedModes & 0x10) ? 5 : -1, 0);
-    D_84103CD0[3] = StadiumSelect_BuildDivisionIcon((u8*)&D_3020760, D_84103CF0.primeCupClears, 0);
-    D_84103CD0[4] = StadiumSelect_BuildSimpleIcon((u8*)&D_301A760, (D_84103CF0.clearedModes & 0x20) ? 4 : -1, 0);
-    D_84103CD0[5] = StadiumSelect_BuildSimpleIcon(ui + 0x6000, (nc & (1 << 2)) ? 5 : -1, 0);
-    D_84103CD0[6] = StadiumSelect_BuildDivisionIcon(ui + 0xC000, MODE_SETTINGS_NC99_CLEARS(&D_84103CF0), 0);
 
     sNcSparkleCount = 0;
-    for (i = 0; i < NC_CUP_COUNT; i++) {
+    for (i = 0; i < sCupCount; i++) {
+        s32 kind = sNcKind[i];
         NcCupSlot* slot = &sNcCupSlots[i];
         MenuItemInfo* info = &sNcItemInfo[i];
         // the four corner cups (Poké, '97, '98, '99) all have the four-division icon's size: the one-cup icons of
         // '97 and '98 are drawn larger to match
-        f32 scale = (!slot->big && slot->corner) ? NC_ICON_SCALE * 152.0f / 128.0f : NC_ICON_SCALE;
+        f32 scale = (!slot->big && slot->corner) ? sNcScale * 152.0f / 128.0f : sNcScale;
         f32 width = (slot->big ? 152.0f : 128.0f) * scale;
         f32 height = (slot->big ? 114.0f : 96.0f) * scale;
         s32 medals;
         s32 count;
 
+        D_84103CD0[i] = StadiumSelect_BuildNcIcon(kind);
         info->unk_00 = (s16)(slot->x - width / 2);
         info->unk_02 = (s16)(slot->y - height / 2);
         info->unk_04 = (s16)width;
@@ -1210,24 +1373,27 @@ static void StadiumSelect_BuildNcCupIconGrid(void) {
         D_84103458[i].scale.x = D_84103458[i].scale.y = D_84103458[i].scale.z = scale;
 
         // the medals' sparkles, at the western layout's places on the icon
-        if (slot->big) {
+        if (kind >= NC_CUP_COUNT) {
             medals = 4;
-            count = (i == 0)   ? D_84103CF0.nintendoCupClears
-                    : (i == 3) ? D_84103CF0.primeCupClears
-                               : MODE_SETTINGS_NC99_CLEARS(&D_84103CF0);
+            count = StadionDsCupClears((kind == DS_KIND_ULTRA) ? DS_CUP_ULTRA : DS_CUP_JUNIOR, gSessionContext.inRound2);
+        } else if (slot->big) {
+            medals = 4;
+            count = (kind == 0)   ? D_84103CF0.nintendoCupClears
+                    : (kind == 3) ? D_84103CF0.primeCupClears
+                                  : MODE_SETTINGS_NC99_CLEARS(&D_84103CF0);
         } else {
             medals = 1;
-            count = (i == 1)   ? ((nc >> 1) & 1)
-                    : (i == 5) ? ((nc >> 2) & 1)
-                    : (i == 2) ? ((D_84103CF0.clearedModes >> 4) & 1)
+            count = (kind == 1)   ? ((nc >> 1) & 1)
+                    : (kind == 5) ? ((nc >> 2) & 1)
+                    : (kind == 2) ? ((D_84103CF0.clearedModes >> 4) & 1)
                                : ((D_84103CF0.clearedModes >> 5) & 1);
         }
         for (k = 0; k < medals; k++) {
             MenuRectAnim* sparkle = &sNcSparkles[sNcSparkleCount++];
 
             sparkle->unk_00 = (k < count) ? 1 : 0;
-            sparkle->unk_02 = info->unk_00 + (s16)((slot->big ? 16 + k * 38 : 100) * scale);
-            sparkle->unk_04 = info->unk_02 + (s16)((slot->big ? 70 : 60) * scale);
+            sparkle->unk_02 = info->unk_00 + (s16)((slot->big ? 16 + k * 38 : (medals == 4) ? 18 + k * 30 : 100) * scale);
+            sparkle->unk_04 = info->unk_02 + (s16)((slot->big ? 70 : (medals == 4) ? 52 : 60) * scale);
             sparkle->unk_06 = 0x20;
             sparkle->unk_08 = (s16)(k * 0x2000);
             sparkle->unk_0A = 0;
@@ -1283,7 +1449,7 @@ s16 StadiumSelect_HandleInput(void) {
     } else if (BTN_IS_PRESSED(gPlayer1Controller, BTN_B)) {
         Audio_PlaySoundEffectById(SFX_MENU_BACK);
         var_v1 = -1;
-        var_a1 = sCupCount; // PORT: 7 with the Nintendo Cups (was 6)
+        var_a1 = sCupCount; // PORT: with the Nintendo and the custom cups more than 6
     } else if (BTN_IS_PRESSED(gPlayer1Controller, BTN_DUP)) {
         var_v1 = (sNcLayout ? sNcItemInfo : sMenuItemInfo)[D_84103CC8].unk_08;
     } else if (BTN_IS_PRESSED(gPlayer1Controller, BTN_DDOWN)) {
@@ -1381,14 +1547,17 @@ void StadiumSelect_InitGeoLayouts(void) {
 s32 StadiumSelect_ConfirmSelection(void) {
     s32 var_v1 = 0;
 
-    if (sNcLayout && (D_84103CC8 < NC_CUP_COUNT)) {
+    if (sNcLayout && (D_84103CC8 < sCupCount)) {
         // PORT: the seven-cup layout's choice; mode 3 is Nintendo Cup '99 or the Poké Cup
         Session_SetMode(sNcCupSlots[D_84103CC8].mode, sNcCupSlots[D_84103CC8].mode, 0);
         Port_NcSet99(sNcCupSlots[D_84103CC8].is99);
+        if (sNcKind[D_84103CC8] >= NC_CUP_COUNT) { // Stadion DS's custom cups
+            StadionDsSetCup((sNcKind[D_84103CC8] == DS_KIND_ULTRA) ? DS_CUP_ULTRA : DS_CUP_JUNIOR);
+        }
         Team_AddTrainer(0, Trainer_Create(0, 0, "1P", Text_GetPlayerLabel(1)));
         Team_AddTrainer(1, Trainer_Create(-1, 0, "COM", Text_GetPlayerLabel(3)));
         var_v1 = 1;
-    } else if (D_84103CC8 < 6) {
+    } else if (!sNcLayout && (D_84103CC8 < 6)) {
         s16 tmp = gStadiumCupSessionModes[D_84103CC8];
 
         Session_SetMode(tmp, gStadiumCupModeCategories[D_84103CC8], 0);
@@ -1413,15 +1582,14 @@ s32 StadiumSelect_Main(s32 arg0, s32 arg1) {
 
     Save_EnsureBankLoaded(2);
     Save_GetModeSettings(&D_84103CF0, gSessionContext.inRound2);
-    Font_Init(0x18, 0);
+    StadiumSelect_SetUpLayout();
+    Font_Init(sNcLayout ? 0x1C : 0x18, 0); // PORT: (the custom cups' icons need the smaller size)
     ASSET_LOAD(D_1000000, common_menu1_ui, 0);
     ASSET_LOAD(D_2000000, common_menu2_ui, 0);
     ASSET_LOAD(D_3000000, stadium_select_ui, 0);
     // PORT: the Nintendo Cups (restored content): the seven-cup layout, with the Japanese ROM's pictures
-    sNcLayout = Port_NcAvailable();
-    sCupCount = sNcLayout ? NC_CUP_COUNT : 6;
     sNcJpUi = NULL;
-    if (sNcLayout) {
+    if (Port_NcAvailable()) {
         sNcJpUi = Asset_LoadCompressed((u8*)(uintptr_t)Port_NcJapanRom(NC_JP_STADIUM_SELECT_UI_START),
                                        (u8*)(uintptr_t)Port_NcJapanRom(NC_JP_STADIUM_SELECT_UI_END), 0, 0);
     }

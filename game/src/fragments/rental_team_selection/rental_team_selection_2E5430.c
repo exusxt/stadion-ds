@@ -612,13 +612,29 @@ void TeamSelection_RegisteredTeam_MoveListDown(unk_D_84229EB0* arg0) {
     }
 }
 
+// PORT: the registered teams are the Prime Cup's, so in Stadion DS's custom cups one may not fit: a Pokémon above the
+// cup's highest level or one that the cup does not take
+static s32 TeamSelection_RegisteredTeam_FitsCup(unk_D_84229EB0_00024* team) {
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        s32 species = team->unk_0000[i].unk_004.species.id;
+
+        if ((species != 0) && ((team->unk_0000[i].unk_004.level > StadionDsCupMaxLevel()) || !StadionDsCupTakes(species))) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 void TeamSelection_RegisteredTeam_HandleListInput(unk_D_84229EB0* arg0) {
     Controller* cont = &gControllers[arg0->unk_00003];
     unk_D_84229EB0_00024* temp_v0 =
         TeamSelection_RegisteredTeam_GetPrevious(arg0->unk_00024, arg0->unk_0000D - arg0->unk_0000C);
 
     if (BTN_IS_PRESSED(cont, BTN_A)) {
-        if (temp_v0->unk_0000[0].unk_004.species.id != 0) {
+        if ((temp_v0->unk_0000[0].unk_004.species.id != 0) &&
+            ((arg0->unk_00000 != 0) || TeamSelection_RegisteredTeam_FitsCup(temp_v0))) { // PORT: (the second part)
             Audio_PlaySoundEffectById(SFX_MENU_CONFIRM);
 
             switch (arg0->unk_00000) {

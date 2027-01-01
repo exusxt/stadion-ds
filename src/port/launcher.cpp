@@ -5201,7 +5201,11 @@ void UpdateGameFonts() {
     if (language == sLanguage) return;
     sLanguage = language;
     const std::string all = Port::PortTextCharacters({ language }) + Port::NameCharacters(language) +
-                            Port::NintendoCupNameCharacters(language);
+                            Port::NintendoCupNameCharacters(language)
+#ifdef __ANDROID__
+                            + StadionDsCupCharacters()
+#endif
+        ;
     const bool built = ImGui::GetIO().Fonts->IsBuilt();
     if (Port::TextInPortFont()) { // letters and digits too: a game font of its own in every set, made once
         if (!gPortFontSets.empty()) return;

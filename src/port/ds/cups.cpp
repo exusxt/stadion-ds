@@ -17,17 +17,25 @@ extern "C" const char* Port_FlashFilePath(void);
 namespace {
 
 int gCup = DS_CUP_NONE;
+int gNamed = -1; // StadionDsNameCup
 
 // ---- texts (translation/ds_cups.csv) ----
 
-const std::string& Cell(const std::string& id, const std::string& lang) {
-    static std::map<std::string, std::map<std::string, std::string>> rows = [] {
-        std::map<std::string, std::map<std::string, std::string>> all;
+using Rows = std::map<std::string, std::map<std::string, std::string>>; // id, language
+
+Rows& Texts() {
+    static Rows rows = [] {
+        Rows all;
         const auto csv = Port::ParseCsv(Port::ArchiveText("translation/ds_cups.csv"));
         for (size_t r = 1; r < csv.size(); ++r)
             for (size_t c = 1; c < csv[r].size() && c < csv[0].size(); ++c) all[csv[r][0]][csv[0][c]] = csv[r][c];
         return all;
     }();
+    return rows;
+}
+
+const std::string& Cell(const std::string& id, const std::string& lang) {
+    Rows& rows = Texts();
     static const std::string none;
     const auto row = rows.find(id);
     if (row == rows.end()) return none;
@@ -124,8 +132,20 @@ extern "C" const char* StadionDsCupText(const char* id, int upper) {
     return it->second.c_str();
 }
 
+extern "C" const char* StadionDsCupCharacters(void) {
+    static std::string all;
+    all.clear();
+    for (const auto& [id, cells] : Texts())
+        if (id.rfind("CUP_NAME_", 0) == 0) all += Port::TextUpper(Cell(id, Port::TextTargetLanguage()));
+    return all.c_str();
+}
+
 extern "C" const char* StadionDsCupName(int cup) {
     return StadionDsCupText(cup == DS_CUP_JUNIOR ? "CUP_JUNIOR" : "CUP_ULTRA", 1);
+}
+
+extern "C" void StadionDsNameCup(int cup) {
+    gNamed = cup;
 }
 
 extern "C" const char* StadionDsCupTableText(uint32_t table, uint32_t index) {
@@ -139,8 +159,20 @@ extern "C" const char* StadionDsCupTableText(uint32_t table, uint32_t index) {
         { 0x1F, 12 }, // victory palace and Transfer Pak select
         { 0x20, 80 }, // rental rules
     };
-    if (gCup == DS_CUP_NONE) return nullptr;
+    const int cup = gNamed >= 0 ? gNamed : gCup;
+    if (!Known(cup)) return nullptr;
     for (const auto& slot : kPrime)
-        if (slot.table == table && slot.index == index) return StadionDsCupName(gCup);
+        if (slot.table == table && slot.index == index) return StadionDsCupName(cup);
+    if (table == 0x20 && gCup != DS_CUP_NONE) { // the rule list's lines about levels and who may enter
+        const bool junior = gCup == DS_CUP_JUNIOR;
+        switch (index) {
+            case 24: return StadionDsCupText(junior ? "CUP_JUNIOR_RULE" : "CUP_ULTRA_RULE", 0);
+            case 51:
+            case 66: return StadionDsCupText(junior ? "CUP_JUNIOR_RULE_MORE" : "CUP_ULTRA_RULE_MORE", 0);
+            case 25: return junior ? StadionDsCupText("CUP_JUNIOR_WHO", 0) : nullptr;
+            case 52: return junior ? StadionDsCupText("CUP_JUNIOR_WHO_MORE", 0) : nullptr;
+            default: break;
+        }
+    }
     return nullptr;
 }
