@@ -41,9 +41,22 @@ On a device, test every button, two fingers at once (stick and A), a battle with
 
 ## Back to the launcher
 
-The red door at the right end of the tabs leads back to the launcher, after a question. The game cannot start twice in one process, so the app restarts itself: `BattlePanel.toLauncher` ends the window loop in `main.cpp` like closing the window does, `StadionActivity.dsRestart` opens `RestartActivity` in a process of its own, and that one ends the old process and starts the app again. Saves are written when the game saves. Everything after that is lost. The marker in `launcher-session.txt` keeps Auto-play from skipping the launcher.
+The red door at the right end of the tabs leads back to the launcher, after a question. The game cannot start twice in one process, so the app restarts itself: `BattlePanel.toLauncher` ends the window loop in `main.cpp` like closing the window does, `StadionActivity.dsRestart` opens `RestartActivity` in a process of its own, and that one ends the old process and starts the app again. Saves are written when the game saves. Everything after that is lost.
 
-On a handheld, test it from a menu and during a battle, with the controller tab, with one screen, and check that the save is intact, that both screens come back and that the app is listed only once under recent apps.
+Whatever the player sets, there has to be a way back. `ExitDoor` is a second door on the game's picture, above in the middle, with the same question:
+
+| Case | Way back |
+| --- | --- |
+| Panel on the second screen, in every view, battle, mini-game and with the controller tab | the tabs, and the picture when touched |
+| Panel beside the game (one screen), which also overrides a switched-off panel | the tabs |
+| Panel off, one screen without the panel beside the game, second screen off or removed | the picture: 10 seconds at the start, 4 seconds after each touch; the Back key |
+| Another app covers the second screen | the picture when touched |
+
+### Auto-play
+
+The switch below PLAY starts the game directly the next time, off by default. Apps are usually ended by swiping them away, so `launcher-session.txt` says `running` once the game has been past its start for ten seconds, and only then may the next start skip the launcher. `game` (it ended sooner), `graphics` and `launcher` (the red door) bring the launcher back. So does a missing ROM or a problem the setup check reports.
+
+On a handheld, test it from a menu and during a battle, with the controller tab, with one screen, with the panel off (touch the upper screen), with Auto-play, and check that the save is intact, that both screens come back and that the app is listed only once under recent apps.
 
 ## Optional lower-screen Tools tab (v0.1.6)
 

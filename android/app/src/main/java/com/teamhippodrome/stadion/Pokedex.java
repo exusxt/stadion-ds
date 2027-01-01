@@ -62,16 +62,7 @@ final class Pokedex {
             default: title="Controls";
         }
         padTitle=board.tabPad ? title : null;
-        String words;
-        switch (region) {
-            case 5: words="Retour au lanceur ?|Le jeu va se fermer.|Tout ce qui n’est pas sauvegardé sera perdu, même un combat en cours.|Continuer à jouer|Vers le lanceur"; break;
-            case 6: words="Zurück zum Launcher?|Das Spiel wird beendet.|Alles seit dem letzten Speichern geht verloren, auch ein laufender Kampf.|Weiterspielen|Zum Launcher"; break;
-            case 7: words="¿Volver al lanzador?|El juego se cerrará.|Se perderá todo lo que no se haya guardado, también un combate en curso.|Seguir jugando|Ir al lanzador"; break;
-            case 8: words="Tornare al launcher?|Il gioco verrà chiuso.|Tutto ciò che non è stato salvato andrà perso, anche una lotta in corso.|Continua a giocare|Vai al launcher"; break;
-            case 9: words="ランチャーに戻りますか？|ゲームを終了します。|セーブしていない内容は、バトル中のものも含めて失われます。|ゲームを続ける|ランチャーへ"; break;
-            default: words="Back to the launcher?|The game will close.|Everything since the last save will be lost, including a battle in progress.|Keep playing|To the launcher";
-        }
-        leave=words.split("[|]");
+        leave=ExitDoor.words(region);
         if (pad) screen=PAD;
         compareLabel=actionsText[0];
         cryLabel=actionsText[1];
@@ -177,7 +168,7 @@ final class Pokedex {
         button(c,x+=step,542,width,52,labels[2],screen==TYPES,()->tab(TYPES));
         if (tools!=null) button(c,x+step,542,width,52,tools.title(),screen==TOOLS,()->tab(TOOLS));
         button(c,EXIT,542,52,52,"",false,()->leaving=true);
-        door(c,EXIT+25,568);
+        ExitDoor.draw(c,p,EXIT+25,568);
         switch (screen) {
             case LIST: list(c); break;
             case SEARCH: keyboard(c); break;
@@ -191,15 +182,6 @@ final class Pokedex {
     // The way back to the launcher: the door at the end of the tabs, then this question over everything.
     private static final int EXIT=734;
 
-    private void door(Canvas c,float x,float y) {
-        p.setColor(0xffff9f93);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3);
-        c.drawLines(new float[]{x+2,y-12,x-11,y-12, x-11,y-13.5f,x-11,y+13.5f, x-11,y+12,x+2,y+12,
-                x-4,y,x+13,y, x+6,y-7,x+13,y, x+13,y,x+6,y+7},p);
-        p.setStyle(Paint.Style.FILL);
-    }
-
     void ask(Canvas c) {
         buttons.clear();
         actions.clear();
@@ -207,7 +189,7 @@ final class Pokedex {
         c.drawRect(0,0,800,600,p);
         card(c,88,128,624,334,0xff394657);
         card(c,90,130,620,330,board.oled() ? 0xff000000 : CARD);
-        door(c,140,184);
+        ExitDoor.draw(c,p,140,184);
         text(c,leave[0],172,184,500,32,TEXT);
         text(c,leave[1],124,240,552,23,TEXT);
         android.text.TextPaint warning=new android.text.TextPaint(p);

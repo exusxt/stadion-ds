@@ -14,12 +14,13 @@ final class BattlePanel extends Presentation {
     private static native int setting();
     private static native boolean oledEnabled();
     static native boolean cry(int species);
-    private static native int[] stats();
+    static native int[] stats();
     private static native byte[] snapshot();
     private static native byte[] catalog();
     private static native void visible(boolean on);
     private static native void press(int code);
     static native void toLauncher(); // ends the game
+    static native boolean running(); // it has got as far as its menus
     private static native int[] icon(int key);
     private static native void timing(long ns, boolean frame);
 
@@ -191,6 +192,7 @@ final class BattlePanel extends Presentation {
             post(this);
         }
         @Override protected void onDetachedFromWindow() {
+            ExitDoor.tabs=false;
             confirmation.clear();
             cancelTouch();
             removeCallbacks(this);
@@ -232,6 +234,7 @@ final class BattlePanel extends Presentation {
                     info=stats();
                     try {
                         dex=new Pokedex(this,new JSONArray(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)),info[0],tabPad && data==null);
+                        ExitDoor.tabs=true;
                         cancelTouch();
                         confirmation.clear();
                         invalidate();

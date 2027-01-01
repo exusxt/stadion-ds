@@ -521,6 +521,9 @@ static int RunGame(int argc, char** argv) {
     auto clearRecovery = [&] { if (interactive) { std::error_code ec; std::filesystem::remove(recovery, ec); } };
     if (interactive) {
         std::ifstream previous(recovery); std::string stage; std::getline(previous, stage);
+#ifdef __ANDROID__
+        if (stage == "running") stage.clear(); // swiped away or ended by Android, which is how apps end there
+#endif
         if (!stage.empty()) {
             setOption("PORT_FORCE_LAUNCHER");
             if (stage == "graphics") setOption("PORT_SAFE_MODE");
@@ -617,6 +620,19 @@ static int RunGame(int argc, char** argv) {
     while (Port::PumpFrame()) {
 #ifdef __ANDROID__
         if (StadionDsLeaving()) break;
+        // Once the game has run for a while, its way back to the launcher works, and Auto-play may skip the launcher
+        // next time. A game that ends sooner brings the launcher back.
+        static std::chrono::steady_clock::time_point menus{};
+        static bool noted = false;
+        if (interactive && !noted && StadionDsRunning()) {
+            const auto now = std::chrono::steady_clock::now();
+            if (menus == std::chrono::steady_clock::time_point{}) menus = now;
+            else if (now - menus > std::chrono::seconds(10)) {
+                std::ofstream marker(recovery);
+                marker << "running\n";
+                noted = true;
+            }
+        }
 #endif
         // PORT: sleeps until the earliest thing that needs this thread: a queued RSP task (the game's JPEG tasks: a
         // scene's 300 of them each waited a full loop pass, a 0.35 s pause at the title-to-menu change), a frame buffer

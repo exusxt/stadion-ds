@@ -112,13 +112,25 @@ public class StadionActivity extends SDLActivity {
         if (!mBrokenLibraries) {
             dsRecompaInstalled(RecompaSdk.isRecompaInstalled(this));
             displays.start();
+            if (door == null && mLayout != null) mLayout.addView(door = new ExitDoor(this), door.place());
+            if (door != null) door.start();
         }
     }
 
     @Override protected void onPause() {
         recordDisplay(false);
         displays.stop();
+        if (door != null) door.stop();
         super.onPause();
+    }
+
+    private ExitDoor door; // to the launcher, where the panel has none
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (door != null) door.touched(e, split);
+        return super.dispatchTouchEvent(e);
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        return door != null && door.key(e) || super.dispatchKeyEvent(e);
     }
 
     // The panel and the controller around the game (one screen)

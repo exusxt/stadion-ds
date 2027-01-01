@@ -236,6 +236,11 @@ void StadionDsPublishCatalog(const DsCatalog* dex) {
     catalog.swap(bytes);
 }
 
+static std::atomic<bool> running{false};
+void StadionDsBooted() { running = true; }
+int StadionDsRunning() { return running.load(); }
+extern "C" JNIEXPORT jboolean JNICALL DS_JNI(running)(JNIEnv*, jclass) { return StadionDsRunning() != 0; }
+
 extern "C" JNIEXPORT jbyteArray JNICALL DS_JNI(catalog)(JNIEnv* env, jclass) {
     std::lock_guard<std::mutex> guard(lock);
     if (catalog.empty()) return nullptr;

@@ -4964,7 +4964,12 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2 * mScale);
         ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 0.85f));
         mDefaultFocus = (int)mNavItems.size();
-        if (Button(Tr("PLAY"), rx, cy, rw, 150, gFonts.play) && romError.empty()) {
+#ifdef __ANDROID__
+        const float playH = 112; // (Auto-play is below)
+#else
+        const float playH = 150;
+#endif
+        if (Button(Tr("PLAY"), rx, cy, rw, playH, gFonts.play) && romError.empty()) {
             RequestPlay(s);
         }
         ImGui::PopStyleColor(5);
@@ -4973,6 +4978,10 @@ class LauncherWindow : public Ship::GuiWindow {
         if (!romError.empty()) {
             mDefaultFocus = -1; // (set below: the ROM button)
         }
+#ifdef __ANDROID__
+        Check(Tr("AUTO_PLAY"), &s.autoPlay, rx + 4, cy + 126, 150);
+        Hint(rx + 166, cy + 122, rw - 166, Tr("DS_AUTOPLAY_HELP"));
+#endif
 
         // options, two per row
         const float bw = (rw - 14) / 2, bh = 60;
@@ -5254,8 +5263,13 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
     // DirectX uses a native Win32 window, so SDL does not receive its keyboard events.
     shift = shift || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 #endif
+#if defined(__ANDROID__)
+    constexpr bool canReturn = true; // (ExitDoor.java)
+#else
     // (the handheld layout has no Auto-play: without a Shift key there would be no way back to the launcher)
-    if (!(state.autoPlay && !shift && getenv("PORT_FORCE_LAUNCHER") == nullptr && !Handheld() && CheckRom(state.rom).empty() &&
+    const bool canReturn = !Handheld();
+#endif
+    if (!(state.autoPlay && !shift && getenv("PORT_FORCE_LAUNCHER") == nullptr && canReturn && CheckRom(state.rom).empty() &&
           [&] { const auto c = CheckLauncherFiles(fs::u8path(Ship::Context::GetAppDirectoryPath()), state.Save(), PreflightSlots(state), SaveKind(state));
                 return c.errors.empty() && c.warnings.empty(); }())) {
         // Give the launcher its own readable window and restore the game size on Play.
