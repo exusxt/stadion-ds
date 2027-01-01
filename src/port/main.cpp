@@ -615,6 +615,9 @@ static int RunGame(int argc, char** argv) {
 #endif
     // The window must be driven from the process's main thread; game threads run on host threads.
     while (Port::PumpFrame()) {
+#ifdef __ANDROID__
+        if (StadionDsLeaving()) break;
+#endif
         // PORT: sleeps until the earliest thing that needs this thread: a queued RSP task (the game's JPEG tasks: a
         // scene's 300 of them each waited a full loop pass, a 0.35 s pause at the title-to-menu change), a frame buffer
         // to show or a retrace (both wake it), the next in-between picture, PumpFrame's next event pump, at most 16 ms.
@@ -641,6 +644,13 @@ static int RunGame(int argc, char** argv) {
     // argument", abort). Saves are already on disk (flash and Transfer Pak writes are written through).
     Port_InputFinish();
     clearRecovery();
+#ifdef __ANDROID__
+    if (StadionDsLeaving()) {
+        if (interactive) { std::ofstream marker(recovery); marker << "launcher\n"; } // (also past Auto-play)
+        fflush(nullptr);
+        StadionDsRestart();
+    }
+#endif
     fflush(nullptr);
     _exit(0);
 }

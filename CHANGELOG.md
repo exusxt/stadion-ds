@@ -1,12 +1,13 @@
 # Stadion DS changelog
 
-## 0.2.2
+## 0.3.0
 
 Android versionCode 13 · Stadion base unchanged at v0.2.0 (4fc88f8).
 
 - Add the **Ultra Cup** (level 75) and the **Junior Cup** (levels 35 to 40, for Pokémon that have evolved once at most) under **Tools → Stadion DS → Extra cups**, both off by default. Each has four leagues with its own trainers, rental Pokémon and lines. They are not available with the Japanese ROM as the main game.
 - While the Ultra Cup is on, Pokémon Trainer Exus is also the last opponent of the Prime Cup's Master Ball, with a team of their own.
 - Add a setup **Assistant** under **Tools → Stadion DS**. Three questions about your device, the difficulty and the help you want lead to a list of recommended settings. You choose which ones to apply. It opens by itself once on a new install, not after an update or a restored backup.
+- Add a way back from the running game to the launcher: the red door at the right end of the lower screen's tabs, also with one screen. It asks first, because the app restarts for this and everything since the last save is lost.
 
 ## 0.2.1
 

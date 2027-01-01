@@ -39,6 +39,12 @@ Each game's draw function calls `StadionDsMiniFrame()` (`enhancements/mini_games
 
 On a device, test every button, two fingers at once (stick and A), a battle with the pause menu, closing and reopening the lid, both picture shapes, and a phone turned to either side.
 
+## Back to the launcher
+
+The red door at the right end of the tabs leads back to the launcher, after a question. The game cannot start twice in one process, so the app restarts itself: `BattlePanel.toLauncher` ends the window loop in `main.cpp` like closing the window does, `StadionActivity.dsRestart` opens `RestartActivity` in a process of its own, and that one ends the old process and starts the app again. Saves are written when the game saves. Everything after that is lost. The marker in `launcher-session.txt` keeps Auto-play from skipping the launcher.
+
+On a handheld, test it from a menu and during a battle, with the controller tab, with one screen, and check that the save is intact, that both screens come back and that the app is listed only once under recent apps.
+
 ## Optional lower-screen Tools tab (v0.1.6)
 
 In the launcher, open **Stadion DS → Battle Panel Plus** and turn on **Tools tab on lower screen**. The second display must also be enabled. The switch is off by default, keeping the original three tabs at their full width.

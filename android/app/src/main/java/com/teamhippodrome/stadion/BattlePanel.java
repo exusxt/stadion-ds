@@ -19,6 +19,7 @@ final class BattlePanel extends Presentation {
     private static native byte[] catalog();
     private static native void visible(boolean on);
     private static native void press(int code);
+    static native void toLauncher(); // ends the game
     private static native int[] icon(int key);
     private static native void timing(long ns, boolean frame);
 
@@ -156,7 +157,8 @@ final class BattlePanel extends Presentation {
                     invalidate();
                 }
             }
-            layout.showPad(dex==null ? data==null : dex.padOpen(),dex!=null && !dex.open(),dex!=null);
+            boolean asking=dex!=null && dex.leaving(); // the question is below the controller
+            layout.showPad(dex==null ? data==null : dex.padOpen() && !asking,dex!=null && !dex.open() && !asking,dex!=null);
         }
 
         // START goes on from a mini-game's instructions, so no pause menu follows.
@@ -453,6 +455,12 @@ final class BattlePanel extends Presentation {
             Arrays.fill(hits,null);
             c.drawColor(oled ? Color.BLACK : 0xff12161d);
             c.scale(getWidth()/800f,getHeight()/600f);
+            c.save();
+            content(c);
+            c.restore();
+            if (dex!=null && dex.leaving()) dex.ask(c);
+        }
+        private void content(Canvas c) {
             if (dex!=null) {
                 dex.draw(c,data!=null,picking()?TeamPick.title(info[0]):null);
                 if (dex.open()) return;
@@ -596,7 +604,7 @@ final class BattlePanel extends Presentation {
             float x=e.getX()*800/getWidth(), y=e.getY()*600/getHeight();
             if (e.getActionMasked()==MotionEvent.ACTION_DOWN) {
                 if (SystemClock.elapsedRealtime()<quiet) return false;
-                dexTouch=dex!=null && (dex.open() || y>=Pokedex.HEIGHT);
+                dexTouch=dex!=null && (dex.leaving() || dex.open() || y>=Pokedex.HEIGHT);
                 pickTouch=!dexTouch && picking();
                 if (dexTouch || pickTouch) {
                     cancelTouch();

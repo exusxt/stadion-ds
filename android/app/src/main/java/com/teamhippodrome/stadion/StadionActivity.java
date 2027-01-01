@@ -26,6 +26,14 @@ public class StadionActivity extends SDLActivity {
         return BattlePanel.Displays.second(this, getSystemService(android.hardware.display.DisplayManager.class)) != null;
     }
 
+    // Back to the launcher. The game cannot start twice in one process, so RestartActivity, in a process of its own, ends
+    // this one and opens the app again. Called from main.cpp when the game has ended.
+    public void dsRestart() {
+        startActivity(new Intent(this, RestartActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(RestartActivity.PID, android.os.Process.myPid()));
+        finish();
+    }
+
     // Queried from the native diagnostics worker only after sustained slowdown.
     public int dsThermalStatus() {
         android.os.PowerManager power = getSystemService(android.os.PowerManager.class);

@@ -34,6 +34,8 @@ final class Pokedex {
     private final ArrayList<RectF> buttons=new ArrayList<>();
     private final ArrayList<Runnable> actions=new ArrayList<>();
     private int pressed=-1;
+    private final String[] leave; // question, two lines of warning, stay, leave
+    private boolean leaving;      // the question is open
 
     Pokedex(BattlePanel.Board board, JSONArray root, int region, boolean pad) throws JSONException {
         this.board=board;
@@ -60,6 +62,16 @@ final class Pokedex {
             default: title="Controls";
         }
         padTitle=board.tabPad ? title : null;
+        String words;
+        switch (region) {
+            case 5: words="Retour au lanceur ?|Le jeu va se fermer.|Tout ce qui n’est pas sauvegardé sera perdu, même un combat en cours.|Continuer à jouer|Vers le lanceur"; break;
+            case 6: words="Zurück zum Launcher?|Das Spiel wird beendet.|Alles seit dem letzten Speichern geht verloren, auch ein laufender Kampf.|Weiterspielen|Zum Launcher"; break;
+            case 7: words="¿Volver al lanzador?|El juego se cerrará.|Se perderá todo lo que no se haya guardado, también un combate en curso.|Seguir jugando|Ir al lanzador"; break;
+            case 8: words="Tornare al launcher?|Il gioco verrà chiuso.|Tutto ciò che non è stato salvato andrà perso, anche una lotta in corso.|Continua a giocare|Vai al launcher"; break;
+            case 9: words="ランチャーに戻りますか？|ゲームを終了します。|セーブしていない内容は、バトル中のものも含めて失われます。|ゲームを続ける|ランチャーへ"; break;
+            default: words="Back to the launcher?|The game will close.|Everything since the last save will be lost, including a battle in progress.|Keep playing|To the launcher";
+        }
+        leave=words.split("[|]");
         if (pad) screen=PAD;
         compareLabel=actionsText[0];
         cryLabel=actionsText[1];
@@ -91,6 +103,7 @@ final class Pokedex {
     }
 
     boolean open() { return screen!=HOME; }
+    boolean leaving() { return leaving; }
     boolean padOpen() { return screen==PAD; }
     // A battle or the team selection begins or ends. The reference tabs stay open.
     boolean follow(boolean playing) {
@@ -154,7 +167,7 @@ final class Pokedex {
     void draw(Canvas c,boolean battle,String pick) {
         buttons.clear();
         actions.clear();
-        int tabs=3+(tools!=null?1:0)+(padTitle!=null?1:0), step=(800-14)/tabs, width=step-(tabs==3?14:tabs==4?12:9), x=14;
+        int tabs=3+(tools!=null?1:0)+(padTitle!=null?1:0), step=(EXIT-14)/tabs, width=step-(tabs==3?14:tabs==4?12:9), x=14;
         button(c,x,542,width,52,pick!=null?pick:labels[battle?1:0],screen==HOME,()->tab(HOME));
         if (padTitle!=null) button(c,x+=step,542,width,52,padTitle,screen==PAD,()->tab(PAD));
         button(c,x+=step,542,width,52,"Pokédex",screen!=HOME && screen!=TYPES && screen!=TOOLS && screen!=PAD,()->{
@@ -163,6 +176,8 @@ final class Pokedex {
         });
         button(c,x+=step,542,width,52,labels[2],screen==TYPES,()->tab(TYPES));
         if (tools!=null) button(c,x+step,542,width,52,tools.title(),screen==TOOLS,()->tab(TOOLS));
+        button(c,EXIT,542,52,52,"",false,()->leaving=true);
+        door(c,EXIT+25,568);
         switch (screen) {
             case LIST: list(c); break;
             case SEARCH: keyboard(c); break;
@@ -171,6 +186,47 @@ final class Pokedex {
             case COMPARE: comparison(c); break;
             case TOOLS: tools.draw(this,c); break;
         }
+    }
+
+    // The way back to the launcher: the door at the end of the tabs, then this question over everything.
+    private static final int EXIT=734;
+
+    private void door(Canvas c,float x,float y) {
+        p.setColor(0xffff9f93);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3);
+        c.drawLines(new float[]{x+2,y-12,x-11,y-12, x-11,y-13.5f,x-11,y+13.5f, x-11,y+12,x+2,y+12,
+                x-4,y,x+13,y, x+6,y-7,x+13,y, x+13,y,x+6,y+7},p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    void ask(Canvas c) {
+        buttons.clear();
+        actions.clear();
+        p.setColor(0xc8080a0e);
+        c.drawRect(0,0,800,600,p);
+        card(c,88,128,624,334,0xff394657);
+        card(c,90,130,620,330,board.oled() ? 0xff000000 : CARD);
+        door(c,140,184);
+        text(c,leave[0],172,184,500,32,TEXT);
+        text(c,leave[1],124,240,552,23,TEXT);
+        android.text.TextPaint warning=new android.text.TextPaint(p);
+        warning.setColor(0xffff9269);
+        warning.setTextSize(23);
+        c.save();
+        c.translate(124,264);
+        android.text.StaticLayout.Builder.obtain(leave[2],0,leave[2].length(),warning,552).build().draw(c);
+        c.restore();
+        button(c,124,364,266,72,leave[3],true,()->leaving=false);
+        button(c,410,364,266,72,leave[4],false,()->{
+            leaving=false;
+            BattlePanel.toLauncher();
+        });
+        p.setColor(0xffff9f93); // (leaving is the red one)
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3);
+        c.drawRoundRect(410,364,676,436,12,12,p);
+        p.setStyle(Paint.Style.FILL);
     }
 
     private void tab(int next) {

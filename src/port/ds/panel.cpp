@@ -13,6 +13,7 @@
 #include <chrono>
 #include <mutex>
 #include <jni.h>
+#include <SDL3/SDL_system.h>
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <nlohmann/json.hpp>
 
@@ -133,6 +134,19 @@ int StadionDsAction(int menu, int member, int koChoice) {
 }
 
 #define DS_JNI(name) Java_com_teamhippodrome_stadion_BattlePanel_##name
+static std::atomic<bool> leaving{false};
+int StadionDsLeaving() { return leaving.load(); }
+extern "C" JNIEXPORT void JNICALL DS_JNI(toLauncher)(JNIEnv*, jclass) { leaving = true; }
+void StadionDsRestart() {
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (env == nullptr || activity == nullptr) return;
+    jclass cls = env->GetObjectClass(activity);
+    if (jmethodID method = env->GetMethodID(cls, "dsRestart", "()V")) env->CallVoidMethod(activity, method);
+    if (env->ExceptionCheck()) env->ExceptionClear(); // (then the app only closes)
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
 extern "C" JNIEXPORT jboolean JNICALL DS_JNI(oledEnabled)(JNIEnv*, jclass) { return oled.load(); }
 
 namespace {
