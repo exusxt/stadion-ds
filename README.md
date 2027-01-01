@@ -4,7 +4,7 @@
 
 [Project website](https://exusxt.github.io/stadion-ds/)
 
-Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion), a native port of an N64 game, for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel beside the game or turned off. HD textures are optional.
+Stadion DS is an Android fork of [Stadion](https://github.com/team-hippodrome/stadion), a native port of an N64 game, for dual-screen handhelds such as the AYN Thor. Use the lower screen for battle controls, the Pokédex and the type chart, or play on one screen with the panel beside the game or turned off. HD textures are optional. Its sister project for the sequel is [Diaulos DS](https://github.com/exusxt/diaulos-ds).
 
 ⭐ **Giving us a star on GitHub?** Please give one to [Stadion by Team Hippodrome](https://github.com/team-hippodrome/stadion) too. Without it, Stadion DS most likely wouldn't exist.
 
