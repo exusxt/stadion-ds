@@ -30,6 +30,13 @@ final class BattlePanel extends Presentation {
         private BattlePanel panel;
         private PanelLayout side; // beside the game, on devices with one screen
         Displays(StadionActivity activity) { this.activity = activity; }
+        static Display second(StadionActivity activity, DisplayManager manager) { // null: one screen
+            for (Display d : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
+                if (d.isValid() && d.getState() != Display.STATE_OFF &&
+                    d.getDisplayId() != activity.getWindowManager().getDefaultDisplay().getDisplayId()) return d;
+            }
+            return null;
+        }
         void start() {
             if (manager != null) return;
             manager = activity.getSystemService(DisplayManager.class);
@@ -60,14 +67,7 @@ final class BattlePanel extends Presentation {
                 side.fill(activity);
                 return;
             }
-            Display target = null;
-            for (Display d : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
-                if (d.isValid() && d.getState() != Display.STATE_OFF &&
-                    d.getDisplayId() != activity.getWindowManager().getDefaultDisplay().getDisplayId()) {
-                    target = d;
-                    break;
-                }
-            }
+            Display target = second(activity, manager);
             if (target != null && panel != null && panel.isShowing() &&
                 target.getDisplayId() == panel.getDisplay().getDisplayId()) return;
             close();
