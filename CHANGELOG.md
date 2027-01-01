@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+🎁 **Happy New Year!** We know, most people give socks. You get two new cups with eight leagues, an assistant that sets everything up for you, and a red door. Unwrapping takes one tap on the APK, and there is no need to keep the receipt: your saves and settings stay where they are.
+
 Android versionCode 13 · Stadion base unchanged at v0.2.0 (4fc88f8).
 
 - Add the **Ultra Cup** (level 75) and the **Junior Cup** (levels 35 to 40, for Pokémon that have evolved once at most) under **Tools → Stadion DS → Extra cups**, both off by default. Each has four leagues with its own trainers, rental Pokémon and lines. They are not available with the Japanese ROM as the main game.
