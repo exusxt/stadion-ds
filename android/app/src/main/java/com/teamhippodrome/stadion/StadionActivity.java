@@ -21,6 +21,11 @@ public class StadionActivity extends SDLActivity {
     private final BattlePanel.Displays displays = new BattlePanel.Displays(this);
     public void checkDsRelease(boolean automatic) { ReleaseCheck.start(getApplicationContext(), automatic); }
 
+    // For the launcher's setup assistant
+    public boolean dsSecondScreen() {
+        return BattlePanel.Displays.second(this, getSystemService(android.hardware.display.DisplayManager.class)) != null;
+    }
+
     // Queried from the native diagnostics worker only after sustained slowdown.
     public int dsThermalStatus() {
         android.os.PowerManager power = getSystemService(android.os.PowerManager.class);

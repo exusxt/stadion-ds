@@ -266,9 +266,9 @@ bool Restore(const Pack& pack, const fs::path& directory, std::string& error) {
         json config = json::parse(pack.config), current;
         if (!ReadConfig(directory, current)) current = json::object();
         const auto set = [&](const std::string& key, const json& value) { config[Pointer(key)] = value; };
-        const auto keepCurrent = [&](const std::string& key) { // what belongs to this install or device
+        const auto keepCurrent = [&](const std::string& key, bool drop = false) { // what belongs to this install or device
             const auto at = Pointer(key);
-            if (current.contains(at)) config[at] = current.at(at);
+            if (!drop && current.contains(at)) config[at] = current.at(at);
             else {
                 // with the groups this leaves empty: Ship::Config cannot store an empty group next to later settings
                 for (auto gone = at; gone.back() != "CVars" && config.contains(gone); gone = gone.parent_pointer()) {
@@ -281,6 +281,7 @@ bool Restore(const Pack& pack, const fs::path& directory, std::string& error) {
         else config.erase("Window");
         for (const char* key : { "gLauncher.Renderer", "gDS.VulkanFailed", "gDS.VulkanWorked", "gPort.Graphics.TunePending" })
             keepCurrent(key);
+        keepCurrent("gDS.SetupPending", true); // everything is set up now: no setup assistant
 
         // ROMs and HD packs are not in the backup: the file the backup names if this install has it, else the one
         // chosen here, else none.

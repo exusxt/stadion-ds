@@ -333,6 +333,9 @@ bool Init() {
         // this machine's graphics chip once it is up (launcher.cpp ApplyFirstRunGraphics). A game started without the
         // launcher (a ROM on the command line: replays, tests) keeps these.
         if (fresh) cvars->SetInteger("gPort.Graphics.TunePending", 1);
+#ifdef __ANDROID__
+        if (fresh) cvars->SetInteger("gDS.SetupPending", 1); // the launcher's setup assistant opens (ds/assistant.h)
+#endif
         cvars->Save();
     }
 #if !defined(__ANDROID__)

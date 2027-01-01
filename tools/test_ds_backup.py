@@ -67,7 +67,7 @@ class BackupTests(unittest.TestCase):
             'CVars': {'gLauncher': {'Rom': 'imported/pick-2/game.z64', 'Save': 'saves/stadium.flash', 'Renderer': 3,
                                     'Gb1': {'Enabled': 1, 'Rom': 'imported/pick-1/Red.gb', 'Save': ''}},
                       'gPort': {'Graphics': {'TunePending': 1}},
-                      'gDS': {'Touch': 1, 'Pack0': 'imported/pick-3/hd.sds4', 'Record': {'Ekans': 42}}}})
+                      'gDS': {'SetupPending': 1, 'Touch': 1, 'Pack0': 'imported/pick-3/hd.sds4', 'Record': {'Ekans': 42}}}})
 
     @staticmethod
     def write(home, config):

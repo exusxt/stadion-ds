@@ -111,6 +111,18 @@ In the Pokédex, tap the star on an entry to save a favorite. Use the star filte
 
 Tap the music note for the selected Pokémon's cry from your ROM. **Auto** plays cries when you open entries and is off by default. Check the voice and master volume settings if you hear no sound.
 
+## Setup assistant
+
+**Tools → Stadion DS → Assistant** asks three questions (device, difficulty, help) and lists the settings it recommends, each with its present and its new value. Untick what should stay. Nothing is stored before **Apply**, and what already fits is not listed. The extra cups (`gDS.UltraCup`, `gDS.JuniorCup`) are recommended with every answer.
+
+On a new install it opens by itself once, before a ROM is loaded (`gDS.SetupPending`, set in `Engine.cpp` with a new configuration). Skip, Apply and B on the first question end that. Opening Language or Tools in between does not: it comes back at the first question. An update never opens it, and restoring a backup clears the mark.
+
+- Device: the second display is found like the one for the battle panel (`StadionActivity.dsSecondScreen`), otherwise a connected controller decides between touch controls and the plain picture. With two screens and no controller it also recommends the **Controls** tab. The 4:3 or 16:9 setting is never changed.
+- Difficulty: **Switch after KO**, **Next opponent**, Mew and Mewtwo as rentals, **Harder vs Mewtwo**, the castle's continues and Stat Exp. The opponents' minimum is raised to Hard or Kaizo. "As hard as possible" also limits the rentals' maximum to Kaizo (0) and leaves **Create Pokémon** off.
+- Help: the Battle Panel Plus options, the summary bars and the trainer memory. Without a battle panel (one screen with a controller) only the last two are offered.
+
+To recommend a new setting, add it to `Recommend()` in `src/port/ds/assistant.h` and name its line in `AssistantLabel()` in `launcher.cpp`. Test: `tools/test_ds_assistant.cpp`. On the device, check the first start of a new install, a restored backup, B on every page and the list with touch and buttons.
+
 ## Second-screen Pokédex (v0.1.4)
 
 Enable the second display under **Tools → Stadion DS** and launch a supported ROM. Once the game has loaded its names, the lower display has three tabs by default. **Home** becomes **Battle** during team selection and battles. Tap it to return to the original controls. Opening a reference tab does not pause the game or its timers.
