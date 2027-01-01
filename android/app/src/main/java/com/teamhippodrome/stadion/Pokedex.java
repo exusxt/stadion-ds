@@ -212,6 +212,7 @@ final class Pokedex {
         text(c,leave[1],124,240,552,23,TEXT);
         android.text.TextPaint warning=new android.text.TextPaint(p);
         warning.setColor(0xffff9269);
+        warning.setTextAlign(Paint.Align.LEFT); // (the buttons leave it centered)
         warning.setTextSize(23);
         c.save();
         c.translate(124,264);
