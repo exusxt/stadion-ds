@@ -59,6 +59,11 @@ typedef struct SessionContinueData {
 #endif
 // PORT: unk_10's last byte in a suspended Nintendo Cup '99 (src/session.c; restored content)
 #define SESSION_CONTINUE_NC99 0x99
+// The same byte + DS_CUP_ULTRA or DS_CUP_JUNIOR: a suspended custom cup of Stadion DS (StadionPort.h)
+#define SESSION_CONTINUE_DS 0xD0
+#define SESSION_CONTINUE_DS_CUP(data) \
+    ((data)->sessionMode == 6 && ((u8)(data)->unk_10[sizeof((data)->unk_10) - 1] & 0xFC) == SESSION_CONTINUE_DS \
+         ? (u8)(data)->unk_10[sizeof((data)->unk_10) - 1] - SESSION_CONTINUE_DS : 0)
 
 // Every save record starts with a flags field: u8 in most versions, s16 in JP.
 #if defined(VERSION_JP)

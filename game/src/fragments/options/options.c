@@ -455,6 +455,7 @@ void Options_EraseSaveData(void) {
     Save_ResetAndCommitTypedRecord(23, 0);
 #endif
     Save_FlushDirtyBanks();
+    StadionDsEraseCups(); // PORT: Stadion DS's custom cups
     gSessionContext.inRound2 = 0;
     Audio_SetMonoOutput(0);
     Audio_SetVoiceEnabled(1);

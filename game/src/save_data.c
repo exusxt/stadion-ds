@@ -9,7 +9,7 @@
 #include "StadionPort.h"
 
 static s16 D_800AE4E0;
-static SaveBank D_800AE4E8[4];
+static SaveBank D_800AE4E8[5]; // PORT: the fifth: the registered teams of Stadion DS's custom cups
 
 void Save_ResetBank(UNUSED void* data, u32 arg1) {
     u32 bank_num = arg1 - 'BNK0';
@@ -1319,9 +1319,52 @@ s32 Save_FlushBank(s16 arg0) {
     return result;
 }
 
+// PORT: Stadion DS's custom cups have registered teams of their own (StadionDsTeamGroup), in a bank like the other cups'
+// but in a file beside the save. It is read anew whenever the team screens open.
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+static RegisteredTeamBank sDsTeams[2]; // the bank and its copy
+
+static void Save_FlushDsTeams(void) {
+    SaveBank* bank = &D_800AE4E8[DS_TEAM_BANK];
+
+    if ((bank->unk_00 & 1) && (bank->unk_00 & 2)) {
+        sDsTeams[1] = sDsTeams[0];
+        // (in the flash's byte order, as bank 0)
+        if (StadionDsTeamsFile(Save_PortFlashImage(0, (u8*)&sDsTeams[0], sizeof sDsTeams[0]), sizeof sDsTeams[0], 1)) {
+            bank->unk_00 &= ~2;
+        }
+    }
+}
+
+static void Save_LoadDsTeams(void) {
+    SaveBank* bank = &D_800AE4E8[DS_TEAM_BANK];
+    s32 active = D_800AE4E0;
+    s32 i;
+
+    bzero(sDsTeams, sizeof sDsTeams);
+    if (StadionDsTeamsFile(&sDsTeams[0], sizeof sDsTeams[0], 0)) {
+        Save_PortSwapBank(0, &sDsTeams[0]);
+    }
+    sDsTeams[1] = sDsTeams[0];
+    bank->unk_04.unk1 = &sDsTeams[0];
+    bank->unk_08.unk1 = &sDsTeams[1];
+    bank->unk_00 = 1;
+    for (D_800AE4E0 = DS_TEAM_BANK * 4; D_800AE4E0 < DS_TEAM_BANK * 4 + 4; D_800AE4E0++) {
+        for (i = 0; i < REGISTERED_TEAM_SLOTS; i++) {
+            Save_LoadWithRepair(0x10, i);
+        }
+    }
+    D_800AE4E0 = active;
+}
+#else
+#define Save_FlushDsTeams() ((void)0)
+#endif
+
 s32 Save_FlushDirtyBanks(void) {
     s32 i;
     s32 var_s1 = 0;
+
+    Save_FlushDsTeams();
 
     for (i = 0; i < 4; i++) {
         if (Save_FlushBank(i) != 0) {
@@ -1431,6 +1474,12 @@ void Save_InitializeBank3(void) {
 }
 
 s32 Save_EnsureBankLoaded(s16 arg0) {
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+    if (arg0 == DS_TEAM_BANK) { // PORT: Stadion DS's custom cups
+        Save_LoadDsTeams();
+        return 1;
+    }
+#endif
     if (!((D_800AE4E8[arg0].unk_00 & 1) != 0)) {
         // Persist the initialized bank and its repairs as one host write.
         Port_BeginFlashBankWrite();
@@ -1472,7 +1521,7 @@ void Save_EnsureBank3Loaded(void) {
 s32 Save_SetActiveRecordBank(s16 arg0) {
     s32 tmp = D_800AE4E0;
 
-    if ((arg0 >= 0) && (arg0 < 9)) {
+    if ((arg0 >= 0) && ((arg0 < 9) || (arg0 / 4 == DS_TEAM_BANK))) { // PORT: (the custom cups' teams)
         D_800AE4E0 = arg0;
     }
     return tmp;

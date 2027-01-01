@@ -364,6 +364,9 @@ final class TeamPick {
         if (rule==CASTLE) return pick(region,"Gym Leader Castle","Château","Arenaleiter-Burg","Castillo","Castello","ジムリーダーのしろ");
         if (rule==MEWTWO && icons!=null) return pick(region,"Vs. ","VS ","Gegen ","Contra ","Contro ","VS ")+icons.entries[150].optString(0);
         if (rule==0 || rule>6) return title(region);
+        // The custom cups are Prime Cups with a highest level of their own.
+        if (rule==6 && high==75) return pick(region,"Ultra Cup","Coupe Ultra","Ultra-Cup","Copa Ultra","Coppa Ultra","Ultra Cup");
+        if (rule==6 && high==40) return pick(region,"Junior Cup","Coupe Junior","Junior-Cup","Copa Júnior","Coppa Junior","Junior Cup");
         String[] names;
         switch (region) {
             case 5: names=new String[]{"Nintendo Cup 97","Nintendo Cup 98","Coupe Poké","Petite Coupe","Coupe Pika","Coupe Prime"}; break;

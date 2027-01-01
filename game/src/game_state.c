@@ -703,6 +703,7 @@ void State_StadiumMenu(void) {
         }
     }
 
+    StadionDsSetCup(DS_CUP_NONE); // PORT: Stadion DS's custom cups end here
     if (gSessionContext.transitionFlags & 0x40) {
         gCurrentGameState = STATE_TITLE_SCREEN;
     } else {

@@ -59,7 +59,7 @@ s32 RentalRules_SpeciesMatchesCategory(s16 species, s16 ruleset) {
             break;
 
         case RULE_CATEGORY_PRIME_CUP:
-            eligibility_mask = 0x20;
+            eligibility_mask = StadionDsCupTakes(species) ? 0x20 : 0; // PORT: Stadion DS's custom cups
             break;
 
         case RULE_CATEGORY_GYM_LEADER_CASTLE:

@@ -97,7 +97,7 @@ static RentalRoster* ExtendRentals(const RentalRoster* roster, const RentalRoste
         const BattleMon* from;
         BattleMon mon;
 
-        if (mewOnly && species != MEW && species != MEWTWO) {
+        if (mewOnly && ((species != MEW && species != MEWTWO) || !StadionDsCupTakes(species))) {
             continue;
         }
         if (Find(roster, species) != NULL) {

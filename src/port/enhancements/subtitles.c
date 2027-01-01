@@ -121,8 +121,8 @@ static s32 Subtitles_DrawCode(FontSet* set, s32 setIndex, s32 x, s32 y, s32 code
     return x + (advance - SUBTITLE_TIGHTEN(setIndex)) * scale;
 }
 
-void Port_SubtitlesDraw(void) {
-    const char* text;
+// `text` in a translucent box, its lower edge at boxBottom or, if boxMiddle is set, its middle there
+static void Subtitles_DrawBox(const char* text, s32 boxX, s32 boxWidth, s32 boxBottom, s32 boxMiddle) {
     s32 setIndex;
     FontSet* set;
     s32 scale;
@@ -136,15 +136,6 @@ void Port_SubtitlesDraw(void) {
     u8 savedSet, savedLineHeight, savedFlags;
     s8 savedSpacing;
 
-    // the timing runs whatever the setting, so turning subtitles off mid-line keeps it in step
-    if (Port_SubtitleTestActive()) {
-        hu_subtitle_timer_pin(&sTimer, 0);
-    } else {
-        hu_subtitle_timer_tick(&sTimer, (u32)Port_SubtitleSerial(), 0, AudioStream_IsPlaying(1));
-    }
-    if (!sTimer.active || (text = Port_SubtitleText()) == NULL || *text == '\0') {
-        return;
-    }
     setIndex = Subtitles_PickFontSet();
     if (setIndex < 0) {
         return;
@@ -152,25 +143,25 @@ void Port_SubtitlesDraw(void) {
     set = &gFontContext->unk_00[setIndex];
     scale = StageContext_IsHighResolution() ? 2 : 1;
 
-    lines = Subtitles_Wrap(text, set, setIndex, SUBTITLE_BOX_W - 2 * SUBTITLE_PAD);
+    lines = Subtitles_Wrap(text, set, setIndex, boxWidth - 2 * SUBTITLE_PAD);
     if (lines == 0) {
         return;
     }
     lineHeight = set->height + 1;
     boxHeight = lines * lineHeight + SUBTITLE_PAD + 2;
-    boxY = SUBTITLE_BOX_BOTTOM - boxHeight;
+    boxY = boxBottom - (boxMiddle ? boxHeight / 2 : boxHeight);
 
     savedSet = gFontContext->setIndex;
     savedSpacing = gFontContext->letterSpacing;
     savedLineHeight = gFontContext->lineHeight;
     savedFlags = gFontContext->flags;
 
-    Gfx_FillRectWithDisplayState(SUBTITLE_BOX_X * scale, boxY * scale, SUBTITLE_BOX_W * scale, boxHeight * scale, 0, 0,
+    Gfx_FillRectWithDisplayState(boxX * scale, boxY * scale, boxWidth * scale, boxHeight * scale, 0, 0,
                                  0, 0xA0);
     Font_BeginTranslucentTextRendering();
     Gfx_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     for (i = 0; i < lines; i++) {
-        s32 x = SUBTITLE_BOX_X + SUBTITLE_PAD;
+        s32 x = boxX + SUBTITLE_PAD;
         s32 y = boxY + SUBTITLE_PAD / 2 + 1 + i * lineHeight;
 
         x *= scale;
@@ -185,4 +176,25 @@ void Port_SubtitlesDraw(void) {
     gFontContext->lineHeight = savedLineHeight;
     gFontContext->flags = savedFlags;
     gFontContext->unk_4C = NULL; // the glyph the screen last loaded is no longer in texture memory
+}
+
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+void StadionDsSpeechDraw(const char* text, int low) {
+    Subtitles_DrawBox(text, 28, 264, low ? 232 : 120, !low);
+}
+#endif
+
+void Port_SubtitlesDraw(void) {
+    const char* text;
+
+    // the timing runs whatever the setting, so turning subtitles off mid-line keeps it in step
+    if (Port_SubtitleTestActive()) {
+        hu_subtitle_timer_pin(&sTimer, 0);
+    } else {
+        hu_subtitle_timer_tick(&sTimer, (u32)Port_SubtitleSerial(), 0, AudioStream_IsPlaying(1));
+    }
+    if (!sTimer.active || (text = Port_SubtitleText()) == NULL || *text == '\0') {
+        return;
+    }
+    Subtitles_DrawBox(text, SUBTITLE_BOX_X, SUBTITLE_BOX_W, SUBTITLE_BOX_BOTTOM, 0);
 }

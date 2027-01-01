@@ -32,6 +32,9 @@
 #define TRAINER_NAME_BYTES 16
 // Nintendo Cup '99 runs as the Poké Cup's mode (restored content), but its trainers are others: a cup number of its own
 #define MEMORY_CUP_NC99 0x13
+// Stadion DS's custom cups (StadionPort.h) run as the Prime Cup: this + DS_CUP_ULTRA or DS_CUP_JUNIOR
+#define MEMORY_CUP_DS 0x13
+#define IS_DS_CUP(cup) ((cup) == MEMORY_CUP_DS + DS_CUP_ULTRA || (cup) == MEMORY_CUP_DS + DS_CUP_JUNIOR)
 #define RIVAL_SLOTS 7 // Team_LoadOpponentPreset: the rival's team depends on the player's starter (slots 0-6)
 
 static s32 HasDivisions(s32 mode) {
@@ -47,6 +50,13 @@ hu_tm_key PortEnh_TmKey(s32 mode, s32 division, s32 round2, s32 slot) {
     k.division = HasDivisions(mode) ? (u8)division : 0;
     k.round = round2 ? 1 : 0;
     k.trainer = (u8)slot;
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+    if (mode == SESSION_MODE_PRIME_CUP && StadionDsCup() != DS_CUP_NONE) {
+        k.cup = MEMORY_CUP_DS + StadionDsCup();
+    } else if (StadionDsIsPrimeExus(mode, division, slot)) {
+        k.trainer = DS_MEMORY_EXUS;
+    }
+#endif
     return k;
 }
 
@@ -206,6 +216,13 @@ static s32 TrainerFile(hu_tm_key k) {
 // game, so theirs are looked up again rather than read from the memory. The others are the ROM's own bytes.
 const char* PortEnh_TmName(const hu_tm_trainer* trainer) {
     const char* name = Port_NcTrainerName(TrainerFile(trainer->key), trainer->key.trainer);
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+    if (IS_DS_CUP(trainer->key.cup)) {
+        name = StadionDsTrainerName(trainer->key.cup - MEMORY_CUP_DS, trainer->key.division, trainer->key.trainer);
+    } else if (trainer->key.cup == SESSION_MODE_PRIME_CUP && trainer->key.trainer == DS_MEMORY_EXUS) {
+        name = StadionDsCupText("CUP_NAME_EXUS", 1);
+    }
+#endif
     return (name != NULL) ? name : (const char*)trainer->name;
 }
 
@@ -221,6 +238,14 @@ void PortEnh_TmLoadPortraits(const hu_tm_key* keys, const u8* want, s32 n, s32* 
     for (i = 0; trainers != NULL && i < n; i++) {
         const u8* file;
         s32 f = TrainerFile(keys[i]);
+        s32 slot = keys[i].trainer;
+#if defined(__ANDROID__) && !defined(VERSION_JP)
+        if (want[i] && IS_DS_CUP(keys[i].cup)) {
+            out[i] = StadionDsTrainerPortrait(keys[i].cup - MEMORY_CUP_DS, keys[i].division, slot);
+            continue;
+        }
+        if (keys[i].cup == SESSION_MODE_PRIME_CUP && slot == DS_MEMORY_EXUS) slot = 7; // (he has that trainer's picture)
+#endif
         if (!want[i] || f < 0 || f >= trainers->num_files) continue;
         if (keys[i].cup == SESSION_MODE_GYM_LEADER_CASTLE && keys[i].division == GLC_RIVAL &&
             keys[i].trainer >= RIVAL_SLOTS) {
@@ -230,7 +255,7 @@ void PortEnh_TmLoadPortraits(const hu_tm_key* keys, const u8* want, s32 n, s32* 
         }
         file = (const u8*)BinArchive_GetFile(trainers, f);
         if (file != NULL) {
-            out[i] = file[keys[i].trainer * TRAINER_SLOT_BYTES + TRAINER_PICTURE_AT];
+            out[i] = file[slot * TRAINER_SLOT_BYTES + TRAINER_PICTURE_AT];
         }
     }
     for (i = 0; i < n; i++) {

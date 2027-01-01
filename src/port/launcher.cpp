@@ -1772,11 +1772,12 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
 #ifdef __ANDROID__
-    bool mDS = false, mDSPlus = false, mComfort = false;
+    bool mDS = false, mDSPlus = false, mComfort = false, mCups = false;
 
     void BackFromDS() {
         if (mComfort) mComfort = false;
         else if (mDSPlus) mDSPlus = false;
+        else if (mCups) mCups = false;
         else if (mPage == kPageDS) GoToPage(kPageHome);
         else mDS = false;
         mFocusReset = true;
@@ -1991,7 +1992,7 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
 #ifdef __ANDROID__
         if (mDS || mPage == kPageDS) {
-            Heading(x, y, w, mComfort ? Tr("DS_COMFORT") : mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus || mComfort ? "" : "Stadium4x", 130, 108);
+            Heading(x, y, w, mComfort ? Tr("DS_COMFORT") : mCups ? Tr("DS_CUPS") : mDSPlus ? "Battle Panel Plus" : "Stadion DS", mDSPlus || mComfort || mCups ? "" : "Stadium4x", 130, 108);
             if (Button(Tr("BACK"), x+w-108, y+9, 94, 26)) {
                 BackFromDS();
                 return;
@@ -2054,16 +2055,25 @@ class LauncherWindow : public Ship::GuiWindow {
                 row("gDS.Tools", Tr("DS_TOOLS_TAB"), 390, 0);
                 return;
             }
+            if (mCups) { // the custom cups (translation/ds_cups.csv, src/port/enhancements/custom_cups.c)
+                row("gDS.UltraCup", Tr("DS_ULTRA_CUP"), 57, 0);
+                const float ultra = Hint(x+18, y+96, w-36, Tr("DS_ULTRA_CUP_HELP"));
+                row("gDS.JuniorCup", Tr("DS_JUNIOR_CUP"), 116+ultra, 0);
+                const float junior = Hint(x+18, y+155+ultra, w-36, Tr("DS_JUNIOR_CUP_HELP"));
+                Hint(x+18, y+180+ultra+junior, w-36, Tr("DS_CUPS_HELP"));
+                return;
+            }
             if (Button(Tr("DS_COMFORT"), x+18, y+218, 240, 34)) mComfort = true;
             if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
+            if (Button(Tr("DS_CUPS"), x+18, y+258, 240, 34)) mCups = true;
             row("gDS.Panel", Tr("DS_PANEL"), 54, 1);
             ImGui::BeginDisabled(!CVarGetInteger("gDS.Panel", 1));
             row("gDS.Touch", "    " + Tr("DS_TOUCH"), 92, 0);
             ImGui::EndDisabled();
             row("gDS.Split", Tr("DS_SPLIT"), 130, 0);
             row("gDS.Capture", Tr("DS_CAPTURE"), 168, 0);
-            const float used = Hint(x+18, y+264, w-36, Tr("DS_SPLIT_HELP"));
-            Hint(x+18, y+272+used, w-36, Tr("DS_HELP"));
+            const float used = Hint(x+18, y+304, w-36, Tr("DS_SPLIT_HELP"));
+            Hint(x+18, y+312+used, w-36, Tr("DS_HELP"));
             return;
         }
         Heading(x, y, w, Tr("TOOLS_TITLE"), Tr("TOOLS_HINT"), 130, 260);
@@ -4570,7 +4580,7 @@ class LauncherWindow : public Ship::GuiWindow {
 
     void GoToPage(int page) {
 #ifdef __ANDROID__
-        mDS = mDSPlus = mComfort = false;
+        mDS = mDSPlus = mComfort = mCups = false;
 #endif
         mPage = page;
         mControls = page == kPageControls;
@@ -4967,7 +4977,11 @@ void UpdateGameFonts() {
     if (language == sLanguage) return;
     sLanguage = language;
     const std::string all = Port::PortTextCharacters({ language }) + Port::NameCharacters(language) +
-                            Port::NintendoCupNameCharacters(language);
+                            Port::NintendoCupNameCharacters(language)
+#ifdef __ANDROID__
+                            + StadionDsCupCharacters()
+#endif
+        ;
     const bool built = ImGui::GetIO().Fonts->IsBuilt();
     if (Port::TextInPortFont()) { // letters and digits too: a game font of its own in every set, made once
         if (!gPortFontSets.empty()) return;
