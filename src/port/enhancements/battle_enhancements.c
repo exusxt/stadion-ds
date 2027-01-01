@@ -704,6 +704,7 @@ void StadionDsLoadCatalog(void) {
     static DsCatalog dex;
     static int loaded;
     static const u8 types[] = {0,1,2,3,4,5,7,8,20,21,22,23,24,25,26};
+    StadionDsBooted();
     if (loaded || !StadionDsPanelEnabled()) return;
     for (int i = 0; i < 15; ++i) {
         PanelTypeName(types[i], dex.types[i]);

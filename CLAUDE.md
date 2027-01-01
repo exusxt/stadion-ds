@@ -15,6 +15,7 @@ Read only the section you need: `docs/STADION_DS.md` (fork features, diagnostics
 | HD textures | `src/port/texture_pack.cpp` (upstream loader; `.sds4` format and key described at its top), `src/port/ds/texture_cache.h` (shared 128 MiB cache), `src/port/ds/textures.cpp` (missing-texture capture, counters, preview scaling) |
 | Diagnostics (`[ds-audio]`, `[ds-hd]`, `[ds-mem]`) | `src/port/ds/audio_diagnostics.h`, `frame_timing.h`, `session_diagnostics.h`; the export is put together in `src/port/launcher_reliability.cpp` |
 | Backup of settings and saves | `src/port/ds/backup.cpp`, `backup.h`; favorites through `StadionActivity.dexFavorites` |
+| Setup assistant (recommended settings) | `src/port/ds/assistant.h` (answers to settings), pages in `launcher.cpp` (`Assistant*`), texts `DS_SETUP_*` |
 | Update check | `src/port/ds/updates.h`, `ReleaseCheck.java` |
 | Fast3D changes | `cmake/StadionDS.cmake` patches a build-tree copy of libultraship |
 | HD pack builder | `tools/stadium4x/` (GPLv3; `builder.py`, chaiNNer workflows) |
@@ -38,6 +39,7 @@ python3 tools/test_ds_team_builder.py  # needs a JDK
 python3 tools/test_ds_battle_advice.py # needs a JDK
 python3 tools/test_ds_touch.py         # needs a JDK
 c++ -std=c++17 tools/test_ds_texture_cache.cpp -o /tmp/test-cache && /tmp/test-cache
+c++ -std=c++17 tools/test_ds_assistant.cpp -o /tmp/test-assistant && /tmp/test-assistant
 c++ -std=c++17 tools/test_ds_mini_records.cpp -o /tmp/test-records && /tmp/test-records
 ```
 

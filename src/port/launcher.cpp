@@ -48,6 +48,7 @@
 #include "ds/textures.h"
 #include "ds/panel.h"
 #include "ds/backup.h"
+#include "ds/assistant.h"
 #include "ds/updates.h"
 #include "ds/tools.h"
 
@@ -828,6 +829,24 @@ std::string DexFavorites(const std::string* set = nullptr) {
     env->DeleteLocalRef(cls);
     env->DeleteLocalRef(activity);
     return value;
+}
+#endif
+
+#if defined(__ANDROID__)
+bool HasSecondScreen() { // (StadionActivity: the display the battle panel would use)
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (env == nullptr || activity == nullptr) return false;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID method = env->GetMethodID(cls, "dsSecondScreen", "()Z");
+    bool found = method != nullptr && env->CallBooleanMethod(activity, method);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        found = false;
+    }
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+    return found;
 }
 #endif
 
@@ -1863,6 +1882,194 @@ class LauncherWindow : public Ship::GuiWindow {
                 Tr(result == "=" ? "DS_CURRENT" : "DS_OFFLINE").c_str(), MainWindow());
         }
     }
+
+    // ---- the setup assistant (ds/assistant.h): three questions, then the recommended changes to pick from ----
+    static constexpr int kAssistantList = 3; // the step after the questions
+    int mAssistantStep = 0, mAssistantFound = 0;
+    DsAssistant::Answers mAssistant;
+    std::vector<DsAssistant::Change> mAssistantChanges;
+
+    static bool AssistantPending() { return CVarGetInteger(DsAssistant::kPending, 0) != 0; }
+    static bool HasPad() { return Port::PadPortBits() != 0; }
+
+    void OpenAssistant() {
+        mAssistantFound = HasSecondScreen() ? DsAssistant::TwoScreens : HasPad() ? DsAssistant::OnePad : DsAssistant::OneTouch;
+        mAssistant.device = CVarGetInteger("gDS.Split", 0) != 0 ? DsAssistant::OneTouch : mAssistantFound;
+        mAssistantStep = 0;
+        mTools = false;
+        GoToPage(kPageAssistant);
+    }
+    void AssistantStep(int step) {
+        mAssistantStep = step;
+        if (step == kAssistantList) {
+            mAssistantChanges = DsAssistant::Recommend(mAssistant, HasPad(), [](const std::string& key, int initial) {
+                return CVarGetInteger(key.c_str(), initial);
+            });
+        }
+        mFocusReset = true;
+    }
+    void CloseAssistant() { // on a new install it does not open by itself again
+        const bool first = AssistantPending();
+        if (first) {
+            CVarClear(DsAssistant::kPending);
+            CVarSave();
+        }
+        GoToPage(first ? kPageHome : kPageDS);
+    }
+    void AssistantBack() {
+        if (mAssistantStep > 0) AssistantStep(mAssistantStep - 1);
+        else CloseAssistant();
+    }
+
+    static std::string AssistantLabel(DsAssistant::Group group) {
+        using namespace DsAssistant;
+        switch (group) {
+            case Cups: return Tr("DS_CUPS") + ": " + Tr("DS_ULTRA_CUP") + ", " + Tr("DS_JUNIOR_CUP");
+            case Panel: return Tr("DS_PANEL");
+            case Split: return Tr("DS_SPLIT");
+            case Touch: return Tr("DS_TOUCH");
+            case Advice: return Tr("DS_ADVICE");
+            case Team: return Tr("DS_TEAM");
+            case DsAssistant::Pick: return Tr("DS_PICK");
+            case Suggest: return Tr("DS_SUGGEST");
+            case Create: return Tr("DS_CREATE");
+            case Matchup: return Tr("DS_MATCHUP") + ", " + Tr("DS_FOE");
+            case Details: return Tr("DS_DETAILS") + ", " + Tr("DS_STAGES") + ", " + Tr("DS_HP");
+            case SwitchKo: return Tr("ENH_KO_CHOICE") + ", " + Tr("ENH_KO_PREVIEW");
+            case MewRentals: return Tr("ENH_MEW_RENTALS");
+            case Mewtwo: return Tr("ENH_MEWTWO");
+            case Castle: return Tr("ENH_GLC");
+            case OpponentExp: return Tr("ENH_PAGE_STATEXP") + ": " + Tr("STATEXP_OPPONENT");
+            case RentalExp: return Tr("ENH_PAGE_STATEXP") + ": " + Tr("STATEXP_RENTAL");
+            case GameInfo: return Tr("ENH_BARS") + ", " + Tr("ENH_MEMORY");
+        }
+        return "";
+    }
+    static std::string AssistantValue(DsAssistant::Group group, int value) {
+        static_assert(DsAssistant::kMewtwoOff == PORT_MEWTWO_OFF && DsAssistant::kMewtwoEasy == PORT_MEWTWO_EASY &&
+                      DsAssistant::kMewtwoHard == PORT_MEWTWO_HARD && DsAssistant::kMewtwoKaizo == PORT_MEWTWO_KAIZO &&
+                      DsAssistant::kCastleOff == PORT_GLC_OFF && DsAssistant::kCastleOn == PORT_GLC_ON &&
+                      DsAssistant::kCastleCup == PORT_GLC_CUP && DsAssistant::kExpVanilla == HU_SE_VANILLA &&
+                      DsAssistant::kExpHard == HU_SE_HARD && DsAssistant::kExpKaizo == HU_SE_KAIZO);
+        static const char* const kMewtwo[] = { "MODE_OFF", "CHOICE_EASY", "CHOICE_MEDIUM", "CHOICE_HARD", "CHOICE_LUNATIC", "CHOICE_KAIZO" };
+        static const char* const kCastle[] = { "MODE_OFF", "MODE_ON", "ENH_GLC_CUP" };
+        static const char* const kExp[] = { "STATEXP_VANILLA", "CHOICE_CASUAL", "CHOICE_EASY", "CHOICE_MEDIUM", "CHOICE_HARD", "CHOICE_KAIZO", "CUSTOM" };
+        const auto name = [&](const auto& names) { return Tr(names[std::clamp(value, 0, (int)std::size(names) - 1)]); };
+        switch (group) {
+            case DsAssistant::Mewtwo: return name(kMewtwo);
+            case DsAssistant::Castle: return name(kCastle);
+            case DsAssistant::OpponentExp:
+            case DsAssistant::RentalExp: return name(kExp);
+            default: return Tr(value != 0 ? "ON" : "OFF");
+        }
+    }
+
+    void AssistantPanel(float x, float y, float w, float h) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
+        dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+        const float lx = x + 18, lw = w - 36, by = y + h - 50;
+        const bool list = mAssistantStep == kAssistantList;
+        if (!list) {
+            Text(lx, y + 16, Tr("DS_SETUP_STEP", { std::to_string(mAssistantStep + 1), std::to_string(kAssistantList) }),
+                 gFonts.body, Theme::dim);
+        }
+        if (Button(Tr(AssistantPending() ? "DS_SETUP_SKIP" : "CANCEL"), x + w - 164, y + 9, 150, 28)) {
+            CloseAssistant();
+            return;
+        }
+        if (mAssistantStep > 0) {
+            if (Button(Tr("BACK"), lx, by, 160, 36)) {
+                AssistantBack();
+                return;
+            }
+        } else if (AssistantPending() && Button(Tr("DS_SETUP_RESTORE"), lx, by, 300, 36)) {
+            Pick(&mPack, false, FileKind::Backup);
+        }
+        if (list) AssistantList(lx, y, lw, by);
+        else AssistantQuestion(lx, y, lw);
+    }
+
+    void AssistantQuestion(float x, float y, float w) {
+        struct Option {
+            const char *name, *hint;
+        };
+        struct Question {
+            const char *title, *hint;
+            std::vector<Option> options;
+            int* answer;
+        };
+        const bool game = mAssistant.device == DsAssistant::OnePad; // nothing of the panel is seen: only the game's own help
+        Question q;
+        if (mAssistantStep == 0) {
+            q = { "DS_SETUP_DEVICE", "DS_SETUP_DEVICE_HINT", { { "DS_SETUP_TWO", "DS_SETUP_TWO_HINT" },
+                  { "DS_SETUP_TOUCH", "DS_SETUP_TOUCH_HINT" }, { "DS_SETUP_PAD", "DS_SETUP_PAD_HINT" } }, &mAssistant.device };
+        } else if (mAssistantStep == 1) {
+            q = { "DS_SETUP_LEVEL", "DS_SETUP_LEVEL_HINT", { { "DS_SETUP_EASIEST", "DS_SETUP_EASIEST_HINT" },
+                  { "DS_SETUP_ORIGINAL", "DS_SETUP_ORIGINAL_HINT" }, { "DS_SETUP_HARDER", "DS_SETUP_HARDER_HINT" },
+                  { "DS_SETUP_HARDEST", "DS_SETUP_HARDEST_HINT" } }, &mAssistant.difficulty };
+        } else if (game) {
+            q = { "DS_SETUP_HELP", "DS_SETUP_HELP_GAME", { { "DS_SETUP_INFOS", "DS_SETUP_INFOS_GAME" },
+                  { "DS_SETUP_NONE", "DS_SETUP_NONE_GAME" } }, &mAssistant.help };
+        } else {
+            q = { "DS_SETUP_HELP", "DS_SETUP_HELP_HINT", { { "DS_SETUP_FULL", "DS_SETUP_FULL_HINT" },
+                  { "DS_SETUP_INFOS", "DS_SETUP_INFOS_HINT" }, { "DS_SETUP_NONE", "DS_SETUP_NONE_HINT" } }, &mAssistant.help };
+        }
+        const int first = mAssistantStep == 2 && game ? DsAssistant::Infos : 0; // the answer the first option stands for
+        const int chosen = std::max(0, *q.answer - first);
+        Text(x, y + 48, Tr(q.title), gFonts.title, Theme::text, w);
+        Hint(x, y + 78, w, Tr(q.hint), 24);
+        const float oh = q.options.size() > 3 ? 60 : 70, gap = q.options.size() > 3 ? 8 : 12;
+        for (int i = 0; i < (int)q.options.size(); i++) {
+            const float oy = y + 106 + i * (oh + gap);
+            const bool on = i == chosen;
+            const std::string found = mAssistantStep == 0 && i == mAssistantFound ? Tr("DS_SETUP_FOUND") : "";
+            const float room = w - 36 - (found.empty() ? 0 : TextWidth(found, gFonts.body) + 16);
+            if (on) mDefaultFocus = (int)mNavItems.size();
+            const bool picked = ColorButton("##option", x, oy, w, oh, on ? 0x23406B : Theme::button, on ? 0x23406B : Theme::buttonHover);
+            Text(x + 18, oy + oh / 2 - 21, Tr(q.options[i].name), gFonts.game, Theme::text, room);
+            Hint(x + 18, oy + oh / 2 + 3, room, Tr(q.options[i].hint), oh / 2 - 5);
+            if (!found.empty()) Text(x + w - 18 - TextWidth(found, gFonts.body), oy + oh / 2 - 7, found, gFonts.body, 0x7DDC8F);
+            if (picked) { // the next question
+                *q.answer = first + i;
+                AssistantStep(mAssistantStep + 1);
+                return;
+            }
+        }
+    }
+
+    // What the answers lead to, without what is set that way already. Nothing is stored before Apply.
+    void AssistantList(float x, float y, float w, float by) {
+        const int count = (int)mAssistantChanges.size();
+        Text(x, y + 16, Tr("DS_SETUP_DONE"), gFonts.title, Theme::text, w - 170);
+        Hint(x, y + 48, w, Tr(count == 0 ? "DS_SETUP_SAME" : "DS_SETUP_DONE_HINT"), 24);
+        const bool two = count > 12; // in two columns, only when much was set otherwise before
+        const int rows = two ? 10 : 12;
+        const float cw = two ? (w - 24) / 2 : w, vw = two ? 118 : 380, room = cw - vw - 8;
+        const float step = std::min(29.0f, (by - y - 82) / (two ? rows : std::max(count, 1)));
+        for (int i = 0; i < count; i++) {
+            DsAssistant::Change& c = mAssistantChanges[i];
+            const float rx = x + (i / rows) * (cw + 24), ry = y + 80 + (i % rows) * step;
+            bool on = c.on;
+            const std::string label = Shortened(AssistantLabel(c.group), (room - kCheckLabelX) / 0.7f, gFonts.body); // (Check shrinks it)
+            if (Check(label, &on, rx, ry, room)) c.on = on;
+            std::string value = (c.mixed ? Tr("CUSTOM") : AssistantValue(c.group, c.from)) + " > " +
+                                AssistantValue(c.group, c.settings[0].value);
+            if (c.group == DsAssistant::Cups && !two) value += "   " + Tr("DS_SETUP_ALWAYS");
+            Text(rx + cw - vw, ry + 3, value, gFonts.body, c.on ? 0x7DDC8F : Theme::dim, vw);
+        }
+        mDefaultFocus = (int)mNavItems.size();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
+        const bool apply = ColorButton(Tr(count == 0 ? "DONE" : "DS_SETUP_APPLY"), x + w - 220, by, 220, 36, Theme::green, 0x37B24D);
+        ImGui::PopStyleColor();
+        if (!apply) return;
+        for (const DsAssistant::Change& c : mAssistantChanges) {
+            if (!c.on) continue;
+            for (const DsAssistant::Setting& setting : c.settings) CVarSetInteger(setting.key.c_str(), setting.value);
+        }
+        CVarSave();
+        CloseAssistant();
+    }
 #endif
     std::string mToolsStatus;
     bool mToolsTestOpened = false, mTools = false;
@@ -2064,6 +2271,10 @@ class LauncherWindow : public Ship::GuiWindow {
                 return;
             }
             if (Button(Tr("DS_COMFORT"), x+18, y+218, 240, 34)) mComfort = true;
+            if (Button(Tr("DS_SETUP"), x+w/2-123, y+218, 246, 34)) {
+                OpenAssistant();
+                return;
+            }
             if (Button("Battle Panel Plus", x+w-270, y+218, 246, 34)) mDSPlus = true;
             if (Button(Tr("DS_CUPS"), x+18, y+258, 240, 34)) mCups = true;
             row("gDS.Panel", Tr("DS_PANEL"), 54, 1);
@@ -4597,6 +4808,11 @@ class LauncherWindow : public Ship::GuiWindow {
         Tools();
         LanguageButton();
 #ifdef __ANDROID__
+        if (mPage == kPageHome && AssistantPending()) OpenAssistant(); // (also after a look at another page)
+        if (mNavBack && mPage == kPageAssistant) {
+            AssistantBack();
+            mNavBack = false;
+        }
         if (mNavBack && (mPage == kPageDS || (mPage == kPageTools && mDS))) {
             BackFromDS();
             mNavBack = false;
@@ -4631,7 +4847,11 @@ class LauncherWindow : public Ship::GuiWindow {
                                : mPage == kPageTools ? Tr("TOOLS") : mPage == kPageSaveEditor ? Tr("SAVE_EDITOR")
                                : mPage == kPageEnhancements ? Tr("ENHANCEMENTS")
                                : mPage == kPageCheats ? Tr("CHEATS")
-                               : mPage == kPageLanguage ? Tr("LANGUAGE") : "";
+                               : mPage == kPageLanguage ? Tr("LANGUAGE")
+#ifdef __ANDROID__
+                               : mPage == kPageAssistant ? Tr("DS_SETUP")
+#endif
+                               : "";
         Text(220, 17, pageName, gFonts.body, Theme::dim);
         dl->AddRectFilled(P(0, 50), P(DesignW(), 51), Hex(Theme::cardBorder));
 
@@ -4643,6 +4863,10 @@ class LauncherWindow : public Ship::GuiWindow {
             if (Button(Tr("BACK"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
+#ifdef __ANDROID__
+        } else if (mPage == kPageAssistant) {
+            AssistantPanel(16, 62, DesignW() - 32, 430); // (it names its default focus)
+#endif
         } else if (mPage == kPageTools || mPage == kPageDS) {
             ToolsPanel(16, 62, DesignW() - 32, 430);
             mDefaultFocus = 3; // Check again (0, 1: the header's Files & help and Language, 2: Done)
@@ -4740,7 +4964,12 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2 * mScale);
         ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 0.85f));
         mDefaultFocus = (int)mNavItems.size();
-        if (Button(Tr("PLAY"), rx, cy, rw, 150, gFonts.play) && romError.empty()) {
+#ifdef __ANDROID__
+        const float playH = 112; // (Auto-play is below)
+#else
+        const float playH = 150;
+#endif
+        if (Button(Tr("PLAY"), rx, cy, rw, playH, gFonts.play) && romError.empty()) {
             RequestPlay(s);
         }
         ImGui::PopStyleColor(5);
@@ -4749,6 +4978,10 @@ class LauncherWindow : public Ship::GuiWindow {
         if (!romError.empty()) {
             mDefaultFocus = -1; // (set below: the ROM button)
         }
+#ifdef __ANDROID__
+        Check(Tr("AUTO_PLAY"), &s.autoPlay, rx + 4, cy + 126, 150);
+        Hint(rx + 166, cy + 122, rw - 166, Tr("DS_AUTOPLAY_HELP"));
+#endif
 
         // options, two per row
         const float bw = (rw - 14) / 2, bh = 60;
@@ -4805,7 +5038,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImVec2 min, max;
     };
     static constexpr int kPageHome = 0, kPageTransferPak = 1, kPageControls = 2, kPageTools = 3, kPageSaveEditor = 4,
-                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8, kPageEnhancements = 9, kPageDS = 10;
+                         kPageGraphics = 5, kPageSound = 6, kPageCheats = 7, kPageLanguage = 8, kPageEnhancements = 9, kPageDS = 10, kPageAssistant = 11;
     int mPage = kPageHome;
     std::vector<NavRect> mNavItems, mNavPrev; // this frame's and last frame's focus targets, in drawing order
     int mFocus = -1, mDefaultFocus = 0;
@@ -5030,8 +5263,13 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
     // DirectX uses a native Win32 window, so SDL does not receive its keyboard events.
     shift = shift || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 #endif
+#if defined(__ANDROID__)
+    constexpr bool canReturn = true; // (ExitDoor.java)
+#else
     // (the handheld layout has no Auto-play: without a Shift key there would be no way back to the launcher)
-    if (!(state.autoPlay && !shift && getenv("PORT_FORCE_LAUNCHER") == nullptr && !Handheld() && CheckRom(state.rom).empty() &&
+    const bool canReturn = !Handheld();
+#endif
+    if (!(state.autoPlay && !shift && getenv("PORT_FORCE_LAUNCHER") == nullptr && canReturn && CheckRom(state.rom).empty() &&
           [&] { const auto c = CheckLauncherFiles(fs::u8path(Ship::Context::GetAppDirectoryPath()), state.Save(), PreflightSlots(state), SaveKind(state));
                 return c.errors.empty() && c.warnings.empty(); }())) {
         // Give the launcher its own readable window and restore the game size on Play.
@@ -5121,6 +5359,7 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
 #ifdef __ANDROID__
             // Vulkan that reached the game before counts as working once the launcher has drawn a few frames
             if (frame == 30 && CVarGetInteger("gDS.VulkanWorked", 0)) Port::NoteRendererWorks();
+            if (frame == 30) Port::NoteSession("running"); // closing the app here is no crash (main.cpp)
 #endif
             if (UpdateLauncherLanguage() && sdl != nullptr) SDL_SetWindowTitle(sdl, Tr("WINDOW_TITLE").c_str());
             auto now = std::chrono::steady_clock::now();

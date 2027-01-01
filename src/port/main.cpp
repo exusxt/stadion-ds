@@ -49,6 +49,7 @@
 #include <SDL3/SDL_process.h>
 #else
 #include <sys/ucontext.h>
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 #if defined(__ANDROID__)
@@ -153,6 +154,10 @@ static void TerminateHandler() {
     _exit(3);
 }
 #else
+#if defined(__ANDROID__)
+static char sSessionFile[1024]; // launcher-session.txt, for the crash handler
+#endif
+
 // Prints the crashing thread's stack as raw addresses plus the image slide; resolve with tools/symbolize.sh.
 // Game threads are host threads, so this is the only crash report there is.
 static void CrashHandler(int sig, siginfo_t* info, void* uctx) {
@@ -181,6 +186,10 @@ static void CrashHandler(int sig, siginfo_t* info, void* uctx) {
     }
     Port_InputFinish(); // the input recording now ends at the crash: replay it with PORT_REPLAY
 #if defined(__ANDROID__)
+    if (const int fd = sSessionFile[0] ? open(sSessionFile, O_WRONLY | O_CREAT | O_TRUNC, 0600) : -1; fd >= 0) {
+        if (write(fd, "crash\n", 6) < 0) {} // the next start shows the launcher, also with Auto-play
+        close(fd);
+    }
     usleep(300000); // let ForwardStdioToLogcat pass the stack on before the process ends
 #endif
     _exit(128 + sig);
@@ -521,6 +530,9 @@ static int RunGame(int argc, char** argv) {
     auto clearRecovery = [&] { if (interactive) { std::error_code ec; std::filesystem::remove(recovery, ec); } };
     if (interactive) {
         std::ifstream previous(recovery); std::string stage; std::getline(previous, stage);
+#ifdef __ANDROID__
+        if (stage == "running") stage.clear(); // swiped away or ended by Android, which is how apps end there
+#endif
         if (!stage.empty()) {
             setOption("PORT_FORCE_LAUNCHER");
             if (stage == "graphics") setOption("PORT_SAFE_MODE");
@@ -556,6 +568,9 @@ static int RunGame(int argc, char** argv) {
     constexpr bool vulkan = false;
 #endif
     if (interactive && !vulkan) { std::ofstream marker(recovery); marker << "game\n"; }
+#ifdef __ANDROID__
+    if (interactive) snprintf(sSessionFile, sizeof(sSessionFile), "%s", Port::AppPath("launcher-session.txt").c_str());
+#endif
     InstallSignalHandlers();
     if (romPath.empty()) {
         bool restart = false;
@@ -584,6 +599,9 @@ static int RunGame(int argc, char** argv) {
             CVarSave();
             Port::NoteRendererWorks();
         }
+#endif
+#ifdef __ANDROID__
+        if (interactive) Port::NoteSession("game"); // until it has got past its start
 #endif
         if (!Port::LoadRom(romPath.c_str())) {
             fprintf(stderr, "Could not read ROM '%s'\n", romPath.c_str());
@@ -615,6 +633,14 @@ static int RunGame(int argc, char** argv) {
 #endif
     // The window must be driven from the process's main thread; game threads run on host threads.
     while (Port::PumpFrame()) {
+#ifdef __ANDROID__
+        if (StadionDsLeaving()) break;
+        static bool noted = false;
+        if (interactive && !noted && StadionDsRunning()) {
+            Port::NoteSession("running");
+            noted = true;
+        }
+#endif
         // PORT: sleeps until the earliest thing that needs this thread: a queued RSP task (the game's JPEG tasks: a
         // scene's 300 of them each waited a full loop pass, a 0.35 s pause at the title-to-menu change), a frame buffer
         // to show or a retrace (both wake it), the next in-between picture, PumpFrame's next event pump, at most 16 ms.
@@ -641,6 +667,13 @@ static int RunGame(int argc, char** argv) {
     // argument", abort). Saves are already on disk (flash and Transfer Pak writes are written through).
     Port_InputFinish();
     clearRecovery();
+#ifdef __ANDROID__
+    if (StadionDsLeaving()) {
+        if (interactive) { std::ofstream marker(recovery); marker << "launcher\n"; } // (also past Auto-play)
+        fflush(nullptr);
+        StadionDsRestart();
+    }
+#endif
     fflush(nullptr);
     _exit(0);
 }

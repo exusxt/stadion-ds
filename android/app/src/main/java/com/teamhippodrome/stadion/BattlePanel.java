@@ -14,11 +14,13 @@ final class BattlePanel extends Presentation {
     private static native int setting();
     private static native boolean oledEnabled();
     static native boolean cry(int species);
-    private static native int[] stats();
+    static native int[] stats();
     private static native byte[] snapshot();
     private static native byte[] catalog();
     private static native void visible(boolean on);
     private static native void press(int code);
+    static native void toLauncher(); // ends the game
+    static native boolean running(); // it has got as far as its menus
     private static native int[] icon(int key);
     private static native void timing(long ns, boolean frame);
 
@@ -30,6 +32,13 @@ final class BattlePanel extends Presentation {
         private BattlePanel panel;
         private PanelLayout side; // beside the game, on devices with one screen
         Displays(StadionActivity activity) { this.activity = activity; }
+        static Display second(StadionActivity activity, DisplayManager manager) { // null: one screen
+            for (Display d : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
+                if (d.isValid() && d.getState() != Display.STATE_OFF &&
+                    d.getDisplayId() != activity.getWindowManager().getDefaultDisplay().getDisplayId()) return d;
+            }
+            return null;
+        }
         void start() {
             if (manager != null) return;
             manager = activity.getSystemService(DisplayManager.class);
@@ -60,14 +69,7 @@ final class BattlePanel extends Presentation {
                 side.fill(activity);
                 return;
             }
-            Display target = null;
-            for (Display d : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
-                if (d.isValid() && d.getState() != Display.STATE_OFF &&
-                    d.getDisplayId() != activity.getWindowManager().getDefaultDisplay().getDisplayId()) {
-                    target = d;
-                    break;
-                }
-            }
+            Display target = second(activity, manager);
             if (target != null && panel != null && panel.isShowing() &&
                 target.getDisplayId() == panel.getDisplay().getDisplayId()) return;
             close();
@@ -156,7 +158,8 @@ final class BattlePanel extends Presentation {
                     invalidate();
                 }
             }
-            layout.showPad(dex==null ? data==null : dex.padOpen(),dex!=null && !dex.open(),dex!=null);
+            boolean asking=dex!=null && dex.leaving(); // the question is below the controller
+            layout.showPad(dex==null ? data==null : dex.padOpen() && !asking,dex!=null && !dex.open() && !asking,dex!=null);
         }
 
         // START goes on from a mini-game's instructions, so no pause menu follows.
@@ -189,6 +192,7 @@ final class BattlePanel extends Presentation {
             post(this);
         }
         @Override protected void onDetachedFromWindow() {
+            ExitDoor.tabs=false;
             confirmation.clear();
             cancelTouch();
             removeCallbacks(this);
@@ -230,6 +234,7 @@ final class BattlePanel extends Presentation {
                     info=stats();
                     try {
                         dex=new Pokedex(this,new JSONArray(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)),info[0],tabPad && data==null);
+                        ExitDoor.tabs=true;
                         cancelTouch();
                         confirmation.clear();
                         invalidate();
@@ -453,6 +458,12 @@ final class BattlePanel extends Presentation {
             Arrays.fill(hits,null);
             c.drawColor(oled ? Color.BLACK : 0xff12161d);
             c.scale(getWidth()/800f,getHeight()/600f);
+            c.save();
+            content(c);
+            c.restore();
+            if (dex!=null && dex.leaving()) dex.ask(c);
+        }
+        private void content(Canvas c) {
             if (dex!=null) {
                 dex.draw(c,data!=null,picking()?TeamPick.title(info[0]):null);
                 if (dex.open()) return;
@@ -596,7 +607,7 @@ final class BattlePanel extends Presentation {
             float x=e.getX()*800/getWidth(), y=e.getY()*600/getHeight();
             if (e.getActionMasked()==MotionEvent.ACTION_DOWN) {
                 if (SystemClock.elapsedRealtime()<quiet) return false;
-                dexTouch=dex!=null && (dex.open() || y>=Pokedex.HEIGHT);
+                dexTouch=dex!=null && (dex.leaving() || dex.open() || y>=Pokedex.HEIGHT);
                 pickTouch=!dexTouch && picking();
                 if (dexTouch || pickTouch) {
                     cancelTouch();

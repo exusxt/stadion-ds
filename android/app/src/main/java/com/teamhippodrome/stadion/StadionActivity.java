@@ -21,6 +21,19 @@ public class StadionActivity extends SDLActivity {
     private final BattlePanel.Displays displays = new BattlePanel.Displays(this);
     public void checkDsRelease(boolean automatic) { ReleaseCheck.start(getApplicationContext(), automatic); }
 
+    // For the launcher's setup assistant
+    public boolean dsSecondScreen() {
+        return BattlePanel.Displays.second(this, getSystemService(android.hardware.display.DisplayManager.class)) != null;
+    }
+
+    // Back to the launcher. The game cannot start twice in one process, so RestartActivity, in a process of its own, ends
+    // this one and opens the app again. Called from main.cpp when the game has ended.
+    public void dsRestart() {
+        startActivity(new Intent(this, RestartActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(RestartActivity.PID, android.os.Process.myPid()));
+        finish();
+    }
+
     // Queried from the native diagnostics worker only after sustained slowdown.
     public int dsThermalStatus() {
         android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
@@ -99,13 +112,25 @@ public class StadionActivity extends SDLActivity {
         if (!mBrokenLibraries) {
             dsRecompaInstalled(RecompaSdk.isRecompaInstalled(this));
             displays.start();
+            if (door == null && mLayout != null) mLayout.addView(door = new ExitDoor(this), door.place());
+            if (door != null) door.start();
         }
     }
 
     @Override protected void onPause() {
         recordDisplay(false);
         displays.stop();
+        if (door != null) door.stop();
         super.onPause();
+    }
+
+    private ExitDoor door; // to the launcher, where the panel has none
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (door != null) door.touched(e, split);
+        return super.dispatchTouchEvent(e);
+    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        return door != null && door.key(e) || super.dispatchKeyEvent(e);
     }
 
     // The panel and the controller around the game (one screen)

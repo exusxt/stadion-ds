@@ -333,6 +333,9 @@ bool Init() {
         // this machine's graphics chip once it is up (launcher.cpp ApplyFirstRunGraphics). A game started without the
         // launcher (a ROM on the command line: replays, tests) keeps these.
         if (fresh) cvars->SetInteger("gPort.Graphics.TunePending", 1);
+#ifdef __ANDROID__
+        if (fresh) cvars->SetInteger("gDS.SetupPending", 1); // the launcher's setup assistant opens (ds/assistant.h)
+#endif
         cvars->Save();
     }
 #if !defined(__ANDROID__)
@@ -1240,9 +1243,10 @@ std::shared_ptr<Fast::Fast3dWindow> GetWindow() {
 }
 
 #ifdef __ANDROID__
-void NoteRendererWorks() {
-    std::ofstream(std::filesystem::u8path(AppPath("launcher-session.txt"))) << "game\n";
+void NoteSession(const char* stage) {
+    std::ofstream(std::filesystem::u8path(AppPath("launcher-session.txt"))) << stage << "\n";
 }
+void NoteRendererWorks() { NoteSession("game"); }
 #endif
 
 [[noreturn]] void ExitAfterVulkanFailure(const char* reason) {

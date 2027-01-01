@@ -39,6 +39,25 @@ Each game's draw function calls `StadionDsMiniFrame()` (`enhancements/mini_games
 
 On a device, test every button, two fingers at once (stick and A), a battle with the pause menu, closing and reopening the lid, both picture shapes, and a phone turned to either side.
 
+## Back to the launcher
+
+The red door at the right end of the tabs leads back to the launcher, after a question. The game cannot start twice in one process, so the app restarts itself: `BattlePanel.toLauncher` ends the window loop in `main.cpp` like closing the window does, `StadionActivity.dsRestart` opens `RestartActivity` in a process of its own, and that one ends the old process and starts the app again. Saves are written when the game saves. Everything after that is lost.
+
+Whatever the player sets, there has to be a way back. `ExitDoor` is a second door on the game's picture, above in the middle, with the same question:
+
+| Case | Way back |
+| --- | --- |
+| Panel on the second screen, in every view, battle, mini-game and with the controller tab | the tabs, and the picture when touched |
+| Panel beside the game (one screen), which also overrides a switched-off panel | the tabs |
+| Panel off, one screen without the panel beside the game, second screen off or removed | the picture: 10 seconds at the start, 4 seconds after each touch; the Back key |
+| Another app covers the second screen | the picture when touched |
+
+### Auto-play
+
+The switch below PLAY starts the game directly the next time, off by default. Apps are usually ended by swiping them away, so `launcher-session.txt` says `running` while the launcher is open and again once the game has got past its start, and the next start may then skip the launcher. `game` (it ended while starting), `crash` (written by the crash handler), `graphics` and `launcher` (the red door) bring the launcher back. So does a missing ROM or a problem the setup check reports.
+
+On a handheld, test it from a menu and during a battle, with the controller tab, with one screen, with the panel off (touch the upper screen), with Auto-play, and check that the save is intact, that both screens come back and that the app is listed only once under recent apps.
+
 ## Optional lower-screen Tools tab (v0.1.6)
 
 In the launcher, open **Stadion DS → Battle Panel Plus** and turn on **Tools tab on lower screen**. The second display must also be enabled. The switch is off by default, keeping the original three tabs at their full width.
@@ -110,6 +129,18 @@ Open **Tools → Stadion DS → Comfort** in the Android launcher.
 In the Pokédex, tap the star on an entry to save a favorite. Use the star filter in the list to search favorites across ROM languages. Tap **Compare** on an entry and select another species to see both sets of base stats. Green highlights the higher value.
 
 Tap the music note for the selected Pokémon's cry from your ROM. **Auto** plays cries when you open entries and is off by default. Check the voice and master volume settings if you hear no sound.
+
+## Setup assistant
+
+**Tools → Stadion DS → Assistant** asks three questions (device, difficulty, help) and lists the settings it recommends, each with its present and its new value. Untick what should stay. Nothing is stored before **Apply**, and what already fits is not listed. The extra cups (`gDS.UltraCup`, `gDS.JuniorCup`) are recommended with every answer.
+
+On a new install it opens by itself once, before a ROM is loaded (`gDS.SetupPending`, set in `Engine.cpp` with a new configuration). Skip, Apply and B on the first question end that. Opening Language or Tools in between does not: it comes back at the first question. An update never opens it, and restoring a backup clears the mark.
+
+- Device: the second display is found like the one for the battle panel (`StadionActivity.dsSecondScreen`), otherwise a connected controller decides between touch controls and the plain picture. With two screens and no controller it also recommends the **Controls** tab. The 4:3 or 16:9 setting is never changed.
+- Difficulty: **Switch after KO**, **Next opponent**, Mew and Mewtwo as rentals, **Harder vs Mewtwo**, the castle's continues and Stat Exp. The opponents' minimum is raised to Hard or Kaizo. "As hard as possible" also limits the rentals' maximum to Kaizo (0) and leaves **Create Pokémon** off.
+- Help: the Battle Panel Plus options, the summary bars and the trainer memory. Without a battle panel (one screen with a controller) only the last two are offered.
+
+To recommend a new setting, add it to `Recommend()` in `src/port/ds/assistant.h` and name its line in `AssistantLabel()` in `launcher.cpp`. Test: `tools/test_ds_assistant.cpp`. On the device, check the first start of a new install, a restored backup, B on every page and the list with touch and buttons.
 
 ## Second-screen Pokédex (v0.1.4)
 

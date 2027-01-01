@@ -48,6 +48,10 @@ int StadionDsPanelEnabled(void);
 int StadionDsVisible(void);
 // ---- the controller on the panel (TouchPad.java) ----
 void StadionDsStart(void); // the game starts: the settings of this run
+void StadionDsBooted(void); // the game has got past its start, also without the panel: from here on there is a way
+int StadionDsRunning(void); // back to the launcher
+int StadionDsLeaving(void); // the panel asked for the launcher: the game ends, the app starts again
+void StadionDsRestart(void);
 int StadionDsTouch(void);  // it is there, so the overlay of touch_controls.cpp is not needed
 unsigned StadionDsPad(int* x, int* y); // the CONT_* bits it holds and its stick
 int StadionDsAction(int menu, int member, int koChoice);

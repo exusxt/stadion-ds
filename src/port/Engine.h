@@ -18,6 +18,7 @@ bool Init();
 // The interrupted-launch marker (main.cpp) moves past "graphics": the next start keeps this renderer. Until then a
 // start that crashed or was closed on a black picture comes back with OpenGL ES.
 void NoteRendererWorks();
+void NoteSession(const char* stage); // what launcher-session.txt says from now on
 #endif
 // Runs one frame: pumps window events, submits a display list, presents.
 // Returns false once the window has been closed.
