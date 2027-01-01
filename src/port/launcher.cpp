@@ -1924,7 +1924,7 @@ class LauncherWindow : public Ship::GuiWindow {
     static std::string AssistantLabel(DsAssistant::Group group) {
         using namespace DsAssistant;
         switch (group) {
-            case Cups: return Tr("DS_SETUP_CUPS");
+            case Cups: return Tr("DS_CUPS") + ": " + Tr("DS_ULTRA_CUP") + ", " + Tr("DS_JUNIOR_CUP");
             case Panel: return Tr("DS_PANEL");
             case Split: return Tr("DS_SPLIT");
             case Touch: return Tr("DS_TOUCH");

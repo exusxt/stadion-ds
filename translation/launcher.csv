@@ -722,7 +722,6 @@ DS_SETUP_NONE_GAME,Only the game itself.,Solo el juego.,ゲーム画面だけで
 DS_SETUP_DONE,Recommended for you,Recomendado para ti,あなたへのおすすめ,Recomendado para você,Empfohlen für dich,추천 설정,Recommandé pour vous,Consigliato per te,
 DS_SETUP_DONE_HINT,"Untick what you do not want. Nothing changes before ""Apply"".",Desmarca lo que no quieras. Nada cambia hasta «Aplicar».,いらないものはチェックを外してください。「適用」を押すまで何も変わりません。,"Desmarque o que não quiser. Nada muda antes de ""Aplicar"".","Nimm den Haken weg, wo du etwas nicht möchtest. Erst „Übernehmen“ ändert etwas.","원하지 않는 것은 선택을 해제하세요. ""적용""을 누르기 전에는 바뀌지 않습니다.",Décochez ce que vous ne voulez pas. Rien ne change avant « Appliquer ».,"Togli la spunta a ciò che non vuoi. Nulla cambia prima di ""Applica"".",
 DS_SETUP_SAME,Everything is set that way already.,Todo está ya configurado así.,すでにこの設定になっています。,Tudo já está configurado assim.,Alles ist schon so eingestellt.,이미 모두 이렇게 설정되어 있습니다.,Tout est déjà réglé ainsi.,È già tutto impostato così.,
-DS_SETUP_CUPS,"Extra cups (Ultra Cup, Junior Cup)","Copas adicionales (Copa Ultra, Copa Júnior)",追加カップ（ウルトラカップ、ジュニアカップ）,"Copas extras (Copa Ultra, Copa Júnior)","Eigene Cups (Ultra-Cup, Junior-Cup)","추가 컵 (울트라컵, 주니어컵)","Coupes en plus (Coupe Ultra, Coupe Junior)","Coppe extra (Coppa Ultra, Coppa Junior)",
 DS_SETUP_ALWAYS,always recommended,siempre recomendado,いつもおすすめ,sempre recomendado,immer empfohlen,항상 추천,toujours recommandé,sempre consigliato,
 DS_SETUP_APPLY,Apply,Aplicar,適用,Aplicar,Übernehmen,적용,Appliquer,Applica,
 DS_COMFORT,Comfort,Comodidad,便利機能,Conforto,Komfort,편의 기능,Confort,Comodità,
