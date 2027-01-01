@@ -758,6 +758,7 @@ void BattlePrep_DrawOverwriteSavePrompt(BattlePrepRuleWindow* text_window, Battl
     s32 icon_offset_x;
 
     Session_LoadContinueRecord(&suspend_record, NULL);
+    StadionDsNameCup(SESSION_CONTINUE_DS_CUP(&suspend_record)); // PORT: Stadion DS's custom cups
     BattlePrep_DrawBorderedRect(window_layout->x + 16, window_layout->y + 20, 168, 60, 0, 0, 0, 0xFF);
     BattlePrep_DrawBorderedRect(window_layout->x + 16, window_layout->y + 96, 168, 34, 0, 0, 0, 0xFF);
     BattlePrep_DrawCursorArrow(text_window, window_layout->x + 20, window_layout->y + 100);
@@ -833,6 +834,7 @@ void BattlePrep_DrawOverwriteSavePrompt(BattlePrepRuleWindow* text_window, Battl
 
         gSPDisplayList(gDisplayListHead++, gUiRestoreTextureDL);
     }
+    StadionDsNameCup(-1);
 }
 #endif
 

@@ -11,7 +11,9 @@
 #include "pokemon.h"
 #include "pokemon_stats.h"
 #include "gb_data.h"
+#include "graphics_textures.h"
 #include "sections.h"
+#include "variables.h"
 #include "fragments/rental_team_selection/rental_team_selection.h"
 #include <string.h>
 
@@ -223,6 +225,67 @@ void* StadionDsTrainerFile(BinArchive* archive, int number) {
     PutTrainer(out + LAST_SLOT * RECORD, &sPrimeExus[0], round2, &sPrimeExusStrength[round2],
                StadionDsCupText("CUP_CLASS_EXUS", 0));
     return out;
+}
+
+// ---- the banner before a battle ----
+
+#define TITLE_W 200
+#define TITLE_H 28
+#define TITLE_FONT 4 // gFontContext's 24 pixels high set, which the battle prep screens load
+
+static int TitleColumn(const u8* picture, int x) { // whether anything is in it (IA8: the alpha is the lower half)
+    int y;
+    for (y = 0; y < TITLE_H; y++) {
+        if (picture[y * TITLE_W + x] & 0xF) return 1;
+    }
+    return 0;
+}
+
+const void* StadionDsCupTitle(const void* like) {
+    static u8 pictures[2][TITLE_W * TITLE_H] __attribute__((aligned(16))); // one each: textures are known by address
+    u8* picture = pictures[StadionDsCup() == DS_CUP_JUNIOR];
+    const u8* text = (const u8*)StadionDsCupName(StadionDsCup());
+    const u8* p;
+    const FontSet* set;
+    int code, x, y, left = 0, right = 0, width = 0;
+
+    if (gFontContext == NULL || gFontContext->unk_00[TITLE_FONT].texture == NULL) return like;
+    set = &gFontContext->unk_00[TITLE_FONT];
+    for (p = text; (code = Font_NextCode(&p)) != 0;) width += Font_CodeAdvance((FontSet*)set, TITLE_FONT, code) - 2;
+    // where the Prime Cup's name starts, or in the middle if that one is
+    while (left < TITLE_W && !TitleColumn(like, left)) left++;
+    while (right < TITLE_W - left && !TitleColumn(like, TITLE_W - 1 - right)) right++;
+    x = (left - right < 8 && right - left < 8) ? (TITLE_W - width) / 2 : left;
+    if (x + width > TITLE_W) x = TITLE_W - width;
+    if (x < 0) x = 0;
+    memset(picture, 0, TITLE_W * TITLE_H);
+    for (p = text; (code = Font_NextCode(&p)) != 0;) {
+        const u8* glyph;
+        int stride, drawn, height, advance, gx;
+        if (code & FONT_WIDE_CODE) {
+            PortTextGlyph wide;
+            if (!Port_TextGlyph(code & 0xFFFF, set->height, &wide)) continue;
+            glyph = wide.tex;
+            stride = wide.tex_width;
+            drawn = wide.draw_width;
+            height = wide.height;
+            advance = wide.advance;
+        } else {
+            glyph = set->texture + Font_MapGlyphCode(code & 0xFF) * set->width * set->height;
+            stride = set->width;
+            advance = drawn = Font_CodeAdvance((FontSet*)set, TITLE_FONT, code);
+            height = set->height;
+        }
+        for (y = 0; y < height && y < TITLE_H; y++) {
+            u8* row = picture + ((TITLE_H - height > 0 ? (TITLE_H - height) / 2 : 0) + y) * TITLE_W;
+            for (gx = 0; gx < drawn && gx < stride && x + gx < TITLE_W; gx++) {
+                const u8 texel = glyph[y * stride + gx];
+                if (x + gx >= 0 && (texel & 0xF) > (row[x + gx] & 0xF)) row[x + gx] = texel;
+            }
+        }
+        x += advance - 2;
+    }
+    return picture;
 }
 
 // ---- rentals and rules ----

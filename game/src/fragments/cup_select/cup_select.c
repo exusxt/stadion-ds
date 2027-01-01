@@ -437,7 +437,10 @@ s32 CupSelect_Main(UNUSED s32 arg0, UNUSED s32 arg1) {
         Font_Init(0x10, 0);
         Save_EnsureBankLoaded(2);
         Save_GetModeSettings(&D_82E023A0, gSessionContext.inRound2);
-        if ((gSessionContext.mode == 3) && Port_NcIs99()) {
+        if (StadionDsCup() != DS_CUP_NONE) { // PORT: Stadion DS's custom cups
+            sLatestUnlockedDivision = StadionDsCupClears(StadionDsCup(), gSessionContext.inRound2);
+            background_file = (StadionDsCup() == DS_CUP_JUNIOR) ? 10 : background_file; // (the Petit Cup's picture)
+        } else if ((gSessionContext.mode == 3) && Port_NcIs99()) {
             sLatestUnlockedDivision = MODE_SETTINGS_NC99_CLEARS(&D_82E023A0); // PORT: Nintendo Cup '99
         } else if (gSessionContext.mode == 3) {
             sLatestUnlockedDivision = D_82E023A0.nintendoCupClears;

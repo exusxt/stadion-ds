@@ -1,41 +1,55 @@
 id,en,es,jp,pt,de,ko,fr,it,note
 CUP_ULTRA,Ultra Cup,Copa Ultra,ウルトラカップ,Copa Ultra,Ultra-Cup,울트라컵,Coupe Ultra,Coppa Ultra,Name of the custom cup (level 75)
 CUP_JUNIOR,Junior Cup,Copa Júnior,ジュニアカップ,Copa Júnior,Junior-Cup,주니어컵,Coupe Junior,Coppa Junior,Name of the custom cup (levels 35 to 40)
-CUP_ULTRA_DESC,"Everyone battles at level 75!
-Four leagues, and someone
-special waits at the end.","¡Todos combaten al nivel 75!
-Cuatro ligas y, al final,
-alguien muy especial.","みんな レベル７５で しょうぶ！
-４つの リーグの さいごに
-とくべつな だれかが まつ。","Todos lutam no nível 75!
-Quatro ligas e, no final,
-alguém muito especial.","Alle kämpfen auf Level 75!
-Vier Ligen, und am Ende
-wartet jemand Besonderes.","모두 레벨 75로 승부!
-네 개의 리그, 그리고 끝에는
-특별한 누군가가 기다린다.","Tout le monde au niveau 75 !
-Quatre ligues et, à la fin,
-quelqu’un de spécial.","Tutti al livello 75!
-Quattro leghe e, alla fine,
-qualcuno di speciale.",Three short lines beside the cup's picture
-CUP_JUNIOR_DESC,"Evolved once at most!
-Four leagues for everyone who
-isn't done growing yet.","¡Como mucho, una evolución!
-Cuatro ligas para quienes
-aún están creciendo.","しんかは １かいまで！
-まだまだ のびざかりの
-ための ４つの リーグ。","No máximo uma evolução!
-Quatro ligas para quem
-ainda está crescendo.","Höchstens einmal entwickelt!
-Vier Ligen für alle, die noch
-nicht ausgewachsen sind.","진화는 한 번까지만!
-아직 한창 자라는 중인
-모두를 위한 네 개의 리그.","Une évolution au maximum !
-Quatre ligues pour ceux qui
-n’ont pas fini de grandir.","Al massimo un’evoluzione!
-Quattro leghe per chi sta
-ancora crescendo.",Three short lines beside the cup's picture
+CUP_ULTRA_DESC,"Everyone battles at level 75! Four leagues,
+and someone special waits at the end.","¡Todos combaten al nivel 75! Cuatro
+ligas y, al final, alguien muy especial.","みんな レベル７５で しょうぶ！ ４つの
+リーグの さいごに とくべつな だれかが まつ。","Todos lutam no nível 75! Quatro ligas
+e, no final, alguém muito especial.","Alle kämpfen auf Level 75! Vier Ligen,
+und am Ende wartet jemand Besonderes.","모두 레벨 75로 승부! 네 개의 리그,
+그리고 끝에는 특별한 누군가가 기다린다.","Tout le monde au niveau 75 ! Quatre
+ligues et, à la fin, quelqu'un de spécial.","Tutti al livello 75! Quattro leghe
+e, alla fine, qualcuno di speciale.","Two lines under the cup pictures (at most 46 letters, 25 in kana or hangul)"
+CUP_JUNIOR_DESC,"Evolved once at most! Four leagues for
+everyone who isn't done growing yet.","¡Como mucho, una evolución! Cuatro
+ligas para quienes aún están creciendo.","しんかは １かいまで！ まだまだ
+のびざかりの ための ４つの リーグ。","No máximo uma evolução! Quatro ligas
+para quem ainda está crescendo.","Höchstens einmal entwickelt! Vier Ligen
+für alle, die noch nicht ausgewachsen sind.","진화는 한 번까지만! 아직 한창 자라는
+중인 모두를 위한 네 개의 리그.","Une évolution au maximum ! Quatre ligues
+pour ceux qui n'ont pas fini de grandir.","Al massimo un'evoluzione! Quattro
+leghe per chi sta ancora crescendo.","Two lines under the cup pictures (at most 46 letters, 25 in kana or hangul)"
 CUP_CLASS_EXUS,Pokémon Trainer,Entrenador Pokémon,ポケモントレーナー,Treinador Pokémon,Pokémon-Trainer,포켓몬 트레이너,Dresseur Pokémon,Allenatore Pokémon,Exus' trainer class
+CUP_ULTRA_RULE,Pokémon up to level 75,Pokémon hasta el nivel 75,レベル75までのポケモン,Pokémon até o nível 75,Pokémon bis Level 75,레벨 75까지의 포켓몬,Pokémon jusqu'au niveau 75,Pokémon fino al livello 75,Rule list: replaces the Prime Cup's line about levels
+CUP_ULTRA_RULE_MORE,"Any Pokémon up to level 75 can be used.
+All opposing Trainers use level 75 Pokémon.","Puedes usar cualquier Pokémon hasta el nivel 75.
+Los entrenadores rivales usan Pokémon de nivel 75.","レベル75までのポケモンが使える。
+相手のトレーナーはみんなレベル75のポケモンを使う。","Vale qualquer Pokémon até o nível 75.
+Os treinadores rivais usam Pokémon de nível 75.","Alle Pokémon bis Level 75 sind erlaubt.
+Alle gegnerischen Trainer nutzen Pokémon mit Level 75.","레벨 75까지 모든 포켓몬을 쓸 수 있다.
+상대 트레이너는 모두 레벨 75의 포켓몬을 쓴다.","Tout Pokémon jusqu'au niveau 75 est admis.
+Les dresseurs adverses ont tous des Pokémon niv. 75.","Si può usare qualunque Pokémon fino al livello 75.
+Gli allenatori avversari useranno Pokémon di livello 75.",Rule list: the same in full
+CUP_JUNIOR_RULE,Pokémon up to level 40,Pokémon hasta el nivel 40,レベル40までのポケモン,Pokémon até o nível 40,Pokémon bis Level 40,레벨 40까지의 포켓몬,Pokémon jusqu'au niveau 40,Pokémon fino al livello 40,Rule list: replaces the Prime Cup's line about levels
+CUP_JUNIOR_RULE_MORE,"Pokémon up to level 40 can be used.
+The opponents' Pokémon are at levels 35 to 40.","Puedes usar Pokémon hasta el nivel 40.
+Los Pokémon rivales tienen niveles del 35 al 40.","レベル40までのポケモンが使える。
+相手のポケモンはレベル35から40。","Valem Pokémon até o nível 40.
+Os Pokémon rivais têm níveis de 35 a 40.","Pokémon bis Level 40 sind erlaubt.
+Die Pokémon der Gegner haben Level 35 bis 40.","레벨 40까지의 포켓몬을 쓸 수 있다.
+상대의 포켓몬은 레벨 35~40이다.","Les Pokémon jusqu'au niveau 40 sont admis.
+Les Pokémon adverses sont aux niveaux 35 à 40.","Si possono usare Pokémon fino al livello 40.
+I Pokémon avversari hanno livelli da 35 a 40.",Rule list: the same in full
+CUP_JUNIOR_WHO,Evolved once at most,Una evolución como máximo,進化は1回まで,No máximo uma evolução,Höchstens einmal entwickelt,진화는 한 번까지,Une évolution au maximum,Al massimo un'evoluzione,Rule list: which Pokémon may enter
+CUP_JUNIOR_WHO_MORE,"Pokémon that have evolved twice, Legendary Pokémon
+and Rhydon (only from level 42) cannot enter.","No participan Pokémon con dos evoluciones, legendarios
+ni Rhydon (solo desde el nivel 42).","2回進化したポケモンと伝説のポケモン、
+レベル42からのサイドンは参加できない。","Não entram Pokémon com duas evoluções, lendários
+nem Rhydon (só a partir do nível 42).","Zweimal entwickelte und legendäre Pokémon sowie Rizeros
+(erst ab Level 42) dürfen nicht mitmachen.","두 번 진화한 포켓몬과 전설의 포켓몬,
+레벨 42부터인 코뿌리는 참가할 수 없다.","Les Pokémon évolués deux fois, légendaires
+et Rhinoféros (dès le niv. 42) ne sont pas admis.","Non partecipano Pokémon evoluti due volte, leggendari
+e Rhydon (solo dal livello 42).",Rule list: the same in full
 CUP_NAME_JANNIS,Jannis,Jannis,ヤニス,Jannis,Jannis,야니스,Jannis,Jannis,"Trainer (at most 11 letters, 5 in kana or hangul)"
 CUP_NAME_CLARA,Clara,Clara,クララ,Clara,Clara,클라라,Clara,Clara,"Trainer (at most 11 letters, 5 in kana or hangul)"
 CUP_NAME_OLE,Ole,Ole,オーレ,Ole,Ole,올레,Ole,Ole,"Trainer (at most 11 letters, 5 in kana or hangul)"

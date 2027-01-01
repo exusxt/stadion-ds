@@ -243,6 +243,8 @@ static void LoadRules(const RentalCarouselState* c) { // Rental_BuildBoxFilterIn
         low = 25, high = 30, cap = 80;
     } else if (rule == RULE_CATEGORY_PIKA_CUP) {
         low = 15, high = 20, cap = 50;
+    } else if (rule == RULE_CATEGORY_PRIME_CUP) {
+        high = StadionDsCupMaxLevel(); // (the custom cups)
     }
     if (rule == LEVEL_CAP_CUP || rule == RULE_CATEGORY_NINTENDO_CUP_97) cap = 155;
     sPool.unique = rule != RULE_CATEGORY_ANYTHING_GOES;
@@ -355,7 +357,7 @@ static void LoadCreated(void) {
     for (species = 1; species <= 151; species++) {
         const int lowest = kLowest[species - 1] < 0 ? -kLowest[species - 1] : kLowest[species - 1];
         const int low = sLow > lowest ? sLow : lowest;
-        if (!(gSpeciesEligibilityFlags(species) & CupFlag())) continue;
+        if (!(gSpeciesEligibilityFlags(species) & CupFlag()) || !StadionDsCupTakes(species)) continue;
         if ((species == MEW || species == MEWTWO) && !Port_MewRentalsEnabled()) continue;
         for (k = 0; k < 2; k++) {
             const int level = k ? sHigh : low, before = sPool.count;

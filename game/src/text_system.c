@@ -238,6 +238,11 @@ char* Text_GetString(char* text, s32 text_length, char** string_array, u32 file_
             if (sTextTables[t] == string_array) {
                 const char* translated = Port_NcTableText((u32)t, file_number);
 
+#ifdef __ANDROID__
+                if (translated == NULL) { // Stadion DS's custom cups
+                    translated = StadionDsCupTableText((u32)t, file_number);
+                }
+#endif
                 if (translated == NULL) {
                     translated = Port_TextLookup((u32)t, file_number);
                 }

@@ -167,9 +167,12 @@ int StadionDsCupClears(int cup, int round2);
 void StadionDsSetCupClears(int cup, int round2, int clears);
 // A row of translation/ds_cups.csv in the chosen text language and the game's encoding; upper: in capitals
 const char* StadionDsCupText(const char* id, int upper);
+const char* StadionDsCupCharacters(void); // every character of the trainers' names, as UTF-8, for the overlays' font
 const char* StadionDsCupName(int cup); // in capitals, as the game writes its cups
 // The name of the cup being played where the game's tables say Prime Cup (NULL: none is played, or another string)
 const char* StadionDsCupTableText(uint32_t table, uint32_t index);
+// For the prompts about a suspended run: the cup named there instead of the one being played (-1: that one again)
+void StadionDsNameCup(int cup);
 // custom_cups.c: whether the cup being played takes the species; a trainer's name and picture number for the trainer
 // memory (slot: the place in the cup); what the trainer of the current battle says before it, or once beaten (NULL: nothing)
 int StadionDsCupTakes(int species);
@@ -185,13 +188,24 @@ struct BinArchive;
 void* StadionDsTrainerFile(struct BinArchive* archive, int number);
 // The Prime Cup's rentals (a RentalRoster in host order) become the custom cup's, if one is being played
 void StadionDsCupRentals(void* roster);
+// The cup's name as the battle banner's picture (200x28 IA8), placed as `like`, the Prime Cup's
+const void* StadionDsCupTitle(const void* like);
+// subtitles.c: a trainer's line in a box across the middle of the screen, or at its lower edge
+void StadionDsSpeechDraw(const char* text, int low);
 #else
 #define StadionDsCup() 0
 #define StadionDsSetCup(cup) ((void)0)
 #define StadionDsCupOn(cup) 0
+#define StadionDsSetCupClears(cup, round2, clears) ((void)0)
+#define StadionDsCupClears(cup, round2) 0
+#define StadionDsCupName(cup) NULL
+#define StadionDsCupTitle(like) (like)
+#define StadionDsNameCup(cup) ((void)0)
+#define StadionDsCupTableText(table, index) NULL
 #define StadionDsCupMaxLevel() 100
 #define StadionDsCupTakes(species) 1
 #define StadionDsTrainerLine(beaten) NULL
+#define StadionDsSpeechDraw(text, low) ((void)0)
 #define StadionDsTrainerFile(archive, number) NULL
 #define StadionDsCupRentals(roster) ((void)0)
 #endif

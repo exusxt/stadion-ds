@@ -1822,6 +1822,7 @@ void PakUi_DrawDataSummaryPanel(s16 arg0, s16 arg1, SessionContinueData* arg2, s
     s16 sp34 = (arg0 * 0x2C) + 2;
     s16 temp_s0;
 
+    StadionDsNameCup(SESSION_CONTINUE_DS_CUP(arg2)); // PORT: Stadion DS's custom cups
     if (sp34 >= 0x10) {
         temp_s0 = ((0x162 - sp34) / 2) + 0x3C;
         Ui_DrawBorderedPanel(0x79, temp_s0, 0x18E, sp34, 0x2349);
@@ -1900,6 +1901,7 @@ void PakUi_DrawDataSummaryPanel(s16 arg0, s16 arg1, SessionContinueData* arg2, s
             }
         }
     }
+    StadionDsNameCup(-1);
 }
 #endif
 
