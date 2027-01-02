@@ -69,8 +69,9 @@ Much more to play, and much easier to set up.
 
 | | Ultra Cup | Junior Cup |
 | --- | --- | --- |
-| **Level** | 75 | 35 to 40 |
-| **Pokémon** | 149 rentals at level 75 | 129 species that have evolved once at most, as rentals at level 40 |
+| **Your Pokémon** | Up to level 75 | Up to level 40 |
+| **Opponents** | Level 75 | Level 35 to 40 |
+| **Rentals** | 149 Pokémon at level 75 | 129 that have evolved once at most, at level 40 |
 | **Leagues** | Four, from Poké Ball to Master Ball | Four, from Poké Ball to Master Ball |
 | **Trainers** | New ones with their own teams and lines | New ones with their own teams and lines |
 
