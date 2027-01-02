@@ -54,7 +54,8 @@ Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM]
 
 ## What’s new in v0.3.1
 
-- **Smooth battle effects.** Effects that your HD pack does not contain, such as Surf's water, are enlarged smoothly instead of showing large pixels. This needs no new pack.
+- **Surf with real foam.** Surf's water is redrawn at 16 times its resolution with fine foam, where HD packs offer four times. It works with every HD pack, old or new, and with **All without HD** also without one.
+- **Smooth battle effects.** Effects that your HD pack does not contain, such as flames and sparks, are enlarged smoothly instead of showing large pixels. This needs no new pack.
 - **Smooth textures, your choice.** Under **Graphics → Smooth textures**, **Missing effects** is the default. **All without HD** smooths every texture that has no HD picture, even without an HD pack. Text gets softer, and a scene may take a moment longer the first time. **Off** keeps the original pixels. It applies from the next game start.
 - **Battle effects in your HD pack.** The builder now finds the effect textures too, 160 more with the USA 1.0 ROM. Use the new builder with your existing project: run option 4 and the workflow it lists, then rebuild with option 3. Only the new pictures are upscaled.
 - **Clean reflections.** With an HD pack, the highlights on Voltorb, Magnemite and Magneton no longer show creases.
