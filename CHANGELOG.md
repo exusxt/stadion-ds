@@ -8,6 +8,7 @@ Android versionCode 14 · Stadion base unchanged at v0.2.0 (4fc88f8).
 - With an HD pack, battle effects that the pack does not contain, such as Surf's water, are enlarged smoothly instead of showing large texels. Existing packs need no rebuild.
 - With an HD pack, the reflections on Voltorb, Magnemite and Magneton no longer show creases and streaks.
 - After the display's refresh rate changes, for example while the device's screenshot tool is open, the game returns to its full frame rate by itself. Before, it could stay low until the lid was closed and opened again.
+- **Continue** on the lower screen now works when your Pokémon is asleep, frozen, held by a trapping move, holding the opponent or using Bide. Before, it only opened the move list. The game still asks for a move in these cases, so it picks the usable one with the most PP left. Struggle already worked.
 - The HD pack builder now finds the textures of the battle effects. Option 4 adds them to an existing project, and only the new pictures are upscaled.
 
 ## 0.3.0

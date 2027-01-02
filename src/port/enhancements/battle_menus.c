@@ -561,6 +561,22 @@ static s32 OrderLegal(ActivePokemon* a, ActivePokemon* foe, s32 s, s32 at_menu) 
 
 #ifdef __ANDROID__
 static u16 sDsPressed[2], sDsDown[2];
+
+// The lower screen's Continue, once Fight is open. Asleep, frozen, biding, holding or held, the game still shows the
+// move list and waits for a move: the usable one with the most PP left, the upper one of equals. Mimic is the last
+// resort, because with some battle rules it asks for a second pick. Only without a usable move does A (Struggle).
+static u16 DsContinueButton(ActivePokemon* a) {
+    const BattleMonRuntime* rt = &a->state.runtime;
+    s32 best = -1, most = 0, i;
+    for (i = 0; i < 4; i++) {
+        s32 left = rt->moves[i] == MIMIC ? 1 : 1 + (rt->pp[i] & 0x3F);
+        if (left > most && MoveLegal(a, i) && !PortRule_MoveBanned(rt->moves[i])) {
+            best = i;
+            most = left;
+        }
+    }
+    return best >= 0 ? kMoveButton[best] : BTN_A;
+}
 #endif
 
 void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* foe, float elapsed) {
@@ -580,7 +596,7 @@ void PortEnh_PlayerCommandBegin(struct ActivePokemon* a, struct ActivePokemon* f
             if (action == 1) bits = BTN_A;
             if (action == 2) bits = BTN_B;
             if (action >= 10 && action < 14 && MoveLegal(a, action - 10)) bits = kMoveButton[action - 10];
-            if (action == 14) bits = BTN_A; // no move is left (panel.cpp checks that): confirms Struggle
+            if (action == 14) bits = DsContinueButton(a); // (panel.cpp checks that there is no choice)
             if (action >= 20 && action < 26 && SwitchLegal(a, action - 20)) {
                 int slot = action - 20;
                 bits = TeamOf(a)->numberOfPokemonBrought < 4 ? kSwitch3[slot % 3] : kSwitch6[slot];
