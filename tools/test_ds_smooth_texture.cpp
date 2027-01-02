@@ -1,5 +1,6 @@
 // Standalone host test: c++ -std=c++17 -O2 tools/test_ds_smooth_texture.cpp -o /tmp/test-smooth && /tmp/test-smooth
 #include "../src/port/ds/smooth_texture.h"
+#include "../src/port/ds/water_texture.h"
 #include "../src/port/ds/changing_texture.h"
 #undef NDEBUG
 #include <cassert>
@@ -48,6 +49,25 @@ int main() {
     assert(changing.update(1, 19, now + 4000) && !changing.update(1, 19, now + 6000));
     for (int i = 0; i < 50; i++) assert(!changing.update(2, i, now));          // many palettes in one picture
     for (int i = 0; i < 50; i++) assert(!changing.update(3, i, now += 1000)); // memory reused now and then
+
+    // Surf: as bright as before on average, four equal channels, and the same slope across the edge as elsewhere
+    const DsTextures::WaterNoise noise;
+    Pixels water(512 * 512 * 4);
+    const Pixels foam = Make(32, 32, [](int x, int y) { return 80 + 60 * std::sin(x * 6.2831853 / 16) * std::cos(y * 6.2831853 / 32); });
+    const auto began = std::chrono::steady_clock::now();
+    DsTextures::Water(foam.data(), noise, water.data());
+    printf("water: %.2f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count());
+    double mean = 0, seam = 0, inside = 0;
+    for (int y = 0; y < 512; y++) {
+        for (int x = 0; x < 512; x++) {
+            const uint8_t* texel = &water[(y * 512 + x) * 4];
+            assert(texel[0] == texel[1] && texel[0] == texel[3]);
+            mean += texel[0] / (512.0 * 512);
+            (x == 0 ? seam : inside) += std::abs(texel[0] - water[(y * 512 + (x + 511) % 512) * 4]) / (x == 0 ? 512.0 : 512.0 * 511);
+            (y == 0 ? seam : inside) += std::abs(texel[0] - water[((y + 511) % 512 * 512 + x) * 4]) / (y == 0 ? 512.0 : 512.0 * 511);
+        }
+    }
+    assert(std::abs(mean - 80) < 6 && seam < inside * 1.5);
 
     const auto start = std::chrono::steady_clock::now();
     for (int i = 0; i < 20; i++) Smooth(Make(64, 64, [&](int x, int y) { return x * y + i; }), 64, 64);
