@@ -29,13 +29,13 @@
 <script src="assets/gift.js"></script>
 <div class="hero wrap">
 <section class="intro">
-<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.3.0</div>
+<div class="eyebrow"><span class="dot"></span> Android <span class="slash">/</span> v0.3.1</div>
 <h1>Stadion <em>DS</em></h1>
 <h2>Two screens. <br>One battle.</h2>
 <p>A native Android port of an N64 game. Watch the battle on top while you choose moves, <a href="#pokedex">search the Pokédex</a> or check type matchups on the lower screen.</p>
 <p role="note"><strong>Playing on a single screen?</strong> Stadion DS is designed for dual-screen handhelds such as the AYN Thor, but can also put <a href="#touch">the panel beside the game</a>. If you don’t need the panel, we recommend <a href="https://github.com/team-hippodrome/stadion">the original Stadion project</a>.</p>
 <div class="actions">
-<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-v0.3.0_Stadion-v0.2.0-4fc88f8.apk"><svg><use href="#down"/></svg>Download APK</a>
+<a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-v0.3.1_Stadion-v0.2.0-4fc88f8.apk"><svg><use href="#down"/></svg>Download APK</a>
 <a class="play" href="https://youtu.be/eVmzkqltE8s"><span>▶</span>Watch gameplay</a>
 </div>
 <p class="spec">Android 10+ · ARM64 · <a href="#setup">Your own ROM required</a></p>
@@ -59,9 +59,20 @@
 </div>
 </div>
 <div class="strip"><div class="wrap"><span>01 / Battle view</span><svg><use href="#star"/></svg><span>02 / Touch controls</span><svg><use href="#star"/></svg><span>03 / 4× textures</span></div></div>
+<section class="dark" id="smooth" aria-labelledby="smooth-title">
+<div class="wrap block">
+<div class="eyebrow">New in v0.3.1</div>
+<h2 id="smooth-title">Smooth effects. <em>No new pack needed.</em></h2>
+<p class="thor-note">Battle effects that your HD pack does not contain, such as Surf’s water, no longer show large pixels. The reflections on Voltorb, Magnemite and Magneton lose their creases too.</p>
+<ol class="thor-steps">
+<li><strong>Choose how much</strong>Under Graphics → Smooth textures, Missing effects is the default. All without HD smooths every texture that has no HD picture, even without a pack, but makes text softer. Off keeps the original pixels.</li>
+<li><strong>Or get them in HD</strong>The <a href="#textures">builder</a> now finds the battle effects as well. In an existing project, run option 4 and the workflow it lists, then rebuild with option 3.</li>
+<li><strong>Also fixed</strong>The frame rate recovers by itself after the display’s refresh rate changes. Continue on the lower screen picks a move when your Pokémon is asleep, frozen, held or using Bide.</li>
+</ol>
+</div></section>
 <section class="dark" id="cups" aria-labelledby="cups-title">
 <div class="wrap block split">
-<div><div class="eyebrow">New in v0.3.0</div>
+<div><div class="eyebrow">Added in v0.3.0</div>
 <h2 id="cups-title">Two new cups. <em>Eight new leagues.</em></h2>
 <p>New trainers with their own teams, rental Pokémon and lines. Medals and registered teams are kept apart from the Prime Cup.</p>
 <p>While the Ultra Cup is on, Pokémon Trainer Exus waits at its end, and at the end of the Prime Cup’s Master Ball too.</p>
@@ -74,7 +85,7 @@
 </div></section>
 <section class="dark" id="easy" aria-labelledby="easy-title">
 <div class="wrap block">
-<div class="eyebrow">New in v0.3.0</div>
+<div class="eyebrow">Added in v0.3.0</div>
 <h2 id="easy-title">Three questions. <em>Ready to play.</em></h2>
 <p class="thor-note">Stadion DS is now much easier to set up and to get around in. The images are screenshots from the AYN Thor, in German. Tap any image to open it at full size.</p>
 <ol class="thor-steps">
@@ -212,9 +223,9 @@
 </div>
 </div></section>
 <section class="dark" id="textures"><div class="wrap block split">
-<div><div class="eyebrow">Stadium4x Builder V4 / v0.3.0 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
-<p>Build a pack from your own cartridge dump. Already using V4? Keep your existing pack for the same ROM. The renderer keeps individual Pokémon colors and supports all four island backgrounds, including the night transition.</p>
-<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
+<div><div class="eyebrow">Stadium4x Builder V4 / v0.3.1 downloads</div><h2>Your ROM.<br><em>4× textures.</em></h2>
+<p>Build a pack from your own cartridge dump. Already using V4? Your existing pack for the same ROM still works, and option 4 adds the battle effects. The renderer keeps individual Pokémon colors and supports all four island backgrounds, including the night transition.</p>
+<div class="actions"><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-Builder-Windows-v4.zip"><svg><use href="#down"/></svg>Windows</a><a class="btn" href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-Builder-Linux-v4.tar.gz"><svg><use href="#down"/></svg>Linux</a></div></div>
 <div class="guide"><ol>
 <li><h3>Export the artwork</h3>Extract the builder. Run Stadium4x.cmd on Windows or <code>bash Stadium4x.sh</code> on Linux. Choose 1 and select the ROM you play.</li>
 <li><h3>Upscale in chaiNNer</h3>Install <a href="https://github.com/chaiNNer-org/chaiNNer/releases/tag/v0.26.1">chaiNNer 0.26.1</a> and its PyTorch dependency. Run the non-empty workflows 01–04.</li>
@@ -246,14 +257,14 @@
 <details id="setup" open><summary>How do I start playing?</summary><p>Install the signed APK, open Stadion DS and tap Add. Select your own 32 MiB big-endian .z64 file. No games or HD packs are bundled. <a href="https://github.com/exusxt/stadion-ds/blob/main/docs/USAGE.md#1-verify-your-rom">Check the supported ROMs</a>.</p></details>
 <details><summary>Can I use Quiver Launcher or Recompa?</summary><p>Yes, both. Each can install, update and start Stadion DS. With either one, add your ROM in the Stadion DS launcher.</p></details>
 <details><summary>Can Recompa hand over my ROM?</summary><p>Not yet. Support is built in since v0.1.7, but the Recompa catalog doesn’t list the ROMs for Stadion DS so far. Until then, add your ROM in the Stadion DS launcher.</p></details>
-<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
+<details><summary>Do I need recompa.json?</summary><p>The APK already includes the manifest. The separate <a href="https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/recompa.json">recompa.json download</a> is for catalog updates.</p></details>
 <details><summary>Can I play on one screen?</summary><p>Yes. Under Tools → Stadion DS, turn on Panel beside the game (one screen) to see the game, the panel and a touch controller together. This has only been tested on the AYN Thor so far. To play without the panel, turn off the second display there before starting the game.</p></details>
 <details><summary>How do I get back to the launcher?</summary><p>Tap the red door at the end of the tabs on the lower screen. If the panel is off, touch the game’s picture and the door appears at the top. Save in the game first, as everything since your last save is lost.</p></details>
 <details><summary>How do I move to a new install?</summary><p>Under Tools → Stadion DS → Comfort, choose Back up everything and save the file outside the app. In the new install, choose Restore everything and pick it. Settings, saves, mini-game records and Pokédex favorites are included. ROMs and HD packs are not, so add them again afterwards.</p></details>
 <details><summary>Can I keep the original Stadion installed?</summary><p>Yes. The two apps have separate settings, saves and imported files. To update Stadion DS, install its new APK over the previous version.</p></details>
-<details><summary>Will my HD pack still work?</summary><p>Keep your existing .sds4 pack for the same ROM. Missing artwork uses the original resolution. To add V4 artwork to a Japanese project, run option 4 and the listed workflows, then rebuild with option 3. Japanese coverage is partial. Legacy .htc files are incompatible.</p></details>
+<details><summary>Will my HD pack still work?</summary><p>Keep your existing .sds4 pack for the same ROM. Missing battle effects are enlarged smoothly, other missing artwork uses the original resolution. To add the battle effects to your project, or to add V4 artwork to a Japanese one, run option 4 and the listed workflows, then rebuild with option 3. Japanese coverage is partial. Legacy .htc files are incompatible.</p></details>
 </div></section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.3.0">Release notes ↗</a><a href="https://exusxt.github.io/diaulos-ds/">Diaulos DS ↗</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#home"><img src="assets/mark.svg" alt="" width="34" height="34">Stadion DS</a><span>An independent Android fork of <a href="https://github.com/team-hippodrome/stadion">Stadion by Team Hippodrome</a>.</span><a href="https://github.com/exusxt/stadion-ds/releases/tag/v0.3.1">Release notes ↗</a><a href="https://exusxt.github.io/diaulos-ds/">Diaulos DS ↗</a></div></footer>
 <dialog aria-label="AYN Thor gameplay screenshot"><button aria-label="Close screenshot" autofocus>×</button><img src="assets/thor.png" alt="Mewtwo battling on the upper screen with team HP and four moves on the lower touch panel"></dialog>
 </body></html>
