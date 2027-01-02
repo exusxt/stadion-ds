@@ -21,6 +21,10 @@ The portable ZIP contains the following unmodified weights under shorter file na
 - [4xTextureDAT2_otf](https://github.com/Phhofm/models/releases/tag/4xTextureDAT2_otf) by Philip Hofmann (Helaman), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use the SafeTensors file as `TextureDAT2.safetensors`.
 - [4x NMKD Siax CX](https://openmodeldb.info/models/4x-NMKD-Siax-CX) by Nmkd, [WTFPL](https://www.wtfpl.net/txt/copying/). Use the PyTorch file as `Siax.pth`.
 
+## Battle effects — adding them to an existing pack
+
+Earlier builders missed most textures of the battle effects, such as Surf's water, beams, flames and sparks. Current ones find them in the ROM (160 additional pictures with USA 1.0). Follow the steps below with your existing project: option **4**, the printed Update workflow, option **3**, then import the new pack on the Thor. Only the new pictures are upscaled. Until then, the app enlarges missing effect textures smoothly by itself, and existing packs keep working.
+
 ## V4 — updating an existing project
 
 Back up your pack. Leave the project in place and unzip the new builder separately. If you have extra captures, import them with **2** before the update. Choose **4** and select the exact original ROM. Run only the numbered **Update** workflows printed by the builder (06–09, skipping finished groups), then choose **3**. Each workflow reads a separate folder of pending PNGs and writes to the usual Output group. Keep the update folders until the workflows finish. A fresh export already includes the additions in 01–04.

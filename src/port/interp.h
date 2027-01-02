@@ -28,5 +28,10 @@ void PumpInterpolation();
 int64_t NextInterpolationDueNs();
 // Something else was shown (a CPU-drawn frame, a frame drawn for its state only): no more in-between frames.
 void CancelInterpolation();
+#ifdef __ANDROID__
+// Window thread: in-between pictures are tried again at once instead of after a hold of up to a minute, when what made
+// them late is over (an overlay of the device closed, another refresh rate).
+void ResetInterpolationBudget();
+#endif
 } // namespace Port
 #endif

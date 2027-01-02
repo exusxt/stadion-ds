@@ -23,7 +23,7 @@ def checked(path, expected):
 def package(runtime, models, target):
     base = 'Stadium4x-Builder/'
     with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED) as out:
-        for name in ['builder.py', 'rom.py', 'Stadium4x.cmd', 'layout.json', 'extra.json', 'README.md']:
+        for name in ['builder.py', 'rom.py', 'effects.py', 'Stadium4x.cmd', 'layout.json', 'extra.json', 'README.md']:
             out.write(HERE / name, base + name)
         out.write(HERE / 'COPYING', base + 'COPYING')
         for group in GROUPS:

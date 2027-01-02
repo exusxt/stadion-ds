@@ -1,5 +1,17 @@
 # Stadion DS changelog
 
+## 0.3.1
+
+Android versionCode 14 · Stadion base unchanged at v0.2.0 (4fc88f8).
+
+- Add **Smooth textures** under **Graphics**. **Missing effects** is the default and covers the next two points. **All without HD** enlarges every texture that has no HD picture, also without an HD pack; text gets softer and a scene may take a moment longer the first time. **Off** keeps the original pixels. It applies from the next game start.
+- With an HD pack, battle effects that the pack does not contain, such as flames and sparks, are enlarged smoothly instead of showing large texels. Existing packs need no rebuild.
+- **Surf** has sharp water. Its two small pictures are redrawn with 16 times the resolution and fine foam, which no upscaled pack can offer. This works with every pack, and with **All without HD** also without one. **Off** shows the picture from the pack.
+- With an HD pack, the reflections on Voltorb, Magnemite and Magneton no longer show creases and streaks.
+- After the display's refresh rate changes, for example while the device's screenshot tool is open, the game returns to its full frame rate by itself. Before, it could stay low until the lid was closed and opened again.
+- **Continue** on the lower screen now works when your Pokémon is asleep, frozen, held by a trapping move, holding the opponent or using Bide. Before, it only opened the move list. The game still asks for a move in these cases, so it picks the usable one with the most PP left. Struggle already worked.
+- The HD pack builder now finds the textures of the battle effects. Option 4 adds them to an existing project, and only the new pictures are upscaled.
+
 ## 0.3.0
 
 🎁 **Happy New Year!** We know, most people give socks. You get two new cups with eight leagues, an assistant that sets everything up for you, and a red door. Unwrapping takes one tap on the APK, and there is no need to keep the receipt: your saves and settings stay where they are.

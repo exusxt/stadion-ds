@@ -3435,7 +3435,12 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
 
-        const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 33;
+        const float lx = x + 14, cx = x + 190, tx = x + 560;
+#ifdef __ANDROID__
+        const float pitch = 29; // (one row more)
+#else
+        const float pitch = 33;
+#endif
         float ry = y + 53;
         const float choiceW = tx - cx - 14;
         auto label = [&](const std::string& name, const std::string& hint) {
@@ -3573,6 +3578,16 @@ class LauncherWindow : public Ship::GuiWindow {
                 Pick(&mTexturePackPick, false, FileKind::TexturePack, file);
             }
         }
+#ifdef __ANDROID__
+        ry += pitch;
+        // enlarging textures without hard texel edges (ds/smooth_texture.h), from the next game start
+        {
+            const int level = std::clamp(CVarGetInteger("gDS.Smooth", 1), 0, 2);
+            label(Tr("DS_SMOOTH"), Tr(level == 0 ? "DS_SMOOTH_HINT_OFF" : level == 1 ? "DS_SMOOTH_HINT_EFFECTS" : "DS_SMOOTH_HINT_ALL"));
+            int c = Choice("ds-smooth", { Tr("OFF"), Tr("DS_SMOOTH_EFFECTS"), Tr("DS_SMOOTH_ALL") }, level, cx, ry, 64, choiceW);
+            if (c >= 0) CVarSetInteger("gDS.Smooth", c);
+        }
+#endif
 
         // presets: lit when the settings match one (Display is not part of them). Recommended is picked for this
         // machine's graphics chip and the game window's size (graphics_advisor.h).

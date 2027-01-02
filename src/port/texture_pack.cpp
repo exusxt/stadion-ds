@@ -18,7 +18,9 @@
 #include "rom_version.h"
 #include "ds/texture_cache.h"
 #ifdef __ANDROID__
+#include "ds/smooth_texture.h"
 #include "ds/textures.h"
+#include "ds/water_texture.h"
 #include <SDL3/SDL_system.h>
 #include <zlib.h>
 #endif
@@ -37,6 +39,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -243,6 +246,34 @@ const uint8_t* TintedPicture(uint64_t key, const Tint& t, uint32_t width, uint32
     return gCache.insert(Kind::Tinted, key, size, std::move(image));
 }
 
+#ifdef __ANDROID__
+// Battle effects that the pack does not have, or that upscaling spoils
+const uint8_t* SmoothPicture(uint64_t key, const uint8_t* pixels, uint32_t width, uint32_t height) {
+    static_assert(DsTextures::kSmoothScale == kScale);
+    if (const uint8_t* hit = gCache.find(Kind::Smooth, key)) return hit;
+    const size_t size = PackedBytes(width, height);
+    auto image = gCache.allocate(size);
+    if (!image) return nullptr;
+    DsTextures::Smooth(pixels, width, height, image.get());
+    return gCache.insert(Kind::Smooth, key, size, std::move(image));
+}
+
+// Surf's two water pictures (effect archive entry 26, assets 0xB8 and 0xB9) are made larger than any other, from the
+// game's own picture even if the pack has them: see ds/water_texture.h
+std::shared_future<DsTextures::WaterNoise> gWaterNoise;
+
+const uint8_t* WaterPicture(uint64_t key, const uint8_t* pixels, uint32_t width, uint32_t height) {
+    if (key != 0x173A35B910C2A5BBull && key != 0xBD8A948E8E99AA3Full) return nullptr;
+    if (width != DsTextures::kWaterSide || height != DsTextures::kWaterSide || !gWaterNoise.valid()) return nullptr;
+    if (const uint8_t* hit = gCache.find(Kind::Water, key)) return hit;
+    const size_t size = (size_t)DsTextures::kWaterSize * DsTextures::kWaterSize * 4;
+    auto image = gCache.allocate(size);
+    if (!image) return nullptr;
+    DsTextures::Water(pixels, gWaterNoise.get(), image.get());
+    return gCache.insert(Kind::Water, key, size, std::move(image));
+}
+#endif
+
 constexpr uint32_t kBlock = 16, kPictureW = 320, kPictureH = 240;
 
 const uint8_t* JpegPicture(uint64_t key, const JpegStream& stream) {
@@ -295,9 +326,27 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
 #ifdef __ANDROID__
     StadionDsCapture(key, *pixels, w, h);
 #endif
-    if (!gActive) return false; // (capturing without a pack)
+#ifdef __ANDROID__
+    const bool smoothAny = StadionDsSmoothAny(key, w, h);
+    if (!gActive && !smoothAny) return false; // (capturing without a pack)
+#else
+    if (!gActive) return false;
+#endif
     const char* how = "pack";
-    const uint8_t* found = PackPicture(key, w, h);
+    const uint8_t* found = nullptr;
+#ifdef __ANDROID__
+    if (const uint8_t* water = WaterPicture(key, *pixels, w, h)) {
+        StadionDsReplaced();
+        *pixels = water;
+        *width = *height = DsTextures::kWaterSize;
+        return true;
+    }
+    if (StadionDsIsReflection()) { // never from the pack
+        if (StadionDsSmoothing() == 0) return false;
+        found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+    }
+#endif
+    if (found == nullptr) found = PackPicture(key, w, h);
     if (found == nullptr && ((found = gCache.find(Kind::Background, key)) != nullptr ||
                              (found = gCache.find(Kind::Tinted, key)) != nullptr)) {
         how = "made";
@@ -320,6 +369,10 @@ bool Replace(const uint8_t** pixels, uint32_t* width, uint32_t* height) {
             found = TintedPicture(key, tint, w, h), how = "tint";
         }
     }
+#ifdef __ANDROID__
+    if (found == nullptr && (smoothAny || (StadionDsSmoothing() != 0 && StadionDsIsEffect(key))))
+        found = SmoothPicture(key, *pixels, w, h), how = "smooth";
+#endif
     static const bool trace = getenv("PORT_TRACE_TEXTURE_PACK") != nullptr; // debug: every texture and how it was found
     if (trace) fprintf(stderr, "[textures] %s %016llx %ux%u\n", found ? how : "none", (unsigned long long)key, w, h);
     if (found == nullptr) return false;
@@ -464,6 +517,9 @@ void StartTexturePack() {
 #ifdef __ANDROID__
     replace |= StadionDsStartTextures(SDL_GetAndroidExternalStoragePath(), LoadedRomVersion(),
                                       gActive ? (int)gPack.entries.size() : path.empty() ? 0 : -1);
+    if (StadionDsSmoothing() == 2 || (StadionDsSmoothing() == 1 && gActive)) {
+        gWaterNoise = std::async(std::launch::async, [] { return DsTextures::WaterNoise(); }).share();
+    }
 #endif
     if (replace) gfx_set_texture_replacer(Replace);
 }

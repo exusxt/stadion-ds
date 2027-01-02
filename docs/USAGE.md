@@ -197,6 +197,9 @@ apply** reopens the launcher with the selected renderer.
   the game and its sound keep their speed instead of slowing down and stuttering.
 - **HD textures**: a Stadium4x texture pack (`.sds4`), read when the game starts; see
   [HD texture packs](#hd-texture-packs).
+- **Smooth textures** (Android): enlarges textures without hard pixels. Off, the battle effects
+  missing in the active HD pack (default), or everything without an HD picture, also without a
+  pack. Applies at the next game start.
 
 Two presets light up when the settings match them: **Recommended** (Match window, 4x
 anti-aliasing, VSync, Smooth motion and Keep full speed on; the default for a new

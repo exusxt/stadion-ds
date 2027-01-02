@@ -44,7 +44,7 @@ struct Counters {
 };
 inline Counters stats;
 
-enum class Kind { Pack, Background, Tinted };
+enum class Kind { Pack, Background, Tinted, Smooth, Water };
 using Pixels = std::unique_ptr<uint8_t[]>;
 
 // A single LRU budget across all decoded images. A pixel pointer is borrowed
@@ -58,7 +58,7 @@ class Cache {
     };
     using List = std::list<Image>;
     List lru;
-    std::array<std::unordered_map<uint64_t, List::iterator>, 3> index;
+    std::array<std::unordered_map<uint64_t, List::iterator>, 5> index;
     size_t used = 0;
     static constexpr size_t budget = 128u * 1024 * 1024;
     static constexpr size_t maxItems = 32768; // also bound overhead for tiny images
