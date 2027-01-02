@@ -30,7 +30,7 @@ Other dual-screen devices with Android 10 or newer may work too. Tried one? Plea
 
 [Watch the dual-screen gameplay demo on YouTube](https://youtu.be/eVmzkqltE8s) to see the battle and touch controls in action on the AYN Thor.
 
-## Download v0.3.0
+## Download v0.3.1
 
 Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
@@ -42,17 +42,27 @@ Get Stadion DS through Quiver Launcher or Recompa, or use the signed APK below.
 
 | Download | Use |
 | --- | --- |
-| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-v0.3.0_Stadion-v0.2.0-4fc88f8.apk) | Install on Android 10 or newer (ARM64). |
-| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
-| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
+| [Signed Android APK](https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-v0.3.1_Stadion-v0.2.0-4fc88f8.apk) | Install on Android 10 or newer (ARM64). |
+| [Stadium4x Builder V4 for Windows](https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-Builder-Windows-v4.zip) | Build your own HD pack on Windows. |
+| [Stadium4x Builder V4 for Linux](https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/Stadion-DS-Builder-Linux-v4.tar.gz) | Build your own HD pack on Linux. |
 
-[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.3.0) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
+[Release notes](https://github.com/exusxt/stadion-ds/releases/tag/v0.3.1) · [Changelog](CHANGELOG.md) · [Android guide](docs/STADION_DS.md) · [Builder guide](tools/stadium4x/README.md)
 
 Install the APK, open Stadion DS and import your own [supported 32 MiB .z64 ROM](docs/USAGE.md#1-verify-your-rom). The separate application ID `io.github.exusxt.stadionds` lets you keep upstream Stadion installed. The two apps have separate saves, settings and imported files.
 
-**Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. The V4 builders are unchanged. Existing HD packs for the same ROM still work.
+**Updating Stadion DS?** Install the signed APK over your existing copy to keep your saves and settings. Existing HD packs for the same ROM still work. The V4 builders now also cover the battle effects, see below.
 
-## What’s new in v0.3.0
+## What’s new in v0.3.1
+
+- **Surf with real foam.** Surf's water is redrawn at 16 times its resolution with fine foam, where HD packs offer four times. It works with every HD pack, old or new, and with **All without HD** also without one.
+- **Smooth battle effects.** Effects that your HD pack does not contain, such as flames and sparks, are enlarged smoothly instead of showing large pixels. This needs no new pack.
+- **Smooth textures, your choice.** Under **Graphics → Smooth textures**, **Missing effects** is the default. **All without HD** smooths every texture that has no HD picture, even without an HD pack. Text gets softer, and a scene may take a moment longer the first time. **Off** keeps the original pixels. It applies from the next game start.
+- **Battle effects in your HD pack.** The builder now finds the effect textures too, 160 more with the USA 1.0 ROM. Use the new builder with your existing project: run option 4 and the workflow it lists, then rebuild with option 3. Only the new pictures are upscaled.
+- **Clean reflections.** With an HD pack, the highlights on Voltorb, Magnemite and Magneton no longer show creases.
+- **Full frame rate again.** After the display's refresh rate changes, for example while the device's screenshot tool is open, the game no longer stays slow until you close the lid.
+- **Continue picks a move.** When your Pokémon is asleep, frozen, held or using Bide, the game still waits for a move. **Continue** on the lower screen now picks the usable one with the most PP.
+
+## Added in v0.3.0
 
 Much more to play, and much easier to set up.
 
@@ -60,8 +70,9 @@ Much more to play, and much easier to set up.
 
 | | Ultra Cup | Junior Cup |
 | --- | --- | --- |
-| **Level** | 75 | 35 to 40 |
-| **Pokémon** | 149 rentals at level 75 | 129 species that have evolved once at most, as rentals at level 40 |
+| **Your Pokémon** | Up to level 75 | Up to level 40 |
+| **Opponents** | Level 75 | Level 35 to 40 |
+| **Rentals** | 149 Pokémon at level 75 | 129 that have evolved once at most, at level 40 |
 | **Leagues** | Four, from Poké Ball to Master Ball | Four, from Poké Ball to Master Ball |
 | **Trainers** | New ones with their own teams and lines | New ones with their own teams and lines |
 
@@ -256,8 +267,8 @@ All options were tested on the AYN Thor. [Explore Battle Panel Plus on the proje
 - **Pokémon colors.** Models, palettes and party icons now use the game's color adjustments on HD artwork. Pokémon of the same species can retain different colors based on their nicknames and trainers.
 - **Texture caching.** Decoded textures, assembled backgrounds and recolored images share a 128 MiB cache. Exact pack entries take priority over generated variants.
 - **Stadium4x Builder V4.** The builder extracts 152 Pokémon icons, 2,503 model images and 39 JPEGs directly from the Japanese ROM.
-- **Independent versioning.** Stadion DS v0.3.0 (Android versionCode 13) is based on [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8). The APK filename and Android version name include the upstream version and commit.
-- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.3.0/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
+- **Independent versioning.** Stadion DS v0.3.1 (Android versionCode 14) is based on [Stadion v0.2.0](https://github.com/team-hippodrome/stadion/releases/tag/v0.2.0) (4fc88f8). The APK filename and Android version name include the upstream version and commit.
+- **Recompa integration.** The APK includes the [Recompa manifest](https://github.com/exusxt/stadion-ds/releases/download/v0.3.1/recompa.json). The separate download is for catalog updates. Players only need the APK and their own ROM.
 
 ## What this fork adds
 
